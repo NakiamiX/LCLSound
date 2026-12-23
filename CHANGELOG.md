@@ -1,3 +1,15 @@
+## 3.33.134 (33434) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 互動架構復用：保留唯一 `MATCH_PARENT × MATCH_PARENT` 的 `LclSyncTurntableView`（無新增 Overlay、第二繪製核心或執行緒），新增 `IDLE`／`ARMED`／`RIPPLE`／`CHARGING`／`CONTRACTING`／`DEPLOYING`／`HANDOFF` 七態互動；`ARMED` 態純靜態繪製且 `6s` 無操作自動消散。
+- 單調時鐘手勢與無障礙：以 `elapsedRealtime()` 計算約 `550ms` 長按蓄力、`320ms` 雙層八邊形漣漪與 `220ms` 取消回縮；補齊 `ACTION_CANCEL`、`touchSlop`、多指、暫停與橫豎屏清理；保留 `performClick()` 與無障礙提示，僅蓄滿觸發單次 `LONG_PRESS` 觸覺回饋。
+- 效能與節流守衛：常規與車機輕量模式維持 `30ms` 節流，僅一次性 `DEPLOYING` 全螢幕展開臨時使用 `postInvalidateOnAnimation()` 並精簡為兩層八邊形（關閉徑向線、僅留頂點高光），結束後立即恢復節流並輸出實際幀間隔、平均 FPS 與最大幀耗時日誌。
+- 原功能隔離：移除切歌自動完整展開改為重置；保留唱片旋轉、封面更新、長按歌名／播放列表編輯與提示；動效總開關關閉時單擊直進歌詞頁；以 `atGeneration` 阻止過期回調誤跳轉。13 篇敘事作品零修改。
+
+## 3.33.133 (33433) · 2026-12-23 · 源码候選／待構建與實機驗收
+- AT 力場展開視覺升級：第 `0` 層新增雙線光學內芯高光（不開 `BlurMaskFilter`），前兩層新增 `8` 頂點稜角亮芒與高光點，前 `16%` 加入短促中心爆發閃光，緩動調整為 `DecelerateInterpolator(2.2f)`。
+- AT 力場性能優化：靜態常數配色陣列消除每幀 GC，預建單位正八邊形 `Path` 與 `cos`/`sin` 查表，繪製改用 `canvas` 變換省去每幀 32 次三角函數。
+- 節流與觸發守衛：復用 `minFrameIntervalMs`（車機輕量模式 `30ms`／常規 `15ms`）節流更新；新增 `isShown()` 與視窗可見性判斷及 `220ms` 切歌防抖冷卻。
+- 配色維持經典橙金／緊急紅橙（機體色微聯動待定）；驗證僅源碼與 `verify-archive.py` 靜態檢查通過。
+
 ## 3.33.132 (33432) · 2026-12-23 · 源码候選／待構建與實機驗收
 - `MagiArchiveStore` 新增非同步狀態機（`NOT_LOADED`／`LOADING`／`READY`／`ERROR`）、單執行緒後台載入器與 `LOADING` 請求合併，將 JSON 讀取、解析與完整 `MAGI_ARCHIVE_V3` CRC32 校驗移出主執行緒，並建立執行緒安全的進程級已驗證快取（失敗不快取、不持有 Context／Dialog）。
 - `DeadSeaScrollsDialog` 改為立即顯示視窗與載入中卡片，校驗失敗顯示明確錯誤與「重試校驗」按鈕；手動「檔案校驗」按鈕改走 `verifyAsync()` 背景重算；補齊視窗關閉、快速重開、載入中切欄等生命週期守衛，並記錄 `SystemClock.elapsedRealtime()` 分階段耗時日誌。

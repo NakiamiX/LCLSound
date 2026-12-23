@@ -1005,11 +1005,99 @@ public final class EvaThemeViews {
         private float pulseProgress = 0f;
         private ValueAnimator pulseAnimator;
         private final Path hexPulsePath = new Path();
+        public static final int AT_IDLE = 0;
+        public static final int AT_RIPPLE = 1;
+        public static final int AT_ARMED = 2;
+        public static final int AT_CHARGING = 3;
+        public static final int AT_CONTRACTING = 4;
+        public static final int AT_DEPLOYING = 5;
+        public static final int AT_HANDOFF = 6;
+
+        public interface AtFieldInteractionListener {
+            void onAtFieldHandoff();
+            void onAtFieldDeployPerf(int frames, long totalMs, long avgFrameMs, long maxFrameMs);
+            void onAtFieldChargeComplete();
+        }
+
+        private static final long AT_DEPLOY_DEBOUNCE_MS = 220L;
+        private static final long AT_RIPPLE_MS = 320L;
+        private static final long AT_ARMED_TIMEOUT_MS = 6000L;
+        private static final long AT_CHARGE_MS = 550L;
+        private static final long AT_CONTRACT_MS = 220L;
+        private static final long AT_FULL_DEPLOY_MS = 360L;
+        private static final int[] AT_COLORS_NORMAL = {
+                Color.rgb(255, 136, 0),
+                Color.rgb(255, 198, 52),
+                Color.rgb(255, 152, 24),
+                Color.rgb(255, 240, 184)
+        };
+        private static final int[] AT_COLORS_EMERGENCY = {
+                Color.rgb(255, 42, 42),
+                Color.rgb(255, 119, 51),
+                Color.rgb(255, 178, 86),
+                Color.rgb(255, 232, 184)
+        };
+        private static final float[] AT_OCT_COS = new float[8];
+        private static final float[] AT_OCT_SIN = new float[8];
+        private static final Path AT_UNIT_OCT_PATH = new Path();
+        static {
+            for (int i = 0; i < 8; i++) {
+                double a = Math.toRadians(45.0 * i);
+                float c = (float) Math.cos(a);
+                float s = (float) Math.sin(a);
+                AT_OCT_COS[i] = c;
+                AT_OCT_SIN[i] = s;
+                if (i == 0) AT_UNIT_OCT_PATH.moveTo(c, s);
+                else AT_UNIT_OCT_PATH.lineTo(c, s);
+            }
+            AT_UNIT_OCT_PATH.close();
+        }
         private float atFieldProgress = 0f;
+        private int atState = AT_IDLE;
+        private int atGeneration = 0;
+        private float atChargeProgress = 0f;
+        private float atContractStart = 0f;
+        private long atChargeStartElapsedMs = 0L;
+        private long atDeployStartElapsedMs = 0L;
+        private long atDeployLastDrawElapsedMs = 0L;
+        private long atDeployMaxFrameMs = 0L;
+        private int atDeployFrameCount = 0;
+        private boolean atHapticFired = false;
+        private boolean atHandoffDispatched = false;
         private ValueAnimator atFieldAnimator;
-        private final Path atOctPath = new Path();
+        private AtFieldInteractionListener atListener;
+        private long lastAtDeployElapsedMs = 0L;
+        private long lastAtFrameElapsedMs = 0L;
         private final Paint atFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint atStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Runnable atArmedTimeoutRunnable = () -> {
+            if (atState == AT_ARMED) {
+                resetAtField();
+            }
+        };
+        private final Runnable atChargeTickRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (atState != AT_CHARGING) return;
+                if (!isShown() || getWindowVisibility() != View.VISIBLE) {
+                    resetAtField();
+                    return;
+                }
+                long elapsed = android.os.SystemClock.elapsedRealtime() - atChargeStartElapsedMs;
+                float p = Math.max(0f, Math.min(1f, elapsed / (float) AT_CHARGE_MS));
+                atChargeProgress = p;
+                if (p >= 1f) {
+                    if (!atHapticFired) {
+                        atHapticFired = true;
+                        if (atListener != null) atListener.onAtFieldChargeComplete();
+                    }
+                    startAtFullDeploy(atGeneration);
+                    return;
+                }
+                invalidate();
+                postDelayed(this, minFrameIntervalMs);
+            }
+        };
 
         public LclSyncTurntableView(Context context) {
             super(context);
@@ -1093,27 +1181,187 @@ public final class EvaThemeViews {
             pulseAnimator.start();
         }
 
-        /** Iconic EVA multi-layer octagonal A.T. Field deployment animation on track load. */
-        public void triggerAtFieldDeploy() {
+        public void setAtFieldInteractionListener(AtFieldInteractionListener listener) {
+            this.atListener = listener;
+        }
+
+        public int getAtFieldState() {
+            return atState;
+        }
+
+        public void resetAtField() {
+            atGeneration++;
+            removeCallbacks(atArmedTimeoutRunnable);
+            removeCallbacks(atChargeTickRunnable);
+            if (atFieldAnimator != null) {
+                atFieldAnimator.cancel();
+                atFieldAnimator = null;
+            }
+            atState = AT_IDLE;
+            atFieldProgress = 0f;
+            atChargeProgress = 0f;
+            atContractStart = 0f;
+            atHapticFired = false;
+            atHandoffDispatched = false;
+            invalidate();
+        }
+
+        private void scheduleArmedTimeout() {
+            removeCallbacks(atArmedTimeoutRunnable);
+            postDelayed(atArmedTimeoutRunnable, AT_ARMED_TIMEOUT_MS);
+        }
+
+        /** Single tap on disc: plays 320ms 2-layer octagon ripple, then rests in static ARMED halo. */
+        public void triggerAtRippleToArmed() {
+            if (!isShown() || getWindowVisibility() != View.VISIBLE) return;
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (now - lastAtDeployElapsedMs < AT_DEPLOY_DEBOUNCE_MS && atState == AT_RIPPLE) return;
+            lastAtDeployElapsedMs = now;
+            final int gen = ++atGeneration;
+            removeCallbacks(atArmedTimeoutRunnable);
+            removeCallbacks(atChargeTickRunnable);
             if (atFieldAnimator != null) atFieldAnimator.cancel();
             atFillPaint.setStyle(Paint.Style.FILL);
             atStrokePaint.setStyle(Paint.Style.STROKE);
+            atState = AT_RIPPLE;
+            atFieldProgress = 0.01f;
+            atChargeProgress = 0f;
+            lastAtFrameElapsedMs = 0L;
             atFieldAnimator = ValueAnimator.ofFloat(0f, 1f);
-            atFieldAnimator.setDuration(680);
-            atFieldAnimator.setInterpolator(new DecelerateInterpolator(1.85f));
+            atFieldAnimator.setDuration(AT_RIPPLE_MS);
+            atFieldAnimator.setInterpolator(new DecelerateInterpolator(2.0f));
             atFieldAnimator.addUpdateListener(anim -> {
-                atFieldProgress = (Float) anim.getAnimatedValue();
-                if (atFieldProgress >= 0.995f) atFieldProgress = 0f;
+                if (gen != atGeneration || !isShown()) return;
+                float val = (Float) anim.getAnimatedValue();
+                if (val >= 0.995f) {
+                    atState = AT_ARMED;
+                    atFieldProgress = 0f;
+                    invalidate();
+                    scheduleArmedTimeout();
+                    return;
+                }
+                long frameNow = android.os.SystemClock.elapsedRealtime();
+                if (lastAtFrameElapsedMs != 0L && (frameNow - lastAtFrameElapsedMs < minFrameIntervalMs)) {
+                    return;
+                }
+                lastAtFrameElapsedMs = frameNow;
+                atFieldProgress = val;
                 invalidate();
             });
             atFieldAnimator.start();
         }
 
+        /** Hold gesture started while ARMED: monotonic-clock charge (~550ms) toward full-screen breach. */
+        public void beginAtCharge() {
+            if (!isShown() || getWindowVisibility() != View.VISIBLE) return;
+            if (atState == AT_DEPLOYING || atState == AT_HANDOFF) return;
+            atGeneration++;
+            removeCallbacks(atArmedTimeoutRunnable);
+            removeCallbacks(atChargeTickRunnable);
+            if (atFieldAnimator != null) atFieldAnimator.cancel();
+            atFillPaint.setStyle(Paint.Style.FILL);
+            atStrokePaint.setStyle(Paint.Style.STROKE);
+            atState = AT_CHARGING;
+            atChargeProgress = 0f;
+            atHapticFired = false;
+            atHandoffDispatched = false;
+            atChargeStartElapsedMs = android.os.SystemClock.elapsedRealtime();
+            invalidate();
+            postDelayed(atChargeTickRunnable, minFrameIntervalMs);
+        }
+
+        /** Early release / cancel / touchSlop during charge: 220ms shrink back to static ARMED halo. */
+        public void cancelAtChargeToArmed() {
+            if (atState != AT_CHARGING) return;
+            final int gen = ++atGeneration;
+            removeCallbacks(atChargeTickRunnable);
+            if (atFieldAnimator != null) atFieldAnimator.cancel();
+            atContractStart = Math.max(0.05f, atChargeProgress);
+            atState = AT_CONTRACTING;
+            lastAtFrameElapsedMs = 0L;
+            atFieldAnimator = ValueAnimator.ofFloat(1f, 0f);
+            atFieldAnimator.setDuration(AT_CONTRACT_MS);
+            atFieldAnimator.setInterpolator(new DecelerateInterpolator(1.8f));
+            atFieldAnimator.addUpdateListener(anim -> {
+                if (gen != atGeneration || !isShown()) return;
+                float val = (Float) anim.getAnimatedValue();
+                if (val <= 0.01f) {
+                    atChargeProgress = 0f;
+                    atState = AT_ARMED;
+                    invalidate();
+                    scheduleArmedTimeout();
+                    return;
+                }
+                long frameNow = android.os.SystemClock.elapsedRealtime();
+                if (lastAtFrameElapsedMs != 0L && (frameNow - lastAtFrameElapsedMs < minFrameIntervalMs)) {
+                    return;
+                }
+                lastAtFrameElapsedMs = frameNow;
+                atChargeProgress = atContractStart * val;
+                invalidate();
+            });
+            atFieldAnimator.start();
+        }
+
+        /** One-shot full-screen 2-layer octagon expand using postInvalidateOnAnimation(), then HANDOFF. */
+        private void startAtFullDeploy(final int gen) {
+            if (gen != atGeneration) return;
+            removeCallbacks(atChargeTickRunnable);
+            removeCallbacks(atArmedTimeoutRunnable);
+            if (atFieldAnimator != null) atFieldAnimator.cancel();
+            atState = AT_DEPLOYING;
+            atFieldProgress = 0.01f;
+            atDeployStartElapsedMs = android.os.SystemClock.elapsedRealtime();
+            atDeployLastDrawElapsedMs = atDeployStartElapsedMs;
+            atDeployMaxFrameMs = 0L;
+            atDeployFrameCount = 0;
+            atHandoffDispatched = false;
+            atFieldAnimator = ValueAnimator.ofFloat(0f, 1f);
+            atFieldAnimator.setDuration(AT_FULL_DEPLOY_MS);
+            atFieldAnimator.setInterpolator(new DecelerateInterpolator(2.1f));
+            atFieldAnimator.addUpdateListener(anim -> {
+                if (gen != atGeneration || !isShown()) return;
+                float val = (Float) anim.getAnimatedValue();
+                long now = android.os.SystemClock.elapsedRealtime();
+                if (atDeployFrameCount > 0) {
+                    long dt = Math.max(0L, now - atDeployLastDrawElapsedMs);
+                    if (dt > atDeployMaxFrameMs) atDeployMaxFrameMs = dt;
+                }
+                atDeployLastDrawElapsedMs = now;
+                atDeployFrameCount++;
+                atFieldProgress = val;
+                if (val >= 0.995f) {
+                    long totalMs = Math.max(1L, now - atDeployStartElapsedMs);
+                    long avgMs = atDeployFrameCount > 1 ? totalMs / (atDeployFrameCount - 1) : totalMs;
+                    if (atListener != null) {
+                        atListener.onAtFieldDeployPerf(atDeployFrameCount, totalMs, avgMs, atDeployMaxFrameMs);
+                    }
+                    atState = AT_HANDOFF;
+                    if (!atHandoffDispatched) {
+                        atHandoffDispatched = true;
+                        if (atListener != null) atListener.onAtFieldHandoff();
+                    }
+                    // Immediately stop animation requests and return to IDLE
+                    atState = AT_IDLE;
+                    atFieldProgress = 0f;
+                    atChargeProgress = 0f;
+                    invalidate();
+                    return;
+                }
+                postInvalidateOnAnimation();
+            });
+            atFieldAnimator.start();
+        }
+
+        /** Retained API for backward compatibility (no longer auto-called on track load). */
+        public void triggerAtFieldDeploy() {
+            triggerAtRippleToArmed();
+        }
+
         public void cancelPulse() {
             if (pulseAnimator != null) pulseAnimator.cancel();
             pulseProgress = 0f;
-            if (atFieldAnimator != null) atFieldAnimator.cancel();
-            atFieldProgress = 0f;
+            resetAtField();
         }
 
         @Override
@@ -1376,64 +1624,121 @@ public final class EvaThemeViews {
                 canvas.drawPath(hexPulsePath, ringPaint);
             }
 
-            // Multi-layer octagonal A.T. Field barrier deployment (track load)
-            if (atFieldProgress > 0.005f && atFieldProgress < 0.995f) {
-                float p = atFieldProgress;
-                // 4 staggered concentric octagonal ripples
-                int[] rgbRing = emergencyMode
-                        ? new int[]{Color.rgb(255, 42, 42), Color.rgb(255, 119, 51), Color.rgb(255, 178, 86), Color.rgb(255, 232, 184)}
-                        : new int[]{Color.rgb(255, 136, 0), Color.rgb(255, 198, 52), Color.rgb(255, 152, 24), Color.rgb(255, 240, 184)};
-                float maxExpand = portrait ? (w * 0.72f) : (h * 0.68f);
-                for (int k = 0; k < 4; k++) {
-                    float delay = k * 0.085f;
-                    float local = (p - delay) / (1f - delay);
-                    if (local <= 0f || local >= 1f) continue;
+            // State-driven A.T. Field interaction renderer (zero GC, prebuilt Path, no BlurMaskFilter)
+            if (atState != AT_IDLE) {
+                int[] rgbRing = emergencyMode ? AT_COLORS_EMERGENCY : AT_COLORS_NORMAL;
+                float maxExpand = (float) Math.hypot(w, h) * 0.54f;
+                int rc0 = Color.red(rgbRing[0]), gc0 = Color.green(rgbRing[0]), bc0 = Color.blue(rgbRing[0]);
+                int rc1 = Color.red(rgbRing[1]), gc1 = Color.green(rgbRing[1]), bc1 = Color.blue(rgbRing[1]);
 
-                    float octR = coverR * 0.96f + local * (maxExpand - coverR * 0.6f);
-                    float rotDeg = 22.5f + (k % 2 == 0 ? local * 8f : -local * 6f);
-                    float fade = (1f - local);
-                    int strokeAlpha = Math.max(0, Math.min(245, Math.round(fade * fade * (k == 0 ? 245f : 205f))));
-
-                    atOctPath.reset();
-                    for (int i = 0; i < 8; i++) {
-                        double a = Math.toRadians(45 * i + rotDeg);
-                        float ox = cx + (float) Math.cos(a) * octR;
-                        float oy = cy + (float) Math.sin(a) * octR;
-                        if (i == 0) atOctPath.moveTo(ox, oy);
-                        else atOctPath.lineTo(ox, oy);
+                if (atState == AT_RIPPLE) {
+                    // 320ms 2-layer local ripple
+                    float p = atFieldProgress;
+                    for (int k = 0; k < 2; k++) {
+                        float delay = k * 0.14f;
+                        float local = (p - delay) / (1f - delay);
+                        if (local <= 0f || local >= 1f) continue;
+                        float octR = coverR * (1.02f + local * 0.34f);
+                        float fade = 1f - local;
+                        int alpha = Math.max(0, Math.min(230, Math.round(fade * fade * (k == 0 ? 230f : 160f))));
+                        int rc = k == 0 ? rc0 : rc1;
+                        int gc = k == 0 ? gc0 : gc1;
+                        int bc = k == 0 ? bc0 : bc1;
+                        canvas.save();
+                        canvas.translate(cx, cy);
+                        canvas.rotate(22.5f + (k == 0 ? local * 6f : -local * 5f));
+                        canvas.scale(octR, octR);
+                        atStrokePaint.setStrokeWidth(((k == 0 ? 2.6f : 1.5f) * dp) / octR);
+                        atStrokePaint.setColor(Color.argb(alpha, rc, gc, bc));
+                        canvas.drawPath(AT_UNIT_OCT_PATH, atStrokePaint);
+                        canvas.restore();
                     }
-                    atOctPath.close();
-
-                    // Faint translucent refractive amber fill flash on leading barrier ring
-                    if (k == 0) {
-                        int fillAlpha = Math.max(0, Math.min(34, Math.round(fade * fade * 34f)));
-                        atFillPaint.setColor(Color.argb(fillAlpha,
-                                Color.red(rgbRing[0]), Color.green(rgbRing[0]), Color.blue(rgbRing[0])));
-                        canvas.drawPath(atOctPath, atFillPaint);
+                } else if (atState == AT_ARMED) {
+                    // Static low-alpha armed halo (0 continuous animation, 0 periodic invalidate)
+                    float octR = coverR * 1.12f;
+                    canvas.save();
+                    canvas.translate(cx, cy);
+                    canvas.rotate(22.5f);
+                    canvas.scale(octR, octR);
+                    atStrokePaint.setStrokeWidth((1.8f * dp) / octR);
+                    atStrokePaint.setColor(Color.argb(92, rc0, gc0, bc0));
+                    canvas.drawPath(AT_UNIT_OCT_PATH, atStrokePaint);
+                    float innerScale = Math.max(0.85f, (octR - 3.0f * dp) / octR);
+                    canvas.scale(innerScale, innerScale);
+                    atStrokePaint.setStrokeWidth((0.9f * dp) / (octR * innerScale));
+                    atStrokePaint.setColor(Color.argb(64, 255, 248, 224));
+                    canvas.drawPath(AT_UNIT_OCT_PATH, atStrokePaint);
+                    canvas.restore();
+                    // Subtle static hint text below halo
+                    textPaint.setColor(Color.argb(135, 255, 232, 184));
+                    textPaint.setTextSize(Math.max(9.5f * dp, 10.5f * dp));
+                    canvas.drawText(ZhConverter.tr("長按展開 // HOLD"), cx, cy + octR + 18f * dp, textPaint);
+                } else if (atState == AT_CHARGING || atState == AT_CONTRACTING) {
+                    // Monotonic-clock hold charge (0..1) or 220ms shrink back to ARMED
+                    float cp = atChargeProgress;
+                    float octR = coverR * (1.12f - (cp < 0.25f ? cp * 0.20f : 0.05f) + cp * 0.36f);
+                    float rotDeg = 22.5f + cp * 18f;
+                    int mainAlpha = Math.max(90, Math.min(248, Math.round(105f + cp * 143f)));
+                    int coreAlpha = Math.max(60, Math.min(235, Math.round(64f + cp * 171f)));
+                    canvas.save();
+                    canvas.translate(cx, cy);
+                    canvas.rotate(rotDeg);
+                    canvas.scale(octR, octR);
+                    atFillPaint.setColor(Color.argb(Math.round(cp * 36f), rc0, gc0, bc0));
+                    canvas.drawPath(AT_UNIT_OCT_PATH, atFillPaint);
+                    atStrokePaint.setStrokeWidth(((2.0f + cp * 1.8f) * dp) / octR);
+                    atStrokePaint.setColor(Color.argb(mainAlpha, rc0, gc0, bc0));
+                    canvas.drawPath(AT_UNIT_OCT_PATH, atStrokePaint);
+                    float innerScale = Math.max(0.84f, (octR - 2.8f * dp) / octR);
+                    canvas.save();
+                    canvas.scale(innerScale, innerScale);
+                    atStrokePaint.setStrokeWidth(((0.95f + cp * 0.7f) * dp) / (octR * innerScale));
+                    atStrokePaint.setColor(Color.argb(coreAlpha, 255, 250, 228));
+                    canvas.drawPath(AT_UNIT_OCT_PATH, atStrokePaint);
+                    canvas.restore();
+                    // Corner highlight dots intensify with charge
+                    if (cp > 0.12f) {
+                        float dotR = ((1.6f + cp * 1.6f) * dp) / octR;
+                        atFillPaint.setColor(Color.argb(coreAlpha, 255, 252, 232));
+                        for (int i = 0; i < 8; i++) {
+                            canvas.drawCircle(AT_OCT_COS[i], AT_OCT_SIN[i], dotR, atFillPaint);
+                        }
                     }
-
-                    float sw = (k == 0 ? 3.2f : (k == 1 ? 2.2f : 1.4f)) * dp * (0.65f + 0.5f * fade);
-                    atStrokePaint.setStrokeWidth(sw);
-                    atStrokePaint.setColor(Color.argb(strokeAlpha,
-                            Color.red(rgbRing[k]), Color.green(rgbRing[k]), Color.blue(rgbRing[k])));
-                    canvas.drawPath(atOctPath, atStrokePaint);
-                }
-
-                // 8 brief radial energy spokes shooting outward during peak burst
-                if (p < 0.72f) {
-                    float rayFade = (1f - p / 0.72f);
-                    int rayAlpha = Math.max(0, Math.min(130, Math.round(rayFade * rayFade * 130f)));
-                    atStrokePaint.setStrokeWidth(1.2f * dp);
-                    atStrokePaint.setColor(Color.argb(rayAlpha,
-                            Color.red(rgbRing[1]), Color.green(rgbRing[1]), Color.blue(rgbRing[1])));
-                    float rIn = coverR * 1.02f;
-                    float rOut = coverR * 1.05f + p * (maxExpand * 0.88f);
-                    for (int i = 0; i < 8; i++) {
-                        double a = Math.toRadians(45 * i + 22.5f + p * 8f);
-                        float cosA = (float) Math.cos(a);
-                        float sinA = (float) Math.sin(a);
-                        canvas.drawLine(cx + cosA * rIn, cy + sinA * rIn,
-                                cx + cosA * rOut, cy + sinA * rOut, atStrokePaint);
+                    canvas.restore();
+                } else if (atState == AT_DEPLOYING) {
+                    // Simplified full-screen 2-layer octagon expand (no radial spokes, vertex highlights only)
+                    float p = atFieldProgress;
+                    if (p < 0.25f) {
+                        float flash = 1f - (p / 0.25f);
+                        atFillPaint.setColor(Color.argb(Math.round(flash * 48f), 255, emergencyMode ? 210 : 244, emergencyMode ? 190 : 206));
+                        canvas.drawRect(0, 0, w, h, atFillPaint);
+                    }
+                    for (int k = 0; k < 2; k++) {
+                        float delay = k * 0.12f;
+                        float local = (p - delay) / (1f - delay);
+                        if (local <= 0f || local >= 1f) continue;
+                        float octR = coverR * 1.38f + local * (maxExpand - coverR * 0.8f);
+                        if (octR <= 1f) continue;
+                        float fade = 1f - local * 0.65f;
+                        int alpha = Math.max(0, Math.min(248, Math.round(fade * (k == 0 ? 248f : 190f))));
+                        int rc = k == 0 ? rc0 : rc1;
+                        int gc = k == 0 ? gc0 : gc1;
+                        int bc = k == 0 ? bc0 : bc1;
+                        canvas.save();
+                        canvas.translate(cx, cy);
+                        canvas.rotate(22.5f + (k == 0 ? local * 10f : -local * 8f));
+                        canvas.scale(octR, octR);
+                        atStrokePaint.setStrokeWidth(((k == 0 ? 3.4f : 1.8f) * dp) / octR);
+                        atStrokePaint.setColor(Color.argb(alpha, rc, gc, bc));
+                        canvas.drawPath(AT_UNIT_OCT_PATH, atStrokePaint);
+                        if (k == 0) {
+                            float dotR = (2.8f * dp) / octR;
+                            atFillPaint.setColor(Color.argb(alpha, 255, 252, 232));
+                            for (int i = 0; i < 8; i++) {
+                                canvas.drawCircle(AT_OCT_COS[i], AT_OCT_SIN[i], dotR, atFillPaint);
+                            }
+                        }
+                        canvas.restore();
                     }
                 }
             }

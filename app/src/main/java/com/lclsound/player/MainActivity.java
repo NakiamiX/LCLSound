@@ -1066,9 +1066,28 @@ public class MainActivity extends Activity {
 
         // 2. 100% True-Circle LCL Synchronization Turntable
         discView = new EvaThemeViews.LclSyncTurntableView(this);
-        discView.setOnLongClickListener(v -> {
-            openCurrentTrackEditDialog();
-            return true;
+        discView.setAtFieldInteractionListener(new EvaThemeViews.LclSyncTurntableView.AtFieldInteractionListener() {
+            @Override
+            public void onAtFieldHandoff() {
+                if (isPortraitUi && !portraitLyricsExpanded) {
+                    setPortraitLyricsExpanded(true);
+                }
+            }
+            @Override
+            public void onAtFieldDeployPerf(int frames, long totalMs, long avgFrameMs, long maxFrameMs) {
+                long avgFps = avgFrameMs > 0 ? Math.round(1000.0 / avgFrameMs) : 0L;
+                PlaybackPrefs.appendLifecycleLog(MainActivity.this, "ATField",
+                        "deploy frames=" + frames + " totalMs=" + totalMs
+                                + " avgFrameMs=" + avgFrameMs + " avgFps=" + avgFps
+                                + " maxFrameMs=" + maxFrameMs
+                                + " carLite=" + PlaybackPrefs.isCarLiteMode(MainActivity.this));
+            }
+            @Override
+            public void onAtFieldChargeComplete() {
+                if (discTapZone != null) {
+                    discTapZone.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                }
+            }
         });
         rootFrame.addView(discView, new FrameLayout.LayoutParams(-1, -1));
 
@@ -1126,6 +1145,7 @@ public class MainActivity extends Activity {
         midCol.setGravity(Gravity.CENTER);
 
         trackTitleView = new TextView(this);
+        trackTitleView.setContentDescription(ZhConverter.tr("長按編輯歌曲資訊與封面"));
         trackTitleView.setOnLongClickListener(v -> {
             openCurrentTrackEditDialog();
             return true;
@@ -1385,9 +1405,76 @@ public class MainActivity extends Activity {
 
         discTapZone = new View(this);
         discTapZone.setBackgroundColor(Color.TRANSPARENT);
+        discTapZone.setClickable(true);
+        discTapZone.setContentDescription(ZhConverter.tr("輕點啟動 AT 力場，長按展開全屏歌詞"));
+        final int touchSlop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
+        final float[] downXY = new float[2];
+        final boolean[] chargeStarted = {false};
+        final boolean[] cancelled = {false};
+        discTapZone.setOnTouchListener((v, ev) -> {
+            if (!isPortraitUi || !PlaybackPrefs.isAnimationsEnabled(MainActivity.this) || discView == null) {
+                return false;
+            }
+            int action = ev.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
+                downXY[0] = ev.getX();
+                downXY[1] = ev.getY();
+                cancelled[0] = false;
+                chargeStarted[0] = false;
+                if (discView.getAtFieldState() == EvaThemeViews.LclSyncTurntableView.AT_ARMED) {
+                    chargeStarted[0] = true;
+                    discView.beginAtCharge();
+                }
+                return true;
+            } else if (action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
+                cancelled[0] = true;
+                if (chargeStarted[0]) {
+                    chargeStarted[0] = false;
+                    discView.cancelAtChargeToArmed();
+                }
+                return true;
+            } else if (action == android.view.MotionEvent.ACTION_MOVE) {
+                if (!cancelled[0]) {
+                    float dx = ev.getX() - downXY[0];
+                    float dy = ev.getY() - downXY[1];
+                    if ((dx * dx + dy * dy) > (touchSlop * touchSlop)) {
+                        cancelled[0] = true;
+                        if (chargeStarted[0]) {
+                            chargeStarted[0] = false;
+                            discView.cancelAtChargeToArmed();
+                        }
+                    }
+                }
+                return true;
+            } else if (action == android.view.MotionEvent.ACTION_UP) {
+                if (!cancelled[0]) {
+                    if (chargeStarted[0]) {
+                        chargeStarted[0] = false;
+                        if (discView.getAtFieldState() == EvaThemeViews.LclSyncTurntableView.AT_CHARGING) {
+                            discView.cancelAtChargeToArmed();
+                        }
+                    } else {
+                        discView.triggerAtRippleToArmed();
+                    }
+                }
+                return true;
+            } else if (action == android.view.MotionEvent.ACTION_CANCEL) {
+                cancelled[0] = true;
+                if (chargeStarted[0]) {
+                    chargeStarted[0] = false;
+                    discView.cancelAtChargeToArmed();
+                }
+                return true;
+            }
+            return false;
+        });
         discTapZone.setOnClickListener(v -> {
             if (isPortraitUi) {
-                setPortraitLyricsExpanded(!portraitLyricsExpanded);
+                if (!PlaybackPrefs.isAnimationsEnabled(MainActivity.this)) {
+                    setPortraitLyricsExpanded(!portraitLyricsExpanded);
+                } else if (discView != null) {
+                    discView.triggerAtRippleToArmed();
+                }
             } else {
                 sendPlayerAction(PlayerService.ACTION_TOGGLE);
             }
@@ -2143,6 +2230,7 @@ public class MainActivity extends Activity {
         final int estW = newConfig.screenWidthDp > 0
                 ? dp(newConfig.screenWidthDp)
                 : getResources().getDisplayMetrics().widthPixels;
+        if (discView != null) discView.resetAtField();
         applyOrientationLayout(portrait, estW);
         applySystemBarsPreference();
         if (rootFrame != null) {
@@ -5294,7 +5382,7 @@ public class MainActivity extends Activity {
                     trackTitleView.setAlpha(0.25f);
                     trackTitleView.setTranslationY(-dp(6));
                     trackTitleView.animate().alpha(1f).translationY(0f).setDuration(220).start();
-                    if (discView != null) discView.triggerAtFieldDeploy();
+                    if (discView != null) discView.resetAtField();
                 }
                 updateAudioSpecPills(meta.audioSpec);
                 currentDisplayCoverSource = displayCover != null ? displayCover.coverSource : meta.coverSource;

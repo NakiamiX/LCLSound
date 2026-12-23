@@ -5,7 +5,7 @@
 **专为老车机与手机打造的 EVA 战术风离线音乐播放器**  
 *Android 5.1.1（768 MiB RAM）丝滑常驻 · Android 15 横竖屏通吃 · 三机机体主题全链路联动*
 
-[![Source](https://img.shields.io/badge/Source-v3.33.132%20(33432)-FF9500?style=flat-square)](https://github.com/NakiamiX/LCLSound)
+[![Source](https://img.shields.io/badge/Source-v3.33.134%20(33434)-FF9500?style=flat-square)](https://github.com/NakiamiX/LCLSound)
 [![Platform](https://img.shields.io/badge/Android-5.1.1%2B%20(API%2022)-38BDF8?style=flat-square)](#目标环境与规格)
 [![License](https://img.shields.io/badge/License-GPL--3.0-7A56CE?style=flat-square)](LICENSE)
 
@@ -47,7 +47,7 @@
 
 ## 立即体验
 
-当前源码迭代为 **V132（`3.33.132` / `33432`）**，属于待构建与实机验收的源码候选版本，**本次未生成 APK，也未创建 GitHub Release**。正式安装包请以 [GitHub Releases 页面](https://github.com/NakiamiX/LCLSound/releases) 实际列出的版本为准。
+当前源码迭代为 **V134（`3.33.134` / `33434`）**，属于待构建与实机验收的源码候选版本，**本次未生成 APK，也未创建 GitHub Release**。正式安装包请以 [GitHub Releases 页面](https://github.com/NakiamiX/LCLSound/releases) 实际列出的版本为准。
 
 - `full`：完整版，包含死海文書。
 - `carLite`：车机精简版，物理剔除死海文書与 JSON，默认启用车机轻量模式。
@@ -59,7 +59,7 @@
 
 | 项目 | 规格 |
 | --- | --- |
-| 当前源码版本 | **`3.33.132` / `33432`**（`V132`，待构建与实机验收） |
+| 当前源码版本 | **`3.33.134` / `33434`**（`V134`，待构建与实机验收） |
 | 应用包名 | `com.lclsound.player` |
 | 最低 / 目标 / 编译 SDK | `minSdk 22`（Android 5.1.1）/ `targetSdk 28`（车机兼容）/ `compileSdk 35` |
 | 构建工具链 | JDK `17` · AGP `8.6.1` · Gradle Wrapper `8.9` · Java `1.8` |
@@ -88,13 +88,13 @@ Windows PowerShell 可使用 `.\gradlew.bat assembleFullDebug assembleCarLiteDeb
 
 ---
 
-## 版本状态与校验说明（`3.33.132` / `V132`）
+## 版本状态与校验说明（`3.33.134` / `V134`）
 
-- 源码 `app/build.gradle` 当前为 `versionName '3.33.132'` / `versionCode 33432`；本次迭代仅交付源码 ZIP，未构建 APK、未签名、未发布 GitHub Tag / Release。
-- `scripts/verify-archive.py` 应用于源码 JSON；V132 的最终 CRC32 与条目统计以脚本实跑结果为准（`versions=111` / `fixes=132` / `timeline=51` / `narrative_works=13` / `CRC32=E4018238`）。
+- 源码 `app/build.gradle` 当前为 `versionName '3.33.134'` / `versionCode 33434`；本次迭代仅交付源码 ZIP，未构建 APK、未签名、未发布 GitHub Tag / Release。
+- `scripts/verify-archive.py` 应用于源码 JSON；V134 的最终 CRC32 与条目统计以脚本实跑结果为准（`versions=112` / `fixes=134` / `timeline=52` / `narrative_works=13` / `CRC32=E4018238`）。
 - V120 本轮变更涉及播放器计时器、切歌异步结果保护、封面后台决策、频谱生命周期、扫描缓存清理保护、轻量歌词元数据及双风味 CI。
 - FULL / CARLITE 的 Gradle、R8、签名、Android 5.1.1 实机与手机回归均为 `NOT TESTED`，不可将静态检查等同于发布验收。
-- 历史报告 `docs/release/V70_*.md` 仅为 `v3.33.70` 归档记录，不代表 V132 的构建或测试报告。
+- 历史报告 `docs/release/V70_*.md` 仅为 `v3.33.70` 归档记录，不代表 V134 的构建或测试报告。
 
 ## 文档与索引
 

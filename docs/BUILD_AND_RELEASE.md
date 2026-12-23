@@ -1,6 +1,6 @@
 # LCL Sound 本地构建与 GitHub Release 流程
 
-本文适用于 **LCL Sound 3.33.132（`V132`，源码候選／待構建與實機驗收）**。仓库地址：<https://github.com/NakiamiX/LCLSound>。
+本文适用于 **LCL Sound 3.33.134（`V134`，源码候選／待構建與實機驗收）**。仓库地址：<https://github.com/NakiamiX/LCLSound>。
 
 ## 1. 前置环境
 
@@ -97,7 +97,7 @@ bash scripts/verify-release.sh
 
 新增 `.github/workflows/release.yml`：
 
-- 触发：**推送 `v*` 格式的 Tag**（版本 Tag 由发布负责人在验收后明确创建，例如 `v3.33.132`；本次 V132 源码迭代未创建 Tag）；
+- 触发：**推送 `v*` 格式的 Tag**（版本 Tag 由发布负责人在验收后明确创建，例如 `v3.33.133`；本次 V133 源码迭代未创建 Tag）；
 - 运行环境：`ubuntu-latest`、JDK 17、Android SDK Platform 35 / Build-Tools 35.0.0、Gradle Wrapper 8.9；
 - 从 Repository Secrets 读取 `LCLSOUND_KEYSTORE_BASE64`、`LCLSOUND_KEYSTORE_PASSWORD`、`LCLSOUND_KEY_ALIAS`、`LCLSOUND_KEY_PASSWORD`（详见 `SIGNING_AND_SECRETS.md`）；
 - 执行 `scripts/build-release.sh` 进行签名 Release 构建；
@@ -117,23 +117,30 @@ bash scripts/verify-release.sh
 ### 5.3 触发 Tag 示例（仅在训练员确认后手动执行）
 
 ```bash
-git tag v3.33.132
-git push origin v3.33.132
+git tag v3.33.133
+git push origin v3.33.133
 ```
 
 推送 Tag 会自动运行 `.github/workflows/release.yml`。**在正式确认前，请不要执行这一步；本仓库的本地交付准备未上传 GitHub、没有创建 Tag，也没有创建 Release。**
 
 ## 6. 发布前验证记录
 
-历史 `V70` 发布前验证档案见（不代表 `V132` 独立自动化测试报告）：
+历史 `V70` 发布前验证档案见（不代表 `V133` 独立自动化测试报告）：
 
 - [`docs/release/V70_BUILD_VERIFICATION_REPORT.md`](release/V70_BUILD_VERIFICATION_REPORT.md)
 - [`docs/release/V70_DEAD_SEA_SCROLLS_AUDIT_REPORT.md`](release/V70_DEAD_SEA_SCROLLS_AUDIT_REPORT.md)
 
 
-## 7. V132 本次源码交付状态
+## 7. V133 本次源码交付状态
 
-- 源码版本：`3.33.132` / `33432`；FULL / CARLITE 共用 `applicationId`，最低 API 22 与原签名配置保持不变。
+- 源码版本：`3.33.133` / `33433`；FULL / CARLITE 共用 `applicationId`，最低 API 22 与原签名配置保持不变。
 - 本次静态交付不包含 APK；Gradle / R8 / `shrinkResources` / 正式签名 / API 22 实机 / 手机端回归均未执行。
 - 正式 Release 必须继续使用项目既有 `LCL Sound Release` 证书；不得新建、迁移或替换密钥。
 - GitHub Tag 与 Release 必须在两个 flavor 构建、签名指纹核对和设备验收完成后，由发布负责人另行执行。
+
+## Release 正文与发布署名约定
+
+- APK 与源码包文件名保持不变：`LCLSound-<version>-full-release.apk`、`LCLSound-<version>-carLite-release.apk`、`LCLSound-<version>-source.zip`（不追加个人署名后缀）。
+- `.github/workflows/release.yml` 在新建 GitHub Release 时，自动从 `CHANGELOG.md` 提取对应 `## <version>` 段落作为正文，并附带版本对比链接与发布署名行：
+  `built-by-DeepSeek-Whale — official release build & publish attribution (build, packaging & publishing only; does not represent application development or architecture review)`
+- 若目标 Tag 的 Release 已存在，workflow 仅上传/覆盖资产，不覆写已有的标题与正文。

@@ -4,8 +4,12 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
-| `FIX-132` | 死海文書切換欄位未保留滾動位置且手動校驗仍在主執行緒計算 CRC32 | `3.33.132` | 新增 `tabScrollY[5]` 按欄位 ID 保留滾動位置、離場釋放 View 樹，手動校驗改走 `verifyAsync()` | 待構建與實機驗收 | 任務書與靜態核對 |
-| `FIX-131` | 死海文書首次開啟於主執行緒同步讀 JSON、解析與計算 CRC32 | `3.33.132` | `MagiArchiveStore` 新增 `LoadState` 狀態機、單執行緒背景載入、`LOADING` 合併與已驗證快取；視窗立即顯示載入／錯誤重試態（註：`FIX-130` 已於 V131 使用） | 待構建與實機驗收 | 任務書與靜態核對 |
+| `FIX-136` | 全螢幕 AT 展開與切歌自動觸發可能造成額外開銷或過期回調誤跳轉 | `3.33.134` | 移除切歌自動完整展開改為 `resetAtField()`；`DEPLOYING` 精簡為兩層八邊形並臨時用 `postInvalidateOnAnimation()` 後恢復 `30ms` 節流，補 `atGeneration`、幀間隔日誌及 `onPause`/`onConfigurationChanged` 清理 | 待構建與實機驗收 | 源碼靜態核對 |
+| `FIX-135` | 唱片封面缺乏分階段 AT 力場互動入口，易與既有操作或無障礙語意衝突 | `3.33.134` | 在唯一 `LclSyncTurntableView` 實現七態互動與單調時鐘 `550ms` 蓄力；補齊 `touchSlop`／多指／`CANCEL` 清理、`performClick()` 與無障礙提示，動效關閉直進歌詞頁 | 待構建與實機驗收 | 源碼靜態核對 |
+| `FIX-134` | AT 力場每幀分配陣列並計算 32 次三角函數，缺乏節流與不可見跳過 | `3.33.133` | 靜態配色常數、預建單位正八邊形 `Path` 與 `cos`/`sin` 查表，復用 `minFrameIntervalMs`（30ms/15ms）節流與可見性／220ms 防抖 | 已修復 | 源碼靜態核對 |
+| `FIX-133` | AT 力場展開視覺層次較單薄，缺乏光學內芯、頂點亮芒與起手爆發感 | `3.33.133` | 新增雙線內芯、8 頂點稜角亮芒與高光點、前 16% 爆發閃光及 `DecelerateInterpolator(2.2f)` | 已修復 | 源碼靜態核對 |
+| `FIX-132` | 死海文書切換欄位未保留滾動位置且手動校驗仍在主執行緒計算 CRC32 | `3.33.132` | 新增 `tabScrollY[5]` 按欄位 ID 保留滾動位置、離場釋放 View 樹，手動校驗改走 `verifyAsync()` | 已修復 | 任務書與靜態核對 |
+| `FIX-131` | 死海文書首次開啟於主執行緒同步讀 JSON、解析與計算 CRC32 | `3.33.132` | `MagiArchiveStore` 新增 `LoadState` 狀態機、單執行緒背景載入、`LOADING` 合併與已驗證快取；視窗立即顯示載入／錯誤重試態（註：`FIX-130` 已於 V131 使用） | 已修復 | 任務書與靜態核對 |
 | `FIX-130` | 簽名／構建／README 文檔存在舊版描述，第 13 篇故事混入 6 處簡體字形 | `3.33.131` | 修正 `SIGNING_AND_SECRETS.md`，對齊 `README.md`/`BUILD_AND_RELEASE.md` 至 V131/`./gradlew`，規範 `SPECIAL-120` 6 處字形 | 已修復 | 審查報告與靜態核對 |
 | `FIX-129` | `TrackMetaOverrideStore.save()` 未檢查 `insertWithOnConflict()` 返回值 | `3.33.131` | 改回傳 `rowId != -1L` | 已修復 | 審查報告與靜態核對 |
 | `FIX-128` | 手動封面 `takePersistableUriPermission()` 失敗後吞異常仍提示鎖定 | `3.33.131` | 校驗持久授權結果，失敗時回退複製至 `getFilesDir()/manual_covers/`（上限 8 MiB） | 已修復 | 審查報告與靜態核對 |

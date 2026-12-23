@@ -173,14 +173,45 @@ jobs:
             "release-assets/SHA256SUMS.txt"
           )
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists; uploading assets without changing its title or bilingual notes."
+            echo "Release $TAG already exists; uploading assets without changing its title or notes."
             gh release upload "$TAG" "${ASSETS[@]}" --clobber
           else
-            echo "Release $TAG does not exist; creating it and uploading assets."
-            gh release create "$TAG" "${ASSETS[@]}" \
-              --verify-tag \
-              --title "LCL Sound ${VERSION_NAME}" \
-              --generate-notes
+            echo "Release $TAG does not exist; building release notes from CHANGELOG.md and creating it."
+            NOTES_FILE="$RUNNER_TEMP/release-notes-${VERSION_NAME}.md"
+            PREV_TAG="$(git tag --list 'v*' --sort=-v:refname | grep -Fxv "$TAG" | head -n1 || true)"
+            python3 - "$VERSION_NAME" "$TAG" "$PREV_TAG" "${{ github.repository }}" "$NOTES_FILE" << 'PYEOF'
+          import re, sys
+          from pathlib import Path
+
+          version_name, tag, prev_tag, repo, out_path = sys.argv[1:6]
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          pattern = re.compile(
+              rf"^## {re.escape(version_name)}(?:\s|\().*?(?=^## |\Z)",
+              re.MULTILINE | re.DOTALL,
+          )
+          m = pattern.search(changelog)
+          parts = []
+          if m:
+              parts.append(m.group(0).strip())
+          if prev_tag and repo:
+              parts.append(f"**Full Changelog**: https://github.com/{repo}/compare/{prev_tag}...{tag}")
+          parts.append(
+              "built-by-DeepSeek-Whale — official release build & publish attribution "
+              "(build, packaging & publishing only; does not represent application development or architecture review)"
+          )
+          Path(out_path).write_text("\n\n".join(parts) + "\n", encoding="utf-8")
+          PYEOF
+            if [ -s "$NOTES_FILE" ]; then
+              gh release create "$TAG" "${ASSETS[@]}" \
+                --verify-tag \
+                --title "LCL Sound ${VERSION_NAME}" \
+                --notes-file "$NOTES_FILE"
+            else
+              gh release create "$TAG" "${ASSETS[@]}" \
+                --verify-tag \
+                --title "LCL Sound ${VERSION_NAME}" \
+                --generate-notes
+            fi
           fi
 
       - name: Remove decoded signing material
