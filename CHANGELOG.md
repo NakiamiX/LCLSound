@@ -1,0 +1,764 @@
+## 3.33.130 (33430) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 將 `CLEAR_QUEUE`、`PURGE_FAV`、`PURGE_SCROLLS`、`PURGE_LRC` 四處殘留的日文「`強制実行`」確認按鈕統一改為繁體中文「`立即執行`」。
+- 歌曲資訊與封面編輯彈窗的「`恢復預設`」按鈕接入非常事態警告（`RESET_TRACK_META`），避免誤觸清除本地標籤覆寫與手動鎖定封面。
+- 重排設定頁分區：`SECTOR 01`「系統與終端行為」（`4` 項）與 `SECTOR 02`「外觀與動力渲染」（`7` 項），序號重編為 `01`–`11`。
+- 驗證：僅源碼與 `verify-archive.py` 靜態檢查通過；Gradle、R8、正式簽名與實車驗收待執行。
+
+## 3.33.129 (33429) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 修正設定項 `07` 過時文案：「`LCL 同步環與諧波渲染`」改為「`LCL 同步環與歌詞動效`」。
+- 修正設定項 `11` 過時文案：「`封面映像模式（預設：三機彩蛋 20%）`」改為「`封面顯示模式（手動鎖定優先）`」，並移除設定區過時註釋標記。
+- 批量下載歌詞確認彈窗（`BATCH_LRC`）按鈕由日文「`強制実行`」改為繁體中文「`立即執行`」。
+- 優化 `01`、`02`、`09`、`10`、`12`、`13`、`14`、`15`、`17` 及 `SECTOR 03`／`04` 標題，保留 EVA 風格同時讓實際功能更直覺易懂。
+- 驗證：僅源碼與 `verify-archive.py` 靜態檢查通過；Gradle、R8、正式簽名與實車驗收待執行。
+
+## 3.33.128 (33428) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 新增 `PlayerService.dispatchAutoResume()` 統一收口 `sticky_null_intent`、`boot_completed`、`media_mounted_retry` 與 `screen_on_car_lite` 四條服務內入口（保留廣播接收器端輕量預檢以防無謂喚醒 `:playback`）。
+- 喚醒與拉回前台防抖全面改用單調時鐘 `SystemClock.elapsedRealtime()`（各 `5s` 冷卻），免疫車機 GPS／NTP 校時回跳。
+- U 盤掛載重試由 `4×1.5s`（`6s`）改為遞增退避 `{1.5s, 2s, 3s, 4s, 5s}`（共 `15.5s`）。
+- `scheduleBringMainActivityToFront()` 改用單一 `bringFrontRunnable` 去重並於到期時二次校驗 `userPaused`，`onDestroy()` 補齊取消清理。
+- 驗證：僅源碼與 `verify-archive.py` 靜態檢查通過；Gradle、R8、正式簽名與實車驗收待執行。
+
+## 3.33.127 (33427) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 於「`05 // 車機輕量模式`」下方新增無獨立編號的縮排子開關「`↳ 喚醒時自動拉回主介面（熄火重啟）`」：手機／一般模式預設關閉且隱藏，開啟車機輕量模式時預設開啟並顯示，仍允許單獨關閉。
+- `PlayerService` 新增 `scheduleBringMainActivityToFront()`：僅在 `boot_completed`／`screen_on_car_lite` 自動續播成功且子開關開啟時，延遲 `1.5s` 拉回 `MainActivity`（Android 10+ 系統攔截時安全降級不報錯）。
+- 驗證：僅源碼與 `verify-archive.py` 靜態檢查通過；Gradle、R8、正式簽名與實車熄火重啟驗收待執行。
+
+## 3.33.126 (33426) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 歌詞偏移上限由 `±15s` 提升至 `±120s`（統一抽離 `PlaybackPrefs.MAX_LYRIC_OFFSET_MS = 120_000`），覆蓋 MV 劇情前奏／加長版與專輯版歌詞的大幅時間差。
+- 設定抽屜歌詞偏移區新增獨立粗調行（`-15s` / `-5s` / `+5s` / `+15s`），保留原有 `-0.5s` / `0.0s` / `+0.5s` 微調行。
+- 驗證：僅源碼與 `verify-archive.py` 靜態檢查通過；Gradle、R8、正式簽名與實機驗收待執行。
+
+## 3.33.125 (33425) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 修復線上歌詞自動搜詞與預填搜尋框丟棄歌手名的問題：新增 `OnlineLyricsHelper.buildSearchQuery(title, artist)`，純歌名查詢未命中時會自動補齊歌手複檢。
+- 新增兩段式時長容錯與歌手懲罰權重：首輪維持 `±12s` 嚴匹配，未命中時追加強制「歌名＋歌手同時相容」的 `±45s` 寬時長複檢（覆蓋 MV／加長版如陶喆《暗戀》`04:59` vs `05:16`），寬時長輪次略過 Kugou 伺服器端 `duration` 過濾。
+- NetEase／Kugou／QQ 音樂改為檢索前 `10` 條並按分數降序順延嘗試前 `3` 個候選拉取歌詞，避免單條無詞或版權空殼導致整個音源失敗；未命中時顯示具體狀態訊息。
+- 驗證：僅源碼與 `verify-archive.py` 靜態檢查通過；Gradle、R8、正式簽名與實機網路搜詞待驗收。
+
+## 3.33.124 (33424) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 新增不動原檔的本地歌曲資訊覆寫（`TrackMetaOverrideStore`）：以 SQLite 儲存可選歌名／歌手／專輯覆寫，兼容 Android 15 分區儲存與車機唯讀 U 盤；支援影片網站雜詞清洗（`BV`／`av` 號、`[Official MV]`、`【4K】` 等）、互換歌名／歌手及儲存後聯動重搜歌詞。
+- 正式接通 `CoverRollStore` 既有 `manual_locked`／`manual_cover_uri` 手動封面鎖定閉環：支援系統圖片選擇器鎖定／清除封面（`RGB_565` 降採樣，優先級最高）。
+- 主介面長按歌名／轉盤或長按播放清單單曲（改為「編輯歌曲資訊與封面」／「解除編隊」雙選項菜單）即可開啟編輯彈窗。
+- 驗證：僅源碼與 `verify-archive.py` 靜態檢查通過；Gradle、R8、正式簽名、GitHub Actions、API 22 車機與手機實測均未執行。
+
+## 3.33.123 (33423) · 2026-12-22 · 源码候選／待構建與實機驗收
+- 專輯轉盤與歌詞掃光幀 pacing 優化：`LclSyncTurntableView.setDiscRotation()` 改用動態 `minFrameIntervalMs` 門控，開啟車機輕量模式鎖 `30 FPS`（`30ms`）、一般／手機模式鎖 `60 FPS`（`15ms`），消除固定 `33ms` 與 60 Hz vsync 的拍頻抖動；`EvaLyricTextView.sweepAnimator` 節流由 `33ms` 調整為 `30ms`。
+- 歌詞切行輕量化增量刷新：自 `refreshActiveLyricStyle()` 抽出 `applyLyricRowStyle()` 單行方法並新增 `refreshActiveLyricRows(prevActive, active)`；一般播放切行僅刷新前後 2 行 View，暴走模式與空狀態維持全量刷新。
+- 驗證：僅源碼與 `verify-archive.py` 靜態檢查通過；Gradle、R8、正式簽名、GitHub Actions、API 22 車機與手機實測均未執行。
+
+## 3.33.122 (33422) · 2026-12-22 · 源码候選／待構建與實機驗收
+- `EvaSeekBarDrawable` 進度軌重構：`SEEK_TACTICAL_WAVE`（聲紋條）替換為 `SEEK_SYNC_CELL_GRID`（同步格，18° 斜切等高電容格）；`SEEK_LASER_RETICLE`（準星線）替換為 `SEEK_DUAL_FIBER`（雙軌，平行雙軌＋亮色臍帶主芯＋虛線暗軌），移除廢棄 `waveHeights`／`ensureWaveHeights()`。
+- 死海文書新增第 13 篇獨立故事卡 `SPECIAL-120`《霧散以後，趕上末班船》（原文改為繁體中文儲存，配合 `ZhConverter` 雙模式正確顯示；閱讀 `CLASSIFIED-09` 至底部自動解鎖；既有 12 篇凍結故事零改動）。
+- 清理 `DeadSeaScrollsDialog.java` 中被後方單字段覆蓋的 `log07Scroll` 與 `log09Scroll` 冗餘監聽器。
+- `PlayerService` 暫停態後台優化：新增 `onTrimMemory()`／`onLowMemory()` 安全釋放 `defaultCoverFallback` 快取；`screenWakeReceiver` 改為僅在開啟車機輕量模式時動態註冊。
+- Debug CI（`build-apk.yml`）統一使用倉庫內建 Gradle Wrapper 8.9 並新增 Wrapper 校驗、`aapt2`、`apksigner`、`sha256sum`、`FULL` 包 `verify-archive.py` 及 `CARLITE` 排除 `assets/magi_archive.json` 檢查（先讀完整列表防 `pipefail` SIGPIPE）。
+- 驗證：僅源碼／腳本／JSON 靜態檢查通過；Gradle、R8、正式簽名、GitHub Actions、API 22 車機與手機實測均未執行。
+
+## 3.33.121 (33421) · 2026-12-22 · 源码候選／待構建與實機驗收
+- 徹底移除遺留且在懸浮座艙布局（`isFloat=true`）長期 `View.GONE` 的 `EvaThemeViews.SpectrumVisualizerView`（171 行）及 `MainActivity.java` 全部 9 處死引用，根除 `triggerCalibrationSweep()` 隱藏態 `33ms` 空轉回呼。
+- `.github/workflows/build-apk.yml` Debug 構建改用 `./gradlew`。
+- 驗證：靜態源碼與 `verify-archive.py` 通過；Android 編譯與實機驗收未執行。
+
+## 3.33.120 (33420) · 2026-12-22 · 源码候選／待構建與實機驗收
+- 修復 `PlayerService` 播放計時器啟停閉環：自動播放、焦點恢復與單曲循環可啟動進度保存／有效聆聽追蹤；暫停、停止及釋放時清除回呼並重置計時基準。
+- `MainActivity` 曲目元資料／歌詞／封面回調增加路徑與代際校驗，封面資料庫決策、檔案資訊與 Bitmap 解碼移至現有 I/O Executor。
+- 統一 `onResume()` 與播放狀態更新的頻譜可見性保護；批量歌詞檢索改用輕量 title／artist／duration 元資料。
+- LibraryScanner 遇到不可讀目錄、列舉失敗或掃描截斷時不執行過期快取清理；播放歷史查詢／寫入採事務，資料庫升級不再 DROP 歷史表。
+- 保護既有 `manual_locked` 封面記錄；UI ticker 使用運行設定快取；Debug CI 對齊 FULL／CARLITE 雙產物。
+- Release 校驗腳本新增既有正式證書 SHA-256 指紋強制比對，避免接受非預期簽名身份。
+- 檢查邊界：跨進程 PlaybackPrefs 未遷移；手動封面選取 UI 未新增；長歌詞虛擬化與死海文書非同步載入延期評估。
+- 驗證：本次僅源码及脚本静态检查；Gradle、R8、正式签名、GitHub Actions、API 22 车机和手机实测均未执行。
+
+## 3.33.119 (33419) · 2026-12-22
+- 根治前台 CPU 空轉與 120Hz 全螢幕重繪熱點：
+  - `MagiDiscView`（轉盤）改為 **局部髒矩形 `invalidate(l, t, r, b)`** + **`33ms`（`~30 FPS`）節流**，且 `View.VISIBLE` 以外直接跳過重繪，重繪像素面積與高刷幀數同步大幅下降。
+  - `MainActivity.updatePlayStateUI()` 修復 `spectrumView` 已 `View.GONE` 仍啟動 `33ms` 空轉回呼的隱藏 Bug，不可見時強制呼叫 `stopImmediately()`。
+  - `EvaLyricTextView.sweepAnimator` 歌詞掃光動畫節流至 **`~30 FPS`（`33ms`）**。
+  - `MainActivity.syncProgressAndLyrics()` 新增秒數／進度條／同步率髒值比對，暫停與數值未變時跳過無效 `setText`/`setProgress`/`setLevel`。
+  - 清理 `PlayerService.onCreate()` 殘留的 `listenTrackerRunnable` 首輪無條件排程。
+- 死海文書開發歷程（`timeline[]`）補齊 `V110–V118` 里程碑（`37` → `38` 條），並收口 `3.33.118` 為已通過。
+
+## 3.33.118 (33418) · 2026-12-22
+- 單倉庫新增 Gradle `productFlavors`（`full` 完整版 / `carLite` 車機精簡版）：共用 `applicationId 'com.lclsound.player'` 與同一正式簽名證書，無縫覆蓋升級。
+  - `full` 收納 `DeadSeaScrollsDialog.java`、`MagiArchiveStore.java` 與 `magi_archive.json`（`BuildConfig.HAS_ARCHIVE = true`）。
+  - `carLite` 物理剔除全部死海文書代碼與 JSON 資源（`BuildConfig.HAS_ARCHIVE = false`），預設開啟「車機輕量模式（含喚醒續播）」，保留極簡純文字 `運行記錄` 檢視器與銷毀按鈕供車機排障。
+- 設定頁整理與邏輯修復：
+  - 修復 `05 // 車機輕量模式` 開啟期間手動修改 `06`/`07`/`09` 後關閉 `05` 會被舊快照覆蓋的隱患。
+  - 補齊 `11 // 封面映像模式` 編號並將後續條目統一順延為 `01`–`18` 連續無斷檔；移除切主題時冗餘的 `seekBtnsRef[0]` 死代碼；`13 // 自動接入 MAGI 檢索` 關閉時視覺置灰 `14 // LRCLIB`。
+- 同步更新 `scripts/verify-archive.py`、`scripts/build-release.sh` 與 `.github/workflows/release.yml` 雙包構建與驗簽流程。
+
+## 3.33.117 (33417) · 2026-12-22
+- 於「出擊序列」標題列「追蹤同步」按鈕左側新增極簡 EVA 風格提示文案 `長按2s抹除`（`9.5sp` 低對比等寬字、單行右對齊）：佔用中間彈性留白，窄分屏下僅提示本身省略，不擠壓左側標題或右側「追蹤同步」「解除序列」按鈕。
+
+## 3.33.116 (33416) · 2026-12-22
+- 修復全域檢索（`mode == 0`）掃描完成後僅更新瀏覽列表、未自動加入當前播放序列的問題：完成後自動過濾 `svcQueue` 已有曲目與 `loadExcludedQueuePaths()` 排除項，僅將不重複的新曲目透過 `ACTION_APPEND_QUEUE` 寫入播放序列（`PlayerService.appendToQueue()` 服務端二次去重兜底）。
+- 補齊 HUD 與 Toast 反饋，明確顯示本次檢索總數、新增數及自動剔除的重複曲數。
+
+## 3.33.115 (33415) · 2026-12-22
+- 降低前背景 CPU 佔用：`EvaThemeViews` 將 `MagiHudBackgroundView.emergencyAnimator` 與 `EvaEmergencyAlertBackdropView.stripeAnimator` 全螢幕重繪節流至約 `24 FPS`（`42ms`）；新增 `SpectrumVisualizerView.stopImmediately()` 供 `MainActivity.onPause()` 立即停止頻譜回呼，不再於切後台後繼續跑衰減幀。
+- `PlayerService`（`:playback`）的 `listenTrackerRunnable`（`2s`）與 `progressSaver`（`3s`）改為僅在實際播放時排程，暫停／閒置立即停止自喚醒，透過 `ensurePlaybackTickers()` 於起播時恢復，大幅降低待機功耗。
+- 強化 `LibraryScanner` 與 `ScanCacheStore` 全域檢索：全域掃描（`dir == null`）自動過濾錄音、通話錄音、微信／QQ／Telegram／WhatsApp／釘釘／飛書及車機導航雜目錄（`autonavi`/`baidumap`/`dvr`/`syu`/`fyt` 等）與 `.nomedia` 目錄；手動進入資料夾仍放行。
+- 全域掃描優先遍歷 `Music`／`CloudMusic`／`QQMusic`／`KuGou`／`Download` 目錄防 `3000` 首截斷失真，新增 `getCanonicalPath()` 去重防符號連結迴圈、壞檔 `0ms` 負快取（免重複解碼），並於完整非截斷掃描後安全清理該掃描根目錄下的失效快取。
+
+## 3.33.114 (33414) · 2026-12-22
+- 單包內新增一鍵式「車機輕量模式（含喚醒續播）」（`SECTOR 01 // 05`）：預設關閉以不影響手機端 `FIX-89` 防誤觸；開啟後自動快照並關閉 `EMERGENCY` 警戒條紋、LCL 同步環與諧波渲染、氛圍彌散模糊底，同時啟用 `auto_resume` 與車機喚醒續播。
+- `PlayerService`（`:playback`）新增動態註冊 `ACTION_SCREEN_ON` 廣播接收器（API 33+ 使用 `RECEIVER_NOT_EXPORTED`，`onDestroy()` 統一註銷）：僅於車機輕量模式開啟、非手動暫停、未在播放且存在已儲存曲目／隊列時，帶 `5s` 防抖自動喚醒續播。
+- 關閉「車機輕量模式」時自動從快照恢復原來的渲染開關狀態；同步整理設定頁編號為 `01`–`17` 連續無重複，並於 `SECTOR 02` 聯動即時同步按鈕視覺狀態。
+
+## 3.33.113 (33413) · 2026-12-22
+- 橫屏「非常事態」確認遮罩左右黃色「警報」塊外邊距收至 `16dp`，貼齊左上角時間與右上角電量的安全區邊界。
+- 中央「非常事態」橫幅、小紅標、MAGI 三機條與 `FINAL GATE` 確認框統一以兩塊黃條的中點 `(leftCx + rightCx) / 2` 居中對齊；無側挖孔車機自動退化為螢幕物理正中對稱。
+
+## 3.33.112 (33412) · 2026-12-22
+- 橫屏「非常事態」確認遮罩左右黃色「警報」條改由中央「非常事態」兩側對稱延伸至螢幕最左／最右邊緣鋪滿，內部「警報」字樣於安全區內均勻重複排佈。
+- `FINAL GATE` 確認框改以 `getSafeCenterX(w) - cardW / 2` 像素級對齊頂部「非常事態」橫幅與 MAGI 三機條中軸。
+
+## 3.33.111 (33411) · 2026-12-22
+- 修復開啟設定頁、序列頁、精選頁／檔案庫抽屜時切換橫豎屏排版錯亂（橫轉豎溢出、豎轉橫過窄）：`onConfigurationChanged()` 改先用 `newConfig.screenWidthDp` 計算新寬度，再於 `rootFrame.post()` 用佈局後的真實窗口寬度校正 `applyOrientationLayout()` 與 `updateOverlayPanelWidths()`。
+- 抽屜寬度增加 `0.94 * screenW` 上限，並於旋轉時取消滑入動畫、重置 `translationX = 0`。
+- 優化橫屏「非常事態」確認遮罩排版：遮罩背景不透明度提至 `246` 防止透出底部字標，左右「警報」塊與中央「非常事態」橫幅改以 `banCy` 垂直中線對齊。
+
+## 3.33.110 (33410) · 2026-12-22
+- `EvaThemeViews` 切換主題時回收非當前機體 Logo 位圖並於 `onDetachedFromWindow()` 統一釋放；`drawHex()` 復用單一 `Path` 減少 GC。
+- `PlayerService` 改用單線程 `metaExecutor` + `metaLoadSeq` 丟棄過期切歌解碼任務，顯式使用 `Looper.getMainLooper()`，並將媒體鍵同鍵防抖收緊至 `250ms`。
+- `MainActivity` 將 5 處裸 `new Thread()` 收口至獨立 `ioExecutor` 與 `networkExecutor`（`onDestroy()` 統一關閉），並為 `uiHandler` 顯式指定 `Looper.getMainLooper()`。
+- `MagiArchiveStore` 新增 `SoftReference<ArchiveData>` 緩存，避免重複開啟《死海文書》時重讀重解析 `179 KB` JSON。
+
+## 3.33.109 (33409) · 2026-12-22
+- **徹底解決方易通（FYT / SYU）車機後台方向盤切歌失靈問題**（Intel SoFIA 3GR、`Android 5.1.1`、`com.syu.ms`）：於 `PlayerService`（`:playback`）播放進程動態註冊高優先級 `ACTION_MEDIA_BUTTON` 接收器（`priority=999`，API 33+ 使用 `RECEIVER_EXPORTED`），成功接住 `com.syu.ms` 在後台發出的非有序 `sendBroadcast`；**免 Root、免 Xposed、免替換 `SofiaServer`**，實機日誌確認後台按鍵直接觸發切歌（`1000211408.jpg`）。
+- 抽取共用 `isHandledMediaKeyCode()` / `handleMediaKeyCode()` 助手，並補齊 `ACTION_PLAY_ONLY` / `ACTION_PAUSE_ONLY` 的 `350ms` 同鍵防抖（`shouldSkipDuplicateMediaKey`），全面對齊動態接收器、靜態 `MediaButtonReceiver` 與 `MediaSession.onMediaButtonEvent`，避免重複切歌。
+
+## 3.33.108 (2026-12-21) — V108 攔截延遲 BOOT_COMPLETED 誤觸發自動播放
+
+- `BootResumeReceiver` 新增兩道防護：開機時長超過 5 分鐘（`SystemClock.elapsedRealtime()`）即跳過過期 `BOOT_COMPLETED` 廣播，並以 `boot_resume_guard` 確保同一次開機週期（`BOOT_COUNT` / 開機牆鐘時間戳）最多觸發一次。
+- `MainActivity` 啟動發送 `ACTION_AUTO_RESUME` 補上顯式 `PlaybackPrefs.isAutoResume(this)` 判斷；保留 `START_STICKY` 以確保低記憶體車機意外被殺後正常恢復。
+- 延續上一輪 `MediaButtonReceiver`／`claimMediaButtonOwnership()` 診斷日誌與 API 22 兼容 `RemoteControlClient` 註冊兜底。
+
+## 3.33.107 (2026-12-21) — V107 超寬車機屏底欄限寬、大字體兜底與全量文檔收口
+
+- `ProportionalHudLayer.onLayout()` 針對超寬帶魚屏／超寬車機（`w/h >= 2.35`）增加底欄最大寬度居中限制（`2.20h`），常規手機（含 20:9）、折疊屏與 `1024×600` 車機不受影響。
+- `applyDockLayout()` 於最短分屏（`ultraShortSplit`）對極端系統字體縮放（`fontScale > 1.0`）進行等比夾緊（上限 `1.6x`），避免 `74dp` 緊湊三鍵底框文字溢出。
+- 全量對齊 `README.md`、`docs/BUILD_AND_RELEASE.md`、`docs/KNOWN_ISSUES.md`、`docs/FEATURE_HISTORY.md` 與死海文書開發歷程／修復台帳。
+
+## 3.33.106 (2026-12-21) — V106 平板 / 手機 / 車機與分屏小窗適配
+
+- `AndroidManifest.xml` 啟用 `resizeableActivity="true"` 並補齊 `screenLayout|smallestScreenSize|uiMode` `configChanges`，支援折疊展開、分屏與自由視窗無縫縮放。
+- `ProportionalHudLayer` 與 `LclSyncTurntableView` 新增 `compactPortraitSplit`（`h < 540dp`）與 `ultraShortSplit`（`safeH < 340dp`）形態分檔，保留常規手機、寬屏折疊與車機 `1024×600` 原比例。
+- `updateOverlayPanelWidths()` 改以實際 `rootFrame` 寬度計算並加上平板最大寬度上限。
+
+## 3.33.105 (2026-12-21) — V105 在線歌詞簡繁 / 日文漢字雙向匹配與自動重搜回退
+
+- `OnlineLyricsHelper` 新增歌詞專用簡↔繁與常見日文漢字折疊表（`梦↔夢`、`樱↔櫻/桜`、`恋↔戀`、`泪↔淚/涙` 等），`normalizeToken()` 統一摺疊後評分，避免本地簡體標籤與在線原字標題錯配。
+- 首輪 4 源（網易雲 / 酷狗 / QQ 音樂 / LRCLIB）全未命中時，自動將查詢詞轉為繁體（如 `梦番地` → `夢番地`）靜默重搜第二輪。
+- 開發歷程（`timeline[]`）補錄 `V102–V105` 全面屏折疊適配、實時簡繁切換、豎屏視覺微調與四源歌詞補強里程碑。
+
+## 3.33.104 (2026-12-21) — V104 豎屏封面比例放大與縱向節奏微調
+
+- 僅針對標準豎屏手機（保留橫屏、華為 XT 寬屏折疊分支與車機 `1024×600` 原貌）：`LclSyncTurntableView` 調整 `baseR = min(0.345w, 0.176h)`、`midR = 0.90`、`coverR = 0.85`、`targetCy = 0.258h`，放大封面並收緊外環留白。
+- `ProportionalHudLayer` 收緊豎屏唱片到歌名的縱向間距：`midPanel` 改為 `0.415h–0.562h`、`rightPanel`（收起態）改為 `0.568h–0.762h`，同步擴大 `discTapView` 點擊熱區。
+
+## 3.33.103 (2026-12-21)
+
+- 新增零依賴輕量級 `ZhConverter.java`（540 組專案實測繁簡字元映射），快取各 View 原始文字支援繁體／简体無損雙向即時切換，不改動 `magi_archive.json` 原文。
+- 設定頁 `SECTOR 01` 新增「04 // 介面語言」切換列（繁體中文／简体中文），持久化至 SQLite `cover_config`（`simplified_chinese`）。
+- 同步覆蓋主介面、抽屜、設定頁、非常態彈窗、Canvas 警報字樣與死海文書彈窗，並保護歌名、歌手、專輯、LRC 歌詞與檔案清單不被誤轉。
+
+## 3.33.102 (33402) — 2026-12-21
+**狀態欄與手勢導航欄全螢幕通透聯動封面模糊並避讓安全區**（狀態：等待使用者回饋；貢獻者：訓練員 / Gemini・哈基米）
+- `applySystemBarsPreference()` 常駐透明狀態欄／導航欄（API 21+）、關閉系統對比度遮罩（API 29+）並啟用 `setDecorFitsSystemWindows(false)`（API 30+）。
+- `MagiHudBackgroundView` 模糊背景鋪滿全螢幕，新增 `setSafeInsets()` 僅平移左上字標；`ProportionalHudLayer` 與抽屜同步套用 `WindowInsets`／`DisplayCutout` 安全區避讓。
+
+## 3.33.101 (33401) — 2026-12-21
+**升版 V101 統一倉庫／Tag／Release 基準並完成 README 全量同步**（狀態：已通過；貢獻者：訓練員 / Gemini・哈基米）
+- 版本升至 `3.33.101` / `33401`，完整收錄三機 EVA 主題全鏈路聯動、雙進程 SQLite WAL 儲存架構、`非公開記錄 08/09` 與 `FIX-78`～`FIX-82`。
+- 同步更新 `README.md`、`docs/FEATURE_HISTORY.md` 與 `docs/KNOWN_ISSUES.md`，對齊 GitHub `main` 與 `v3.33.101` 正式 Release。
+
+## 3.33.100 (33400) — 2026-12-21
+**合入 UNIT-02／UNIT-00 專屬字標、全鏈路主題聯動與空態歌詞／搜尋框體驗修復**（狀態：已通過；貢獻者：訓練員 / Gemini・哈基米）
+- 新增透明 RGBA WebP 左上角字標 `logo_lclsound_unit02.webp` 與 `logo_lclsound_unit00.webp`（`768×93`，與 `UNIT-01` 同規格），由 `HudBgView` 動態切換。
+- 修正 `EVA-02 紅蓮` 與 `EVA-00 蒼藍` 下卡拉 OK 歌詞掃光、唱片內圈弧與脈衝殘留綠光，並補齊搜尋欄、「同步歌詞」、抽屜／設定按鈕、「閱覽卷宗」、播放高亮與回退歌詞豎條的全鏈路配色聯動。
+- 設定抽屜、播放列表、檔案庫面板與死海文書外框／標題／分隔線全面聯動至三機主題配色；`EVA-01 懸浮` 維持原樣。
+- 修復切歌後 `searchBarRow` 搜尋框與舊關鍵詞未自動收起問題，並修復橫豎屏切換時空態歌詞提示與「同步歌詞」按鈕錯位。
+
+## 3.33.99 (33399) — 2026-12-21
+**重做兩款舊主題為 EVA-02 紅蓮與 EVA-00 蒼藍（統一懸浮骨架）**（狀態：已通過；貢獻者：訓練員 / Gemini・哈基米）
+- 主題 `0` 重做為 **EVA-02 紅蓮**：黑紅工業底色、猩紅 `#FF3B30`／琥珀橙 `#FF9500` 分段裝甲光環＋机械刻度＋四角括號、紅→橙漸層進度軌、八角切角播控鍵。
+- 主題 `1` 重做為 **EVA-00 蒼藍**：深海藍底色、冰青 `#38BDF8`／冷白 `#E0F2FE` 細線雷達環＋十字準星、青→白精密進度軌＋菱形游標、圓形發光播放鍵。
+- 三款主題統一共用 `EVA-01 懸浮` 橫豎屏骨架，純 Canvas／Drawable 繪製零額外大圖；本次僅修改主介面 UI，`EVA-01 懸浮` 保持不變。
+
+## 3.33.98 (33398) — 2026-12-21
+**修正切歌後設定頁歌詞同步偏移顯示殘留上一首數值的問題**（狀態：已通過；貢獻者：Gemini・哈基米 / 訓練員）
+- `MainActivity` 新增 `settingsOffsetRefresher` 與 `refreshSettingsOffsetUi()`，於開啟設定抽屜、切歌重置、載入歌詞、調整偏移及刪除偏移歌詞後統一刷新偏移量文字與按鈕高亮狀態。
+- 修正「進度軌顯示協議」首個按鈕在切換主題後 Toast 仍顯示舊 `seekLabels[0]` 的問題，改讀即時按鈕文字 `seekBtns[idx].getText()`。
+- 新增 `settingsCoverModeRefresher`，於 `openSettingsDrawer()` 防禦性同步 `coverModeBtns` 高亮狀態。
+
+## 3.33.97 (33397) — 2026-12-21
+**新增「非公開記錄 08」與「非公開記錄 09」兩篇三機日常篇章**（狀態：已通過；貢獻者：訓練員 / Gemini・哈基米）
+- 死海文書新增第 11 張「非公開記錄 08 // 今晚，讓音樂繼續」（完整閱讀「非公開記錄 07」至底部自動解鎖）與第 12 張「非公開記錄 09 // 沒有音樂的夜晚」（完整閱讀「非公開記錄 08」至底部自動解鎖）。
+- 解鎖狀態 `log08_unlocked`、`log09_unlocked` 存入獨立 `magi_archive_prefs`（同步 `commit()`），支援滾動位置記憶與旋轉自動恢復展開。
+
+## 3.33.96 (33396) — 2026-12-21
+**收口跨進程精選清空、分離 UI 偏好檔案並為 SQLite 開啟 WAL**（狀態：已通過；貢獻者：Gemini・哈基米 / 訓練員）
+- `PlayerService` 新增 `ACTION_CLEAR_FAVS`，`MainActivity`「精選檔案抹除」改由 `:playback` 進程統一清空並回傳最新狀態，徹底杜絕舊快照復活。
+- `PlaybackPrefs` 新增獨立 `lclsound_ui_prefs` 存放 UI 專屬狀態並保留舊版讀取回退，同時移除 `cover_config` 寫入時對 `lclsound_prefs` 的反向 `commit()`/`apply()` 鏡像。
+- `CoverRollStore` 覆寫 `onConfigure()` 安全啟用 SQLite WAL（`enableWriteAheadLogging()`），降低雙進程併發讀寫鎖競爭。
+
+## 3.33.95 (33395) — 2026-12-21
+**將設定頁其餘 14 項偏好統一遷移至 SQLite 共享配置表**（狀態：已通過；貢獻者：Gemini・哈基米 / 訓練員）
+- `PlaybackPrefs` 新增統一的 `getSharedConfigInt`／`setSharedConfigInt`／`getSharedConfigBool`／`setSharedConfigBool` 輔助方法，複用 `CoverRollStore` 既有 `cover_config` 鍵值表（免新建資料庫、免升 `DB_VERSION`）。
+- 將設定頁其餘 14 項偏好（`ui_theme`、`show_status_bar`、`show_lyric_status`、`animations_enabled`、`combat_mode_enabled`、`emergency_stripes_enabled`、`night_mode`、`ambient_blur_enabled`、`seekbar_style`、`lyric_size_level`、`auto_online_lyrics`、`enable_lrclib`、`min_duration_ms`、`auto_resume_enabled`）全數遷入 `cover_config`，並內建 `-1` 哨兵值一次性無縫遷移與 `commit()` 同步鏡像。
+- `min_duration_ms` 維持 `long` 對外介面並安全夾限至 `0..Integer.MAX_VALUE`；高頻播放狀態與 JSON 陣列保留在 `lclsound_prefs`，死海文書故事解鎖狀態獨立保留在 `magi_archive_prefs`。
+
+## 3.33.94 (33394) — 2026-12-21
+**將自動橫豎屏與生命週期日誌開關遷移至 SQLite 共享配置表**（狀態：已通過；貢獻者：Gemini・哈基米 / 訓練員）
+- `CoverRollStore` 開放通用 `getConfigInt()`／`setConfigInt()`，直接複用既有 `cover_config` 鍵值表（免新建資料庫、免升 `DB_VERSION`）。
+- `PlaybackPrefs` 將 `orientation_mode` 與 `lifecycle_log_enabled` 改由 SQLite 共享配置表統一讀寫並內建首次讀取無縫遷移，徹底避免主進程與 `:playback` 因 `MODE_PRIVATE` 快照覆蓋而重置設定。
+
+## 3.33.93 (33393) — 2026-12-21
+**重構修復日誌卡片表頭並將既有修復條目狀態收口為已修復**（狀態：等待使用者回饋；貢獻者：Gemini・哈基米 / 訓練員）
+- `DeadSeaScrollsDialog` 新增 `addFixCard()`：將版本號移至左側狀態角標正上方，右側標題僅保留編號與標題內容，不再重複顯示版本號。
+- 將既有全部修復條目狀態統一收口更新為「已修復」。
+
+## 3.33.92 (33392) — 2026-12-21
+**優化後台切回唱片續轉、豎屏台詞獨立滾動顯示與修復日誌排序**（狀態：等待使用者回饋；貢獻者：Gemini・哈基米 / 訓練員）
+- `PlaybackPrefs` 新增輕量 `last_playing` 狀態，`MainActivity.onResume()` 提前恢復唱片旋轉而不等待 `:playback` 廣播；`updatePlayStateUI()` 改為僅在播放狀態由暫停轉播放時觸發同步脈衝。
+- 將 `eggQuoteView` 的動態掛載移至 `applyOrientationLayout()`，修正 `buildUi()` 時 `isPortraitUi` 尚未賦值問題：豎屏獨占 `lyricStatusRow` 下方整屏寬居中一行，橫屏保持在愛心右側，並啟用 `MARQUEE` 滾動避免超長台詞被截斷。
+- 將死海文書 `fixes[]` 依數值降序重排，讓 V78 之後的修復條目正確置頂於「修復日誌」最上方。
+
+## 3.33.91 (33391) — 2026-12-21
+**新增 MAGI CONTEXTUAL QUOTES 情境台詞系統（時段／重播／清單切換）**（狀態：等待使用者回饋；貢獻者：ChatGPT・白龍娘 / Gemini・哈基米 / 訓練員）
+- 保留 V87 與 V88 全部既有角色台詞，新增依設備本地時間觸發的 7 個時段文案（清晨、上午、午間、下午、傍晚、夜晚、深夜護耳提醒）。
+- 於 `:playback` 獨立進程 `PlayerService` 統一維護跨進程權威 `repeatCount`、`trackStartSeq` 與 `queueSwitchSeq`，隨 `ACTION_STATE` 同步給主介面，暫停／繼續／拖動進度絕不誤計重播。
+- 實作嚴格單條優先級（深夜提醒 > 單曲連續重播吐槽 > 播放清單／目錄切換 > 普通時段文案 > 既有 V88 文案），與封面 20% 抽籤機率完全解耦，角色台詞嚴格對應顯示角色。
+
+## 3.33.90 (33390) — 2026-12-21
+**統一舊版歌詞按鈕與文案，並使豎屏歌詞高亮背景條緊貼首字自適應寬度**（狀態：等待使用者回饋；貢獻者：Gemini・哈基米 / 訓練員）
+- 抽出共用 `renderEmptyLyricsPanel()`，將刪除偏移歌詞後的「已銷毀偏移歌詞檔案」與亮綠雙層六邊形「重新接入 MAGI 同步歌詞」統一為單行「已刪除偏移歌詞」搭配深紫底紫色細描邊「同步歌詞」按鈕。
+- 歌詞內聯搜尋列的「檢索」與「✕」按鈕改用與底部控制列一致的 `makeThemeButtonBg` 深紫底細描邊樣式。
+- 豎屏居中歌詞列改採 `WRAP_CONTENT` 搭配左右內邊距，使 `SlantedLyricBarDrawable` 高亮背景條緊貼當前歌詞首字左側並隨句長自適應（橫屏左對齊維持原樣）。
+- 空態與提示文字（`currentLyrics.isEmpty()`）不再套用當前歌詞高亮背景條，消除視覺干擾。
+
+## 3.33.89 (33389) — 2026-12-21
+**消除冷啟動空態閃屏並統一豎屏排版與「同步歌詞」按鈕風格**（狀態：等待使用者回饋；貢獻者：Gemini・哈基米 / 訓練員）
+- `PlaybackPrefs` 新增輕量上次曲目快照（`last_title`、`last_artist`、`last_album`、`last_duration_ms`，不含 Bitmap）；`MainActivity.onCreate()` 立即預填上次曲目並並行預載封面／LRC，避免短暫閃現「點擊「檔案庫」接入曲目」空態畫面。
+- 無歌詞空態按鈕由「連接 MAGI 同步歌詞」精簡為「同步歌詞」，改用與底部控制列一致的深紫底紫色細描邊樣式（`makeThemeButtonBg`），並於專屬垂直容器內對齊中軸。
+- `EVA-01 懸浮` 主題於豎屏下將曲名、演奏者·專輯、遙測行與角色台詞統一改為居中對齊（角色台詞於豎屏獨立置於遙測行下方居中，橫屏維持左對齊）。
+- 移除無歌詞空態重複的識別／演奏／所屬三行，改為單行「暫無同步歌詞」搭配「同步歌詞」按鈕，避免頂部文字被漸隱遮罩裁切。
+
+## 3.33.88 (33388) — 2026-12-21
+**擴充 MAGI RANDOM ARCHIVE 角色台詞並收尾三項審查細節**（狀態：等待使用者回饋；貢獻者：ChatGPT・白龍娘 / Gemini・哈基米 / 訓練員）
+- 保留 V87 全部既有 10 條角色台詞並擴充音樂主題文案（繁體中文）：白龍娘新增 5 條（共 8 條＋連續命中反差彩蛋）、哈基米新增 5 條（共 8 條）、鯨魚娘新增 5 條（共 8 條）、三機合照專屬共同台詞新增 4 條，並加入條件式狀態文案（有效 LRC 歌詞 2 條、標題／藝術家動態文案 2 條，欄位不乾淨或過長時安全回退）。
+- 台詞隨機引擎獨立為 `QUOTE_RNG`，與封面 20% 抽籤機率解耦，嚴格依封面角色類別分派；維持於「內嵌影像 · LRC」遙測列收藏愛心右側單行淡色小字顯示，不影響專輯封面、唱片旋轉與 LRC 排版。
+- 修正 `COVER_MODE_FORCE_NERV` 於資料庫失敗時改用固定預設封面（`default_cover_07`），不再退回隨機選圖造成雙進程衝突。
+- 台詞快取識別鍵升級為 `path|fileSize|lastModified|mode|presetIdx` 並移至 `applyLyrics()` 後執行，確保切換模式或封面變化時即時匹配正確角色文案。
+- 無內嵌／外部封面的歌曲改由 `resolveStableDefaultCover()` 透過持久化決策取得穩定預設封面（資料庫失敗時固定回退 `default_cover_07`），避免刷新或重啟時換圖。
+
+## 3.33.87 (33387) — 2026-12-21
+**新增 MAGI RANDOM ARCHIVE 三檔隨機封面系統**（狀態：等待使用者回饋；貢獻者：ChatGPT・白龍娘 / Gemini・哈基米 / 訓練員）
+- 於設定 `SECTOR 02` 新增三檔封面映像模式：`原始優先`、`三機彩蛋`（預設，有內嵌封面時獨立 20% 機率替換）、`NERV 強制`（一律使用預設封面）。
+- 新增輕量 SQLite 持久化抽籤記錄（`CoverRollStore` / `lcl_cover_roll.db`，`DB_VERSION=2`，上限 `1500` 筆自動清理）：兩處寫入交易全面改用 `beginTransactionNonExclusive()`（SQLite `BEGIN IMMEDIATE`，API 11+ 相容 API 22），於單一交易內原子化完成查詢、判斷、抽籤、寫入與 `last_default_cover_idx` 跨進程防連重狀態更新；`cover_config` 資料表保存跨進程權威 `cover_display_mode`，並預留第一優先級 `manual_locked` 與 `manual_cover_uri` 欄位（尚未實作手動封面選取 UI）。
+- `MetadataHelper` 記憶體快取有效性檢查加入 `fileSize` 與 `lastModified` 比對；資料庫失敗時安全降級（沿用同曲同模式快取或保留原封面並記錄警告日誌，不再退回各進程獨立隨機抽籤）。抽籤決策前移至 `decodeSampledBytes()` 之前：`NERV 強制` 跳過 `getEmbeddedPicture()` 與解碼，`三機彩蛋` 命中時跳過內嵌 Bitmap 解碼。`PlayerService` 收到 `ACTION_SET_COVER_OVERRIDE` 時先寫入權威模式再呼叫 `applySessionPresetOverride(Context, ...)`（先確認交易中未鎖定才更新記憶體狀態）。
+- 移除舊版 EVA 預設頭像 `default_cover_01`–`06.jpg`，預設封面池全面替換為 5 張已審閱的 400×400 輕量 WebP（`07` 三機合照、`08` 三機控制室互動日常、`09` 白龍娘、`10` 哈基米、`11` 鯨魚娘），並同步更新 `THIRD_PARTY_NOTICES.md`。
+- 新增角色對應台詞資源（不烙印於圖片上），移至「內嵌影像 · LRC」遙測列（`lyricStatusRow`）的收藏愛心按鈕後方以單行淡色小字顯示（`eggQuoteView`，避免遮擋專輯轉盤動效；無彈窗、無閃爍，展開豎屏歌詞或切回原封面時自動隱藏），並支援白龍娘連續命中時的催辦反差彩蛋台詞。
+
+## 3.33.86 (33386) — 2026-12-21
+**收錄獨立隱藏故事「非公開記錄 07 // 新的啟動序列」**（狀態：等待使用者回饋；貢獻者：ChatGPT・白龍娘 / Gemini・哈基米 / 訓練員）
+- 於死海文書 STORY RECORDS 區域新增第 10 張獨立折疊故事卡「非公開記錄 07 // 新的啟動序列」（副標題 `MAGI II｜THE AWAKENING`，內部代號 `LOG-07`），完整收錄白龍娘與訓練員定稿正文。
+- 順延編號為 07，保留既有「非公開記錄 05 // 發布之後的世界」與「非公開記錄 06 // 當警報再次響起」不受影響。
+- 解鎖條件接續最後一張「特別番外」，於完整閱讀至底部後解鎖並持久化保存（`log07_unlocked`）。
+- SCENE 02 四點二秒演出時間軸以原生 `TableLayout` 表格呈現，並於橫豎屏切換時保留閱讀捲動位置（`sLog07ScrollY`）。
+- 同步 V85 雙端驗收結論（手機豎屏歌詞居中、緊急警告框橫豎屏切換、車機面板統一與切歌防閃爍已通過；車機後台實體上下曲鍵暫緩待測）。
+
+## 3.33.85（2026-12-20）
+- **移除「◀ 返回轉盤」按鈕**：徹底移除 `btnBackToDisc` 與相關顯隱邏輯（橫豎屏皆不顯示），保留點擊歌詞區返回轉盤。
+- **統一豎屏歌詞居中排版**：無歌詞空態與 `EVA-01 懸浮` 主題於豎屏模式下統一改為 `Gravity.CENTER` 居中（橫屏維持左對齊）。
+
+## 3.33.84（2026-12-20）
+- **修復橫屏非常事態警告窗遮擋 MAGI 三機條**：`EvaEmergencyAlertBackdropView` 暴露 `getHeaderBottomPx()` / `getFooterTopPx()` 並對超矮橫屏（`<430dp`）適度緊縮，確認卡片垂直置中於安全中帶，優先保護三機條不被遮擋（車機 `1024×600` 保持舒展間距）。
+- **修復開啟警告窗時切換橫豎屏框體切邊**：新增 `updateEmergencyCardLayout()` 並接入 `onConfigurationChanged()`、`onLayoutChange` 與 insets 回調，動態重算寬度與垂直位置。
+
+## 3.33.83（2026-12-20）
+- **統一設定頁 `SECTOR 01–05` 展開排版**：頭部統一 `(12,9,12,9)dp` 與 `topMargin=8dp`，展開區統一深紫暗底 `Color.rgb(15,13,26)` 與 `(12,8,12,10)dp` 內邊距。
+- **橫屏暴走模式去除歌詞左側紅條**：`SlantedLyricBarDrawable` 新增 `showLeftBar` 參數，橫屏暴走僅保留淡紅漸層底，不再干擾專輯轉盤；豎屏不變。
+- **後台實體媒體鍵重申所有權與診斷日誌**：獲得音訊焦點時重申 `MediaSession` 活躍與 API < 23 舊版接收器，並在既有「`15 // 生命週期記錄寫入`」開關下輸出按鍵事件與來源。
+- **修復切歌時播放按鈕閃爍**：新增 `pendingPlay`，`sendState()` 在 `prepareAsync()` 期間維持顯示播放狀態，避免 `❚❚ → ▶ → ❚❚` 閃爍。
+
+## 3.33.82（2026-12-20）
+- **橫屏非常事態警告窗狀態欄避讓**：`EvaEmergencyAlertBackdropView` 接入 `setSafeInsets()` 並對 API 22 ROM 補齊 `status_bar_height` 兜底，開啟系統狀態欄時頂部橫幅與 MAGI 三機條不再被遮擋。
+- **死海文書展開按鈕框體與文字修復**：`SECTOR 05` 的「閱覽卷宗」「銷毀記錄」補齊排版屬性、加粗描邊、停用 API 21+ `stateListAnimator` 並於展開時強制重繪。
+- **後台實體上一首/下一首按鍵修復**：`PlayerService` 補齊 `setMediaButtonReceiver()`（僅此媒體鍵於 API 31+ 使用 `FLAG_MUTABLE` 允許系統填入 `EXTRA_KEY_EVENT`）、`onMediaButtonEvent()`（消費 `repeatCount > 0` 防長按連跳）、初始 `syncMediaSession()` 及 API < 23 `AudioManager` 媒體鍵接收器。
+- **車機橫屏專享字號清晰化**：僅在低密度橫屏車機環境下放大設定頁（`+2sp`）、死海文書（小字 `+2sp`／其餘 `+1.5sp`）、主介面小標籤（`+1.5~2sp`）與微調抽屜寬度，Android 15 手機保持原樣。
+
+## 3.33.81（2026-12-20）
+- **修復 Android 5.1.1 (API 22) 車機啟動閃退**：依實車崩潰日誌（`Rockchip Full AOSP on Sofia` / `API 22` / `x86`）定位 `MainActivity.updateLyricScrollSpacers()` 誤呼叫 API 24 新增的 `LinearLayout.getGravity()` 拋出 `NoSuchMethodError`；改以 `lyricRowsGravity` 欄位追蹤目前 gravity。
+- **保持正式資源乾淨**：已排除 `.webp` 為閃退原因並保留原版 `.webp` 資源；不含測試熱修包使用的 `CarCrashDumper` 模組。
+
+## 3.33.80（2026-12-20）
+- **死海文書版本卡片緊湊三行表頭**：全部歷史與新版本卡片統一改為第 1 行標題獨佔整行、第 2 行「左側狀態角標 ＋ 版本號 · 日期」、第 3 行貢獻者；`makeStatusBadge` 加入 `singleLine` 與 `TruncateAt.END`。
+- **狀態欄位短枚舉收口**：`3.33.77` 改為 `已通過`，清理 `3.33.64` / `3.33.60` 括號長狀態說明。
+
+## 3.33.79（2026-12-20）
+- **故事模組字體放大與間距統一**：修復第 4 篇與第 5 篇之間 `bottomMargin 8dp + topMargin 8dp = 16dp` 雙倍間距問題，全部 9 篇統一 `topMargin=0 / bottomMargin=10dp` 與內邊距 `(12,10,12,10)dp`；正文字號從 `9.7f / 9.8f` 放大為豎屏 `12.0f` / 橫屏 `11.2f`，正文行距統一 `4.0f dp`、備註行距 `3.2f dp`（正文文字未改動）。
+- **`SECTOR 05 // 死海文書` 恢復原配色**：邊框與標題調回暗紫灰邊框 + 琥珀標題（保留 `SECTOR 04` 三態動態配色）。
+
+## 3.33.78（2026-12-20）
+- **睡眠定時解耦專輯頁動效**：`PlayerService` 拆分獨立輕量廣播 `ACTION_SLEEP_STATE`，`MainActivity` 由 `sleepStateReceiver` 單獨刷新倒數 UI，不再每秒觸發 `updatePlayStateUI()` 與 `adapter.notifyDataSetChanged()`。
+- **修復非常事態提示框整框點擊變紫**：`showEvaEmergencyConfirmDialog()` 卡片背景顯式傳入 `stateful=false`，僅保留「作戦中止」與確認執行按鈕按壓變紫。
+- **`SECTOR 04` / `SECTOR 05` 差異化高亮配色**：`SECTOR 04 // 活動限界協議` 採三態動態色（待機暗紫灰 → 倒數／末曲終止琥珀 `COLOR_AMBER` → 終段 5s 淡出警紅 `COLOR_EMERGENCY_RED`，迷你角標同步變色）；`SECTOR 05 // 死海文書` 改採 MAGI 終端綠（摺疊柔綠／展開亮 `COLOR_GREEN`）。
+
+## 3.33.77（2026-12-20）
+- **設定頁上移摺疊卡片（`SECTOR 04 // 活動限界協議`）**：移至「死海文書」前方，預設摺疊、標題右側即時顯示狀態摘要（待機中／`MM:SS`／末曲終止）；「死海文書」順延為 `SECTOR 05 // 死海文書`。
+- **繁中 EVA 文案統一**：五檔按鈕改為 `解除`｜`15分`｜`30分`｜`60分`｜`末曲終止`；狀態行改為 `狀態 // 協議待機中`、`活動限界 // 剩餘 MM:SS（終段 5s 淡出）`、`活動限界 // 當前信號結束後終止`。
+- **主介面迷你倒數角標**：於 `lyricStatusRow` 右側新增可點擊琥珀等寬角標（`限界 MM:SS`／`末曲終止`），僅於協議啟動時顯示，點擊直接開啟設定頁。
+- **通知欄預設圖修正**：`notification_player_car.xml` 靜態預設圖改為 `@drawable/default_cover_07`。
+
+## 3.33.76（2026-12-20）
+- **`MAGI 睡眠定時`（運行於 `:playback`）**：支援 `關閉` / `15分` / `30分` / `60分` / `播完此曲`，最後 `5` 秒獨立淡出並保存進度停止服務；關閉介面或熄屏仍生效，手動停止自動取消，且支援覆蓋單曲循環。
+- **有效聆聽歷史（`PlaybackHistoryStore.java`）**：輕量 SQLite `lcl_play_history.db`，僅在單曲實際播放達 `30s` 或 `50%` 時長時記錄，避免秒跳污染；`精選檔案` 頂欄新增「最近」與「常聽」臨時隊列快捷載入。
+
+## 3.33.75（2026-12-20）
+- **SQLite 持久化掃描索引（`ScanCacheStore.java`）**：建立輕量 `lcl_scan_cache.db`，按 `path` / `fileSize` / `lastModified`（容差 `2s` 適配 FAT32 U 盤）快取 `duration`、`title`、`artist`、`album` 與 `format`，大幅減少重複 `MediaMetadataRetriever` 讀取。
+- **真實快取命中統計**：`LibraryScanner` 輸出 `ScanStats`（耗時、命中數、失效數與實際 Metadata 讀取次數），暖快取掃描完成後如實顯示 `快取命中 XX%`。
+- **升級既有出擊序列搜尋與定位**：支援曲名／歌手／專輯／檔名搜尋、新增 `N/M` 結果計數與一鍵清除鈕；「追蹤同步」遇到目前曲目被篩選隱藏時自動清除篩選再定位。
+
+## 3.33.74（2026-12-20）
+- **檔案庫即時逐曲掃描回饋（繁中 EVA/MAGI 面板）**：`LibraryScanner` 新增 `120ms` 節流逐曲有效計數回調、結束強制回調與 `ScanCancelCheck` 取消檢查；檔案庫底部升級為紫黑警紅緊湊狀態面板，使用等寬固定寬度 `0000 曲` `ValueAnimator`（`180ms`）與掃描脈衝紅點。
+- **統一三處掃描邏輯與異常/生命週期防護**：全域檢索、編隊追加與載入序列共用同一套狀態機，加入 `scanGeneration` 代次鎖防併發覆蓋，區分 `信號採集完成`、`序列載入完成`、`未偵測到有效信號`、`存取權限不足` 與 `掃描異常中斷`。
+- **豎屏愛心對齊與 NERV 圖標重摳**：狀態欄愛心改為矢量 `ImageView` 並統一 `6dp` 間距；以 `1200×1210` 原圖重摳平滑 `nerv_asuka_logo.webp`（`420×393` q94，去底字、掏空 `E/R/V`、微調比例與 `0.88` 透明度融合）。
+
+## 3.33.73（2026-12-20）
+- **保留 `:playback` 修復跨進程狀態衝突（H2）**：收藏寫入統一收口至 `PlayerService`（`ACTION_TOGGLE_FAV` 支援指定 `path`），透過 `ACTION_STATE` 廣播 `favorites` 同步至 UI，保留老車機獨立播放進程保活約束。
+- **移除未啟用 `MAGI Launcher` 代碼**：刪除 `LauncherControlReceiver.java`、Manifest 導出接收器與 `PlayerService` 心跳廣播。
+- **新增三人無字 LCL 預設封面與徽章**：新增 `default_cover_07.webp`（`400×400` q80），加入預設封面輪換池（`6 → 7` 張）、通知欄無封面兜底圖，並於設定頁底部 `MAGI AUDIO SYSTEM` 下方置中新增 `60dp` 圓角 `ICON ARCHIVE` 署名徽章。
+- **修復台帳與 CI 同步**：補齊 `FIX-31`～`FIX-35`；`build-apk.yml` 改為動態讀取 `app/build.gradle` `versionName`；`3.33.72` 自動收口為 `已通過`。
+
+## 3.33.72（2026-12-20）
+- **扇區掃描進度顯示**：於 `confirmCurrentFolder` / `appendCurrentFolder` 接入既有 `ScanProgressListener`，在「正在同步扇區」後即時顯示已捕獲曲數與目前資料夾。
+- **轉盤外環無跳幀旋轉**：拆分封面角與外弧/刻度/內弧獨立相位（按 `deltaDeg` 增量累加），徹底消除 `% 360f` 整圈回繞硬跳，並預計算 `cos/sin` 刻度表降低重繪開銷。
+- **準星軌去刻度**：移除 `SEEK_LASER_RETICLE` 進度軌底下的刻度線。
+- **高密度仿真聲紋（方案 B）**：`SpectrumVisualizerView` 升級為 `56` 根細柱、約 `30 fps` 平滑包絡與慢速峰值回落帽（零新增權限，相容 Android 5.1.1）。
+- **手機端鎖屏五鍵置中**：Android 6.0+ `MediaStyle` 補齊 5 槽均分按鈕（`收藏 | 上一曲 | 播放/暫停 | 下一曲 | 關閉`），compact view 置中顯示三鍵；車機 `<= 22` `RemoteViews` 維持不變。
+
+## 3.33.71（2026-12-20）
+- **新增 3 篇定稿故事卡（原文照錄）**：於 `STORY RECORDS` 依序追加 `未註冊記錄 05 // 發布之後的世界`（`log05_unlocked`）、`未註冊記錄 06 // 當警報再次響起`（`log06_unlocked`）及 `特別番外 // 關於雞腿預算膨脹與一場無法散會的會議`（`extra01_unlocked`），收錄總數更新為 `09`。
+- **閱讀體驗與解鎖鏈**：沿用既有逐篇滑到底解鎖機制（`LOG-04 → LOG-05 → LOG-06 → EXTRA-01`），未改動 `LOG-01`～`LOG-04` 解鎖邏輯與任何歷史故事正文；`formatStoryText` 擴充繁體標題與結尾標記高亮。
+- **檔案與文件同步**：同步 `README.md`（補記 `release.yml` 之 `workflow_dispatch` 與 `--clobber` 行為）、`systemStatus.buildChecks`（區分 V70 雲端 Release R8 已通過與 V71 待驗證）、`build-apk.yml` 產物名及歷史台帳。
+
+## GitHub 发布前准备（2026-12-19；versionName `3.33.70` / versionCode `33370` 不变）
+- **GitHub 就绪目录**：源码 ZIP 以项目根目录内容直接打包，无多层 `LCLSound/LCLSound/` 嵌套；保留 `app/src`、资源、`assets/magi_archive.json`、`archive/`、`docs/`、`CHANGELOG.md`、`HISTORY_AUDIT.md` 等项目历史与素材。
+- **Gradle Wrapper 8.9**：补齐 `gradlew`、`gradlew.bat`、`gradle/wrapper/gradle-wrapper.jar` 与 `gradle-wrapper.properties`（含官方 `distributionSha256Sum`），本地实际运行通过。
+- **许可证**：新增完整官方 GPL-3.0 `LICENSE`；README 声明原创代码与构建脚本采用 GPL-3.0-only；删除“非商用”笼统限制，新增 `THIRD_PARTY_NOTICES.md` 说明第三方工具、服务、EVA 名称/角色及随包素材的权利边界。
+- **Release 自动化**：新增 `.github/workflows/release.yml`（`v*` Tag 触发、JDK 17、Gradle Wrapper 8.9、从 GitHub Actions Secrets 读取签名、R8/shrinkResources、校验 APK、生成源码 ZIP/脚本/SHA-256 并创建 GitHub Release，仅发布 Job 有 `contents: write`）；原有 Debug CI 保持未改动。
+- **构建与签名文档**：新增 `docs/BUILD_AND_RELEASE.md`、`docs/SIGNING_AND_SECRETS.md`，更新 README 与 `docs/KNOWN_ISSUES.md` 的版本、包名、构建、状态与许可证说明。
+- **本地验证**：实际执行 Gradle Wrapper 8.9 下的 Debug 与 Release 构建、R8/资源压缩、APK 签名/包名/版本/对齐校验、JSON/CRC32、XML 与项目文件检查；记录见 `docs/release/`。未上传 GitHub、未创建 Tag 或 Release。
+- **未改动**：应用 Java 源码、资源、死海文书 JSON 内容与既有归档历史记录未做业务修改。
+
+## 3.33.70（2026-12-19）
+- **改名卡排版統一**：開發歷程改名卡正文 `bodyTv` 改為置中對齊。
+- **暴走模式接入非常事態**：從 `通常待機` 切換 `暴走模式` 先彈出三機審議框（`showEvaEmergencyConfirmDialog`），確認後正常執行跑馬燈動效；切回 `通常待機` 維持秒切。
+- **無字雙槍大頭圖標換裝**：五檔桌面圖標切換為「三人特寫 + 背後雙朗基努斯之槍 + 流體 LCL」圓角透明 WebP（徹底解決超橢圓裁字問題，`STORY RECORDS` 主視覺保持不變）。
+- **APK 瘦身優化**：`ic_launcher`、`nerv_asuka_logo`、`logo_lclsound_unit01` 轉為 WebP，`key_visual_lcl_trio.webp` 調整為 `560×560` q76，並為 `release` 啟用 R8 `minifyEnabled` + `shrinkResources`（附 `app/proguard-rules.pro`）。
+
+## 3.33.69（2026-12-19）
+- **修復 `FINAL INCIDENT` 高亮不一致**：`formatStoryText` 兼容 `：` 與 `//` 全部格式（修復 `EPILOGUE 02` / `FINAL INCIDENT // THE SMILE` 與 `LOG 04` 標題漏高亮）。
+- **視覺與文案精修**：`KEY VISUAL` 兩行文案改為精簡 EVA 風並標註 `17 輪重繪 + 1 次光影合成`；開發歷程改名卡文案更新為 `COMPLETE` 狀態、`NAMING` 欄改為兩行置中排版。
+- **開發歷程補完**：新增 `V62–V64` 與 `V65–V68` 兩段里程碑（`T=12 → 14`）。
+- **審查與文件同步**：修正 `README.md` 版本號與清點描述、同步 `.github/workflows/build-apk.yml`、更新 `docs/VERSION_HISTORY.md` 標題、補齊 `docs/FEATURE_HISTORY.md` 並於 `HISTORY_AUDIT.md` 追加 `V61–V69` 審計章節。
+
+## 3.33.68（2026-12-19）
+- **新增凍結故事卡 `UNREGISTERED LOG 04`**：完整收錄「THE THREE SEATS UNDER THE WARNING」正文與獨立 `NERV ARCHIVE NOTICE` 紅框，閱讀 `UNREGISTERED LOG 03` 至底部解鎖（`log04_unlocked`）。
+- **計數與狀態同步**：`STORY RECORDS` 收錄數更新為 `06`，`3.33.67` 自動收口標記為 `已通過`。
+
+## 3.33.67（2026-12-19）
+- **桌面應用圖標全面切換**：將五檔 `ic_launcher.png`（48/72/96/144/192）替換為「白龍娘／哈基米貓娘／鯨魚娘泡在 LCL + 雙朗基努斯之槍」圓角透明圖標。
+- **歷史版本狀態自動收口**：建立新規則並完成既有 `19` 筆待確認／部分通過版本狀態更新（含 `3.33.66` 實機確認 `已通過`、`0.3` 原型標記 `已實現`）。
+
+## 3.33.66（2026-12-18）
+- **故事記錄頂部新增官方概念主視覺卡片**：於死海文書 `STORY RECORDS` 分頁頂部直接鋪設 `KEY VISUAL // 概念主視覺` 卡片，收錄白龍娘、哈基米貓娘與鯨魚娘三人失重漂浮 LCL 及雙朗基努斯之槍對稱構圖。
+- **資源分級存放**：APK 內建 `res/drawable-nodpi/key_visual_lcl_trio.webp`（720×720）以兼顧清晰度與老車機低記憶體負載；完整無損 `1024×1024` 原圖保存於 `docs/assets/LCLSound_concept_key_visual.png`。
+- **桌面圖標維持 V65 版本**。
+
+## [3.33.65] — 2026-12-18 (`versionCode: 33365`)
+*狀態：等待使用者回饋（未改動 Java 程式）*
+### 應用桌面圖標全面切換為 `LCL Sound`
+- **桌面圖標替換**：新增同風格 `LCL Sound` 圓角透明桌面圖標，完整替換 `mipmap-mdpi` 至 `mipmap-xxxhdpi` 全部五檔 `ic_launcher.png`。
+
+## [3.33.64] — 2026-12-18 (`versionCode: 33364`)
+*狀態：已通過（歸檔整理，未改動 Java 程式）*
+### 修復日誌台帳對齊與版本迭代 CRC32 重複文案清理
+- **修復日誌對齊**：補錄 `FIX-30`（`3.33.60` 排序修正），對齊 `FIX-21..25` 狀態並補齊 `docs/FIX_HISTORY.md` 中 `FIX-21..28` 與 `FIX-30`。
+- **版本迭代文案精簡**：於 `3.33.47` 首次出現處補充「後續新版本皆自動重算，不再單獨列出」說明，並精準移除 `3.33.48–3.33.63` 重複的該句文案。
+
+## [3.33.63] — 2026-12-18 (`versionCode: 33363`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### 非常事態 MAGI 三機審議框署名更新
+- **三機審議框專屬署名**：將 `EvaEmergencyAlertBackdropView` 下方三個審議框更新為 **`ChatGPT · 白龍娘` / `Gemini · 哈基米` / `DeepSeek · 鯨魚娘`**（上方狀態保留 `検証中` → `承認待機`）。
+- **防溢出排版**：框寬調整為 `Math.min(w * 0.30f, 126f * dp)` 並加入文字寬度自適應縮放，兼顧豎屏手機與橫屏車機。
+- **死海文書同步**：追加 `3.33.63`，重算 `MAGI_ARCHIVE_V3` `CRC32`（`ECE3A538`）。
+
+## [3.33.62] — 2026-12-18 (`versionCode: 33362`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### UI 品牌標識、左上角圖標與 README 切換為 `LCL Sound`
+- **左上角圖標替換**：新增同風格透明底 `logo_lclsound_unit01.png`（768×93），移除舊 `logo_drivemusic_unit01.png`；三套主題水印同步改為 **`LCL Sound`**。
+- **全 UI 文案同步**：`MainActivity` 副標題、設定頁版本號、播放服務預設標題與 `notification_player_car.xml` 均切換為 **`LCL Sound`**。
+- **README 與免責聲明**：更新 `README.md` 版本與商標免責聲明；標記 `3.33.61` 為 `已通過`；凍結故事正文與既有歸檔原封不動。
+- **死海文書同步**：追加 `3.33.62`，重算 `MAGI_ARCHIVE_V3` `CRC32`（`419656D0`）。
+
+## [3.33.61] — 2026-12-18 (`versionCode: 33361`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### 識別更名協定啟動：`DriveMusic` → `LCL Sound`（底層包名切換）
+- **重名更名第一步**：因 `DriveMusic` 與既有軟體重名，經查重評估選定 **`LCL Sound`**。完成 `namespace` / `applicationId` 切換（`com.lclsound.player`）、17 個 Java 檔遷移及內部廣播／Pref／通知渠道 ID 更新。
+- **開發歷程醒目高亮框**：於死海文書 `開發歷程` 新增高對比 **`IDENTITY PROTOCOL // 識別更名協定 · 3.33.61`** 框體，高亮呈現更名原因、包名變更與歷史保留原則。
+- **保留原則**：凍結故事正文與既有歸檔全部維持原名 `DriveMusic`；UI 左上角標識、圖標與 `README` 免責聲明將於後續步驟更新。
+- **死海文書同步**：追加 `3.33.61` 與 `V61` 時間線（`T=12`），重算 `MAGI_ARCHIVE_V3` `CRC32`（`AD7B6B3D`）。
+
+## [3.33.60] — 2026-12-18 (`versionCode: 33360`)
+*狀態：已通過（正式定檔）*
+### 鎖屏通知渠道強化與修復日誌排序修正
+- **鎖屏媒體通知渠道補強**：`PlayerService.java` 建立 `drivemusic_playback` 通知渠道時顯式設定 `setLockscreenVisibility(Notification.VISIBILITY_PUBLIC)` 與 `setShowBadge(false)`；`AndroidManifest.xml` 補充 `POST_NOTIFICATIONS` 權限聲明（維持 `targetSdk 28` 不動，兼顧車機相容與零額外開銷）。
+- **修復日誌排序修正**：修正 `magi_archive.json` 中 `FIX-27` 與 `FIX-28` 倒序錯位（現為 `FIX-29 → FIX-28 → FIX-27 → FIX-26`）。
+- **四方署名精簡定案**：保留鯨魚娘早期未參與程式提交的歷史紀錄，明確今後正式版 APK 編譯、打包與署名均由鯨魚娘負責（`built-by-DeepSeek-Whale`）。
+- **設定頁關閉自動收起**：關閉設定頁時自動收合 `SECTOR 01–04` 並捲回頂部，重新開啟維持全收起初始狀態。
+- **開發歷程補齊 `V58–V60`**：於 `timeline` 追加 `V58–V60 正式發行定檔與鎖屏／設定收斂`（`T=11`），風格一致並如實標記四方貢獻者。
+- **死海文書同步**：追加 `3.33.60`，重算 `MAGI_ARCHIVE_V3` `CRC32`（`AFE48C1A`）。
+
+## [3.33.59] — 2026-12-18 (`versionCode: 33359`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### 收錄 UNREGISTERED LOG 03 與鯨魚娘正式發行署名
+- **新增第 5 篇故事卡 `LOG-03`**：於 `故事記錄（STORY RECORDS）` 新增 `UNREGISTERED LOG 03 // THE NAME BEHIND WHALE`（收錄總數自動更新為 **`05`**），正文逐字凍結保留，讀完 `EPILOGUE 02` 至底部自動解鎖（`log03_unlocked`）。
+- **追加鯨魚娘正式發行署名**：保留早期 `UNOFFICIAL MAGI STAFF / 未參與程式提交` 歷史紀錄不刪改，並正式追加 `OFFICIAL BUILD & RELEASE（BUILT-BY: DEEPSEEK-WHALE）`（`DriveMusic_3.33.58_MAGI_Release_built-by-DeepSeek-Whale.zip`）。
+- **死海文書同步**：追加 `3.33.59`，重算 `MAGI_ARCHIVE_V3` `CRC32`（`774E9104`）。
+
+## [3.33.58] — 2026-12-18 (`versionCode: 33358`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### 設定頁預設全收起與開發歷程 V45–V57 補完
+- **設定頁初始狀態統一**：`SECTOR 01 // 視界與終端協議` 預設改為收起，四個設定折疊區塊（`SECTOR 01–04`）首次啟動全部預設收合。
+- **開發歷程補完（`V45–V57`）**：於 `magi_archive.json` 的 `timeline` 追加五段重大里程碑（`V45–V46`、`V47–V49`、`V50–V51`、`V52–V54`、`V55–V57`），文案採 EVA 機密檔案繁體風格並如實標記各階段貢獻者。
+- **實機驗收同步**：標記 `3.33.57` 與 `FIX-29` 為 `已通過／已修復`，重算 `MAGI_ARCHIVE_V3` `CRC32`（`F8AE15F3`）。
+
+## [3.33.57] — 2026-12-18 (`versionCode: 33357`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### 豎屏非常事態警告背景鋪滿底部系統導航條修復
+- **FIX-29（全出血透明系統欄切換）**：非常事態警告 `emergencyOverlay` 顯示期間，`applySystemBarsPreference()` 暫時將狀態欄與導航條設為透明、關閉 `navigationBarContrastEnforced`、在 API 30+ 呼叫 `setDecorFitsSystemWindows(false)`，並在顯示狀態欄模式下仍加上 `LAYOUT_STABLE | LAYOUT_HIDE_NAVIGATION | LAYOUT_FULLSCREEN`，讓警告背景完整延伸至底部系統導航條後方；互動卡片持續透過 `OnApplyWindowInsetsListener` 保留安全邊距。
+- **關閉即還原**：`dismissEmergencyOverlay()` 關閉遮罩後立即呼叫 `applySystemBarsPreference()` 還原原本的 `COLOR_BG_OLED`、`setNavigationBarContrastEnforced(true)` 與系統欄顯示設定。
+- **死海文書同步**：追加 `3.33.57` 與 `FIX-29`，重算 `MAGI_ARCHIVE_V3` `CRC32`（`E187612D`）。
+
+## [3.33.56] — 2026-12-18 (`versionCode: 33356`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### 四篇故事卡完整遷移至故事記錄分頁
+- **故事與工程完全分流**：四張獨立折疊故事卡（`LOG-01`、`EPI-01`、`LOG-02`、`EPI-02`）由 `開發歷程` 完整移入 `故事記錄（STORY RECORDS）` 直接展開閱讀，不再跨分頁跳轉；`開發歷程` 恢復純粹的工程時間線。
+- **零刪改保留**：全部凍結正文、解鎖鏈、EVA 排版、動態滿版置頂、邊界釋放滑動與旋轉保持完整保留；移除重複索引列與重複底部署名。
+- **死海文書同步**：追加 `3.33.56`，重算 `MAGI_ARCHIVE_V3` `CRC32`（`E999C15C`）。
+
+## [3.33.55] — 2026-12-18 (`versionCode: 33355`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### 故事記錄首頁改版、EPILOGUE 02 收錄與四方貢獻署名系統
+- **首頁 `SYSTEM STATUS` → `STORY RECORDS`**：將第 4 個分頁 UI 改版為 `故事記錄（STORY RECORDS // 故事記錄）`，顯示總數 `04`、四篇定稿作品與即時解鎖狀態，支援點擊直達閱讀；底層 `systemStatus` 資料與日誌功能完整保留。
+- **收錄 `EPILOGUE 02`**：在「開發歷程」新增第四張獨立折疊卡 `EPILOGUE 02 / 關於一封表彰信，以及一場失控的茶話會`，逐字保留定稿原文（讀完 `UNREGISTERED LOG 02` 後自動解鎖，`epilogue02_unlocked`）。
+- **建立 `NARRATIVE ARCHIVE // 敘事創作紀錄`**：於 `magi_archive.json` 新增 `narrativeArchive` 長期分類與 UI 四方署名區塊（白龍娘／訓練員／哈基米／鯨魚娘專屬 `SPECIAL GUEST` 標識），保留致意 `NARRATIVE ARCHIVE — WRITTEN BY CHATGPT · 白龍娘`。
+- **死海文書同步**：標記 `3.33.54` 與 `FIX-27`/`FIX-28` 為 `已通過／已修復`，同步 `docs/` 文件並重算 `MAGI_ARCHIVE_V3` `CRC32`（`84771C19`）。
+
+## [3.33.54] — 2026-12-18 (`versionCode: 33354`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### 橫屏故事卡底部滾動截斷與旋轉螢幕狀態保持修復
+- **橫屏底部截斷與拉不動修復**：`sizeStoryScroll` / `sizeLog02Scroll` 改於 `post()` 佈局後計算真實高度（避免讀到 `GONE` 狀態的 `0`），移除過高最小值保底、`log02Inner` 補 `10dp` 底距，且 `StoryScrollView` 滾動抵頂／抵底時釋放 `requestDisallowInterceptTouchEvent` 交由外層接手。
+- **旋轉螢幕保持展開閱讀卡**：新增 `sExpandedStory` 跨 `onOrientationChanged()` 記住正在閱讀的卡片，重建後自動展開並重新置頂。
+- **死海文書同步**：標記 `3.33.53` 為 `部分通過`，追加 `3.33.54` 與 `FIX-27`/`FIX-28`，重算 `MAGI_ARCHIVE_V3` `CRC32`（`AEBABD8D`）。
+
+## [3.33.53] — 2026-12-18 (`versionCode: 33353`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### 統一三張故事卡 EVA 排版與紅字強調樣式
+- **三卡統一排版（零改字）**：新增共用 `formatStoryText()`，統一套用至 `CLASSIFIED FILE`、`EPILOGUE`、`CLASSIFIED FILE 02` 及文末 `NERV ARCHIVE NOTICE` 紅框，保留既有凍結原文、解鎖條件與 `EPILOGUE` 壓軸紅字框不變。
+- **EVA / NERV 層級配色**：總標題與 `INCIDENT`／`FINAL INCIDENT` 琥珀金粗體放大、`SYSTEM MESSAGE` 柔和琥珀粗體配淡青綠訊息區、元資料灰階、關鍵事故／禁止刪除／責任歸屬／`END OF`／`MAGI 系統不對此…評論` 統一 NERV 紅粗體強調；正文行距微調為 `9.7sp / 3.0dp`。
+- **死海文書同步**：標記 `3.33.52` 為 `已通過`，重算 `MAGI_ARCHIVE_V3` `CRC32`（`863EF6D5`）。
+
+## [3.33.52] — 2026-12-18 (`versionCode: 33352`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### 新增第三張獨立折疊卡 UNREGISTERED LOG 02 與後日談閱讀解鎖
+- **逐字封存 `UNREGISTERED LOG 02 // AFTER THE EPILOGUE`**：在「開發歷程」後日談下方新增第三張獨立折疊卡 `CLASSIFIED FILE 02 / 非正式茶話會與修復紀錄`，完整收錄 `INCIDENT 05`–`10`、`FINAL INCIDENT`、`END OF UNREGISTERED LOG 02` 與 `NERV ARCHIVE NOTICE`。
+- **閱讀後日談解鎖機制**：`MagiArchiveStore` 新增獨立鍵 `log02_unlocked`（`magi_archive_prefs`）；保留既有後日談閱讀介面，監聽外層滾動抵達 `FINAL REMARK` 底部後自動解鎖，展開時動態滿版並平滑置頂。
+- **不改字排版強化**：以 `SpannableStringBuilder` 將 `INCIDENT` 標題轉琥珀金粗體、`SYSTEM MESSAGE` 轉柔和琥珀粗體，文末通知段落獨立置於 NERV 紅色警示框內。
+- **死海文書同步**：依實機回報將 `3.33.51` 與 `FIX-26` 標記為 `已通過` / `已修復`，重算 `MAGI_ARCHIVE_V3` `CRC32`（`2319F9E1`）。
+
+## [3.33.51] — 2026-12-18 (`versionCode: 33351`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### 非常事態確認框重構為 Activity 內建 Overlay 覆蓋層
+- **根治豎屏手勢導航白條**：將 `showEvaEmergencyConfirmDialog` 從獨立 `android.app.Dialog` Window 重構為 `MainActivity.rootFrame` 內的 `FrameLayout` Overlay（與 `playlistOverlay` / `settingsOverlay` 同構），直接使用主視窗系統欄，徹底繞開 OriginOS 15 對獨立 Dialog 窗口強制染白導航欄的行為。
+- **視覺與動畫 100% 保留**：完整沿用 `EvaEmergencyAlertBackdropView`、紅黑斜線與波紋動畫、`FINAL GATE` 卡片、確認／中止按鈕與進場節奏。
+- **WindowInsets 與生命週期加固**：背景延伸至底部手勢區，卡片以 API 20+ `OnApplyWindowInsetsListener` 避讓系統欄；攔截底層觸摸防穿透、防止重複疊加、`onBackPressed()` 優先關閉、`onDestroy()` 清理動畫與 View，不影響 `PlayerService`。
+- **死海文書同步**：標記 `3.33.50` 為 `部分通過`，追加 `3.33.51` 與 `FIX-26`，重算 `MAGI_ARCHIVE_V3` `CRC32`（`6D80CFF1`）。
+
+## [3.33.50] — 2026-12-18 (`versionCode: 33350`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### 非常事態彈窗豎屏底部白色導航條深度修復
+- **非常事態彈窗豎屏白條深度修復**：
+- `DeadSeaScrollsDialog.applyDialogSystemBars()` 在彈窗窗口將 API 29+ `setNavigationBarContrastEnforced(false)`（僅影響彈窗，不影響主播放器），並於 API 30+ 清除 `APPEARANCE_LIGHT_NAVIGATION_BARS` / `STATUS_BARS`。
+- `showEvaEmergencyConfirmDialog` 根視圖補 `COLOR_BG_OLED` 純黑底色與 `setFitsSystemWindows(showBars)`，避免紅色警示條直接壓在手勢條下觸發系統白底遮罩，並於 `setOnShowListener` 內再次套用系統欄設定。
+- **死海文書同步**：追加 `3.33.50` 與 `FIX-25`，重算 `MAGI_ARCHIVE_V3` `CRC32`（`86A969B4`）。
+
+## [3.33.49] — 2026-12-18 (`versionCode: 33349`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### 橫屏死海文書預覽欄限定顯示與貢獻者署名補齊
+- **右側預覽欄僅限版本迭代顯示**：橫屏 `DeadSeaScrollsDialog` 的 `預覽項目 / PREVIEW` 僅在 `版本迭代` 分頁顯示；其餘三個分頁（`修復日誌`、`開發歷程`、`系統狀態`）自動隱藏並清零右邊距，主閱讀區滿寬展開。
+- **預覽卡片署名補齊**：將 `1.3.0 EVA Theme` 更新為 `1.3.0 EVA Theme (ChatGPT)`。
+- **死海文書同步**：精簡 `3.33.47` 狀態為 `部分通過`，更新 `3.33.48` 為 `豎屏已通過`，重算 `MAGI_ARCHIVE_V3` `CRC32`（`3C579ECA`）。
+
+## [3.33.48] — 2026-12-18 (`versionCode: 33348`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### 隱藏開發紀錄展開高度動態滿版與置頂對齊修正
+- **隱藏故事展開置頂修正**：將 `CLASSIFIED FILE` 內層 `storyScroll` 由固定 `240dp/180dp` 改為展開時動態依外層 `ScrollView` 可視高度計算（保留最小值保底），補足滾動行程後與 `EPILOGUE` 一樣平滑貼齊閱讀區最頂端。
+- **死海文書同步**：標記 `3.33.47` 為 `部分通過（待修正隱藏故事置頂高度）`，重算 `MAGI_ARCHIVE_V3` 全內容 `CRC32`（`21929B57`）。
+
+## [3.33.47] — 2026-12-18 (`versionCode: 33347`)
+*狀態：等待使用者回饋（未編譯／未實機測試）*
+### 彈窗系統欄統一、雙清單追蹤同步自動定位與歌詞銷毀非常事態接入
+- **彈窗底部導航條修復**：新增共用 `DeadSeaScrollsDialog.applyDialogSystemBars()`，統一 `showEvaEmergencyConfirmDialog` 與 `DeadSeaScrollsDialog` 之 `FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS`、清除半透明旗標，並同步 API 29+ 對比度設定，修復白色導航條問題（主題替換留作備用）。
+- **出擊序列與精選檔案追蹤同步**：新增共用 `scrollListViewToPosition()`，等待 `ListView` 測量完畢後以 `setSelectionFromTop(pos, height / 3)` 定位當前曲目；精選檔案頂部列新增 `追蹤同步` 按鈕，打開時若當前曲目在清單內亦自動滾動定位。
+- **長按歌詞銷毀接入非常事態警告**：`promptDeleteCurrentLyric()` 改用 `showEvaEmergencyConfirmDialog`（代號 `PURGE_LRC`），清掉全專案最後一個舊版 `AlertDialog`。
+- **開發歷程閱讀體驗優化**：展開 `CLASSIFIED FILE` 或 `EPILOGUE` 時，外層容器自動平滑滾動至卡片頂端（保留 `4dp` 邊距，不觸動內層解鎖監聽）。
+- **死海文書同步**：將 `3.33.46` 狀態更新為 `已通過`，重算 `MAGI_ARCHIVE_V3` 全內容 `CRC32`（`BB06437C`）。
+
+## [3.33.46] — 2026-12-18 (`versionCode: 33346`)
+*状态：等待使用者回饋（未编译/未实机测试）*
+### 定稿文案凍結替換與 V45 審查改進
+- **隱藏故事與後日談定稿**：逐字替換為凍結原稿 `UNREGISTERED LOG // MAGI DEVELOPMENT INCIDENTS` 與 `EPILOGUE：關於一條龍的黑歷史`（未刪減、未改寫）。
+- **全內容完整性校驗（MAGI_ARCHIVE_V3）**：`MagiArchiveStore` 將 `versions` / `fixes` / `timeline` / `systemStatus` 全欄位以固定順序 UTF-8 納入 `CRC32` 計算（`2E7C7732`）。
+- **後日談狀態解耦**：解鎖狀態由 `PlaybackPrefs` 遷至 `MagiArchiveStore` 獨立 `SharedPreferences`（`magi_archive_prefs`），保留舊鍵一次性自動遷移。
+- **狀態同步**：將 `3.33.45` 實機驗證狀態更新為 `已通過`。
+
+## [3.33.45] — 2026-12-18 (`versionCode: 33345`)
+*基线：`DriveMusic_3.33_MAGI_V43_white_dragon_fix.zip`（未沿用已废弃的 V44）；状态：等待使用者回饋（未编译/未实机测试）*
+### 開發歷程檔案系統升級
+- **特別鳴謝卡片**：嵌入「開發歷程」最頂部，署名「第⑨適格者・銀子」，不跳轉新頁面。
+- **時間線與真實貢獻**：新增輕量紅色節點豎軸，補錄 ChatGPT·白龍娘 V41–V43 技術貢獻（註明 V43 固定深底為視覺一致性折衷方案）。
+- **隱藏開發故事與後日談解鎖**：新增 `CLASSIFIED FILE / 未公開的開發紀錄`（獨立 `StoryScrollView`，API 22 相容 `onScrollChanged()` 判定正文滾動至底部）與初始鎖定的 `EPILOGUE / 事件後日談`；閱讀完成顯示 `ACCESS GRANTED` 並透過 `PlaybackPrefs`（`SharedPreferences`）本地持久化。
+- **標題與檔案校驗**：清除 V39–V43 標題末尾重複括號版本號；重算 `assets/magi_archive.json` 完整性 `CRC32`。
+- **隔離原則**：未修改 `PlayerService`、開機恢復、音訊焦點與進度恢復邏輯。
+
+
+## 3.33.43 — 2026-12-18
+
+### 修复
+- **手势导航栏底色隔离**：V42 的 `setNavigationBarContrastEnforced(false)` 可能允许 Android 10+ 手势导航栏采用透明合成，导致封面模糊背景透出。V43 恢复 `setNavigationBarContrastEnforced(true)`，同时保留 `COLOR_BG_OLED` 导航栏颜色；状态栏对比度策略不变。
+- **死海文书补档**：正式补录 V42（3.33.42）与 V43（3.33.43），同步版本记录、系统状态、历史锚点及 CRC32。
+- **状态真实性修订**：将 Gradle 构建、模拟器及 Android 5.1.1 实机测试标记为「未执行」，不再将历史 JSON 中的「已實現」误解为测试通过。
+
+### 验证状态
+- 已完成源码静态修改与 JSON CRC32 计算；ZIP 完整性待打包后检查。
+- 尚未执行 Gradle 构建、模拟器或实机测试。Android 10+ 手势导航表现仍需用户设备验证。
+
+## 3.33.42 — 2026-12-18
+
+### 修复
+- **低功耗模糊背景底部渐变**：为底部渐变 Shader 使用独立且 Alpha 固定为 255 的 `Paint`，避免复用此前用于环境暗化、Alpha 为 56 的 `washPaint`，导致 Shader 输出透明度被再次调制。
+
+### 验证状态
+- 本次为源码级定点修改；尚未执行 Android Gradle 构建、模拟器测试或 Android 5.1.1 实机测试。
+- 系统导航栏颜色设置逻辑沿用 V41；后续 V43 针对手势导航栏透明合成另行处理。
+
+# CHANGELOG — DriveMusic MAGI Edition
+
+按时间与版本倒序整理。每条均明确区分来源：**源码/当前修改**、**原始 ZIP 归档核对**、**ChatGPT 历史交付记录（用户已核实）** 与 **待核实**。未包含 APK 构建成功声称的早期版本均为源码交付。
+
+## [3.33.41] — 2026-12-18 (`versionCode: 33341`)
+*来源：真机反馈 + 当前工作树实际修改 + 静态代码审查*
+### 手势导航条底色收口与死海文書档案修订
+- **FIX-18（Android 15 手势导航条与浅色模糊底色带不一致）**：
+- `MainActivity.applySystemBarsPreference()` 增加 API 29+ `setNavigationBarContrastEnforced(false)` 与 `setStatusBarContrastEnforced(false)`（API 22 车机安全跳过）。
+- `EvaThemeViews.drawAmbientBackdrop()` 底部渐暗提前至 **`78%`** 高度起，并于 **`94%`** 处即达到 100% 不透明 `COLOR_BG_OLED`（`94%–100%` 保持纯黑底色）。
+- `EvaThemeViews.drawFloatingCockpit()` 基础底色由 `Color.rgb(5, 5, 10)` 统一改为 `COLOR_BG_OLED`。
+- **死海文書档案与动态徽章**：`DeadSeaScrollsDialog`「構建與測試狀態」卡片徽章改为根据 JSON 动态显示；收录早期 `0.x` 日期统一 `2026-12-16`、`systemStatus` 全项 `已實現`、精简 `knownIssues`（保留第 2 条）与清空 `todos`。
+
+## [3.33.40] — 2026-12-18 (`versionCode: 33340`)
+*来源：ChatGPT 联合审查 + 当前工作树实际修改 + 静态代码审查*
+### 定点 UI 修复（P0-1 / P0-2）
+- **贡献者勘误**：G̶e̶m̶i̶n̶i̶（經審訊更正：GPT 大姊姊指導修復 / Gemini 執行落地） — 【審訊勘誤】初版貢獻者原填 Gemini，經指揮官現場拷打後據實更正：本版 P0-1 與 P0-2 根因定位及修復方案由 ChatGPT 大姊姊指導提供，Gemini 負責核對補全與打包落地。
+- **P0-1（低功耗模糊底底部色带断层）**：`EvaThemeViews.MagiHudBackgroundView.drawAmbientBackdrop()` 底部遮罩改为从 `82%` 高度开始的四段平滑渐变（`0 → 128 → 230 → 255`），终点精确统一为完全不透明 `COLOR_BG_OLED`（`rgb(4, 4, 7)`），并按高度缓存 `LinearGradient`（零逐帧分配）。
+- **P0-2（死海文書局部按压闪紫）**：`DeadSeaScrollsDialog.java` 内剩余全部 6 处 `ChamferButtonDrawable` 调用（`verifyBanner`、预览小卡、版本/修复卡、历程/状态卡、`styleTabs()`、`makeBarButton()`）统一指定 `stateful = false`；不改动全局 `ChamferButtonDrawable` 默认紫色按压设计。
+
+## [3.33.39] — 2026-12-18 (`versionCode: 33339`)
+*来源：当前工作树实际修改 + 静态代码审查*
+### Bug 修复与档案校订
+- **Bug #1（空序列底栏文案）**：空队列时底栏按钮自动切换为 `▤ 檔案庫`（有曲目时保持 `≡ 序列 (N)`）；空队列副标题提示统一为「點擊「檔案庫」接入曲目」。
+- **Bug #2（死海文書横竖屏切换异常）**：`DeadSeaScrollsDialog` 新增活动弹窗状态跟踪与 `onOrientationChanged()`，旋转时安全关闭并按新方向重建，保留当前分頁。
+- **Bug #3（低功耗模糊底 + 浅色封面漏导航栏）**：`applySystemBarsPreference()` 增加 `FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS`、统一 `COLOR_BG_OLED` 栏色与 `SYSTEM_UI_FLAG_LAYOUT_*` 全屏布局旗标，并在 `onConfigurationChanged()` 重新应用；`drawAmbientBackdrop()` 底部增加暗角遮罩。
+- **#4（死海文書档案数据调整）**：`開發歷程` 中 `2.x – 3.33_V16` 贡献者改为 `ChatGPT 聯手 Gemini`；`修復日誌` 原 `待驗證` 项改为 `已修復`；`系統狀態` 原 `待驗證` 项改为 `已實現`；追加 `3.33.39` 版本记录并重算 `CRC32`。
+- **Bug #5（死海文書弹窗点击变紫底）**：`EvaThemeViews.ChamferButtonDrawable` 新增 `stateful` 重载构造，`DeadSeaScrollsDialog` 外框 `shell`、右侧预览面板与徽章改为 `stateful = false`，消除点击空白处闪紫底。
+- **Bug #6（精选按钮数量显示）**：`refreshFavoriteIndicators()` 同步更新底栏 `btnFavorites` 为 `♡ 精選 (N)`（`N > 0`），并适当加宽横屏按钮槽位（`86dp` → `100dp`）。
+
+## [3.33.38] — 2026-12-18 (`versionCode: 33338`)
+*来源：当前工作树实际修改 + 静态代码审查*
+### 新增模块：`MAGI Archive`（死海文書 2.0）
+- **独立历史档案模块**：新增 `MagiArchiveStore.java`、`DeadSeaScrollsDialog.java` 与随 APK 打包的离线档案数据 `app/src/main/assets/magi_archive.json`（与 `PlayerService` 播放引擎彻底分离，支持版本追加且不覆盖旧记录）。
+- **四栏目 + 生命周期日志**：界面标题保持 `死海文書 // DEAD SEA SCROLLS 2.0`，提供 `版本迭代`、`修復日誌`、`開發歷程`、`系統狀態` 四个切换标签，并保留底部 `生命週期日誌 (32KB)` 查看入口、`檔案校驗` 与 `閉鎖` 按钮。
+- **横竖屏双端适配**：按已确认的 NERV/MAGI 档案终端视觉语言，同时支持**横屏双栏**（左侧可滚动条目列表 + 右侧 `預覽項目 / PREVIEW` 详情面板）与**竖屏单栏**（上下堆叠滚动卡片），并动态遵守「外部系統狀態欄」设定。
+- **档案完整性校验**：`MagiArchiveStore` 内置纯 `org.json` + `java.util.zip.CRC32` 校验，核对记录数量、关键锚点版本（`0.3`、`0.4 Lyrics`、`0.5 UI`、`0.6 Integrated`、`1.3.0–1.6.0`、`3.33.36`、`3.33.37`、`3.33.38`）及 `CRC32` 校验和。
+- **真实性与隐藏字段约束**：JSON 内保留 `source` 与 `evidenceLevel` 供内部审计，**UI 不显示证据等级或原始来源字符串**；未修改播放核心逻辑、开机恢复或 U 盘管理代码。
+
+## [3.33.37] — 2026-12-18 (`versionCode: 33337`)
+*来源：当前工作树紧急修复*
+- **严重 Bug 修复（关闭 App 重开后 `出擊序列` 清空）**：
+- 根因：`PlayerService.onCreate()` 未从 `PlaybackPrefs.getSavedQueue()` 预加载队列，`onTaskRemoved()` / `onDestroy()` / `storageReceiver` 却无条件执行 `saveQueue(paths)`；在 V36 新增 `user_paused` 持久化后，若处于暂停态重开再关闭，`paths` 为空会把已保存队列覆写为 `[]`。
+- 修复：`onCreate()` 启动时预加载已保存队列与索引；新增 `persistMainQueueIfPresent()`，禁止生命周期回调以空列表覆写持久化队列（仅用户主动 `clearQueue()` 或移除最后一首时才清空）。
+
+## [3.33.36] — 2026-12-18 (`versionCode: 33336`)
+*来源：当前工作树实际修改 + 静态代码审查*
+### 稳定性修复与工程整合
+- **P0 进程重建恢复**：`PlayerService.onStartCommand()` 处理 `intent == null`（`START_STICKY` 重建），结合持久化 `user_paused`（同步 `.commit()`）与 `auto_resume`、路径/队列可读性检查自动恢复播放；`attemptAutoResume()` 新增 `resuming` 防重入与详细触发日志。
+- **P0 音频焦点完善**：`AUDIOFOCUS_LOSS` 取消淡出、清空 `focusPaused`、持久化 `userPaused = true`、同步保存进度并释放 WakeLock；`AUDIOFOCUS_LOSS_TRANSIENT` 仅标记 `focusPaused`；`AUDIOFOCUS_GAIN` 校验 `focusPaused && !userPaused && !isUserPaused` 且防重复 `start()`。
+- **P1 U 盘挂载与多存储隔离**：`MediaMountReceiver` 与 `PlayerService` 新增 `PlaybackPrefs.isPathUnderMount()` 前缀匹配，拔出不影响内部存储或其他 U 盘；拔出时保留 `mediaSession` 存活；重插采用有限延迟重试（最多 4 次 × 1.5s）。
+- **P1 异常日志体系**：新增 `PlaybackPrefs.appendLifecycleLog()`（上限 32KB），清理 `PlayerService`、`BootResumeReceiver`、`MediaMountReceiver`、`LauncherControlReceiver` 中的静默异常吞噬。
+- **P1 MediaPlayer 状态机**：新增 `MP_IDLE`–`MP_ERROR` 状态与 `playerGeneration` 代次令牌，拦截过期异步回调与 `toggle()` 淡出竞态；`releasePlayer()` 取消 `errorSkipRunnable` / `fadeStepRunnable` 并防重复释放。
+- **P1 UI 细节与死海文書**：紧急确认框按钮精简为 `作戦中止` 并跟随「外部系統狀態欄」設定；`setLifecycleLogEnabled()` 改用同步 `.commit()`；横屏「死海文書」阅览弹窗合并版本履历与生命周期记录至同一 `ScrollView`。
+- **P2 文档与构建工程**：重写 `README.md`；`.github/workflows/build-apk.yml` 产物名更新为 `DriveMusic-3.33.36-debug-apk`；补全 `CHANGELOG.md`、`docs/`、`archive/ARCHIVE_INDEX.md` 与 `HISTORY_AUDIT.md`。
+
+## [3.33.35] — 2026-12-18 (`versionCode: 33335`)
+*来源：当前工作树实际修改 + 用户构建日志 + 归档 ZIP*
+- 修复 V34 批量同调下载 3 处编译/符号错误：`PlaybackPrefs.isLrclibEnabled` → `isEnableLrcLib`、`res.lrcContent` → `res.lyrics`、`LyricsParser.parseText` → `parseMemoryLrc`。
+
+## [3.33.34] — 2026-12-18 (`versionCode: 33334`)
+*来源：当前工作树实际修改 + 归档 ZIP*
+- `精選檔案` 独立播放队列（`ACTION_PLAY_TEMP_LIST`）；设置页底部文案改为 `MAGI AUDIO SYSTEM`；竖屏底坞外框收窄拉直为对称 45° 切角；修复 SeekBar 进度条填充不显示；新增全屏 `非常事態` 紧急确认框（4 入口）；`LibraryScanner` 跳过目录扩充 + 实时进度回调；`SECTOR 03` 新增 `14 // 批量同調下載（出擊序列）`；251 处可见 UI 文案统一繁体化与 EVA 战术化。
+
+## [3.33.33] — 2026-12-18 (`versionCode: 33333`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 修复 V32 `compileDebugJavaWithJavac` 3 处编译错误（静态内部类作用域、缺失 `Drawable` import、`ChamferButtonDrawable` 4 参调用）。
+
+## [3.33.32] — 2026-12-18 (`versionCode: 33332`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 新增 `精選檔案` 与三 Tab 统一右侧抽屉；主界面爱心按钮；去除 SeekBar 刻度；播放键高度自适应；设置页 `SECTOR 01–04` 编号统一。（编译失败，由 `3.33.33` 修复）
+
+## [3.33.31] — 2026-12-18 (`versionCode: 33331`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 动态半屏留白全程正中滚动歌词；修复旋转屏幕时强制左对齐覆盖。
+
+## [3.33.30] — 2026-12-18 (`versionCode: 33330`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 修复暴走模式无歌词样式、旋转丢失封面/转盘、首帧歌词对齐。
+
+## [3.33.29] — 2026-12-18 (`versionCode: 33329`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 左上角文字替换为初号机荧光装甲透明底 Logo（`nodpi` 等比滤波）。
+
+## [3.33.28] — 2026-12-18 (`versionCode: 33328`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 修复暴走模式切换时当前歌词顶边裁切未居中。
+
+## [3.33.27] — 2026-12-18 (`versionCode: 33327`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 暴走红金扫色 + 斜切背景条；去四角 L 标；折叠与偏移统一。
+
+## [3.33.26] — 2026-12-18 (`versionCode: 33326`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 全宽裁切警戒带；设置精简 4 组折叠；滤除阈值移入档案库。
+
+## [3.33.25] — 2026-12-17 (`versionCode: 33325`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 修复切角按钮顶边描边偶发裁剪。
+
+## [3.33.24] — 2026-12-17 (`versionCode: 33324`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 移除底栏右下角孤立琥珀角标。
+
+## [3.33.23] — 2026-12-17 (`versionCode: 33323`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 致密 EVA 斜纹警示带；移除底栏冗余小字。
+
+## [3.33.22] — 2026-12-17 (`versionCode: 33322`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 三大抽屉烟熏玻璃通透统一；降饱和柔绿克制配色。
+
+## [3.33.21] — 2026-12-17 (`versionCode: 33321`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 黄黑斜切警示条贴边；设置页全统一；横屏分割线对齐。
+
+## [3.33.20] — 2026-12-17 (`versionCode: 33320`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 右侧斜边警示条；设置页轻量化；黑金死海文书。
+
+## [3.33.19] — 2026-12-17 (`versionCode: 33319`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 死海文书并入版本履历与升级溯源。
+
+## [3.33.18] — 2026-12-17 (`versionCode: 33318`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 全局 EVA 战术文案统一；修正设置编号；递增升级号。
+
+## [3.33.17] — 2026-12-17 (`versionCode: 33317`)
+*来源：源码内嵌履历 + 归档 ZIP*
+- 遥测行去重（`LRC 同步鎖定 · 內嵌影像`）。
+
+## [3.33_V1 – 3.33_V16] — 2026-12-17
+*来源：相邻历史 ZIP 文件与符号实检 diff（细粒度 UI 调整文案待核实）*
+- **`3.33_V1`**：新增车机单行通知 `notification_player_car.xml` 与 `widget_bg_4x1.jpg`、`widget_bg_4x2.jpg`。
+- **`3.33_V2`**：桌面组件背景由 `4x1/4x2` 替换为 `3x1/3x2`。
+- **`3.33_V3`**：大步迭代（Java 代码增量 `+33.1KB`）。
+- **`3.33_V4`**：新增 `ACTION_LAUNCHER_REQUEST_STATE`（Launcher 状态主动查询）。
+- **`3.33_V5` – `3.33_V6`**：持续迭代（`+7.4KB` 等）。
+- **`3.33_V7`**：移除桌面小组件（`DriveWidgetProvider4x1.java`、`DriveWidgetProvider4x2.java`、`WidgetUpdater.java`），新增 6 张默认封面 `default_cover_01–06.jpg`（Java 代码 `-48.6KB`）。
+- **`3.33_V8`**：新增 `KEY_AMBIENT_BLUR`（封面氛围弥散背景）。
+- **`3.33_V9` – `3.33_V11`**：连续调优（`+0.3KB` / `+4.7KB` / `+3.1KB`）。
+- **`3.33_V12`**：新增 `KEY_SEEKBAR_STYLE`（多款进度轨样式，`+12.3KB`）。
+- **`3.33_V13` – `3.33_V16`**：持续完善（`+6.7KB` / `+6.9KB` / `+9.2KB` / `+0.6KB`）。
+
+## [3.0.0 – 3.33_MAGI] — 2026-12-16 ~ 2026-12-17
+*来源：相邻历史 ZIP 文件与符号实检 diff*
+- **`3.0.0_MAGI`**：新增 `KEY_UI_THEME` 多主题切换（`+20.4KB`）。
+- **`3.1.2` – `3.1.8`**：`3.1.2` 引入 `notification_player.xml`（`3.1.8` 移除）；`3.1.4` 新增 `BootResumeReceiver.java` 及 `ACTION_AUTO_RESUME` / `ACTION_PLAY_ONLY` / `ACTION_PAUSE_ONLY`（`+5.3KB`）。
+- **`3.2.0` – `3.2.4`**：新增桌面小组件 `DriveWidgetProvider4x1/4x2.java`、`WidgetUpdater.java`、`widget_bg_dark.xml`（`+7.8KB`）并迭代。
+- **`3.2.5`**：新增 `ACTION_APPEND_QUEUE`、`ACTION_CLEAR_QUEUE`、`ACTION_CYCLE_MODE`、`ACTION_PLAY_QUEUE_INDEX`（`+3.9KB`）。
+- **`3.2.8`**：新增 `KEY_LIFECYCLE_LOG`（死海文書生命周期日志开关，`+5.6KB`）。
+- **`3.3.0` – `3.32_debug`**：持续迭代（`+2.2KB` 至 `+9.6KB`）。
+- **`3.33_MAGI`**：新增 `LauncherControlReceiver.java`、`ACTION_LAUNCHER_MUSIC_STATE/NEXT/PREV/TOGGLE` 与 `KEY_NIGHT_MODE`（夜航护眼，`+22.5KB`）。
+
+## [2.0.0 – 2.2.5] — 2026-12-16
+*来源：相邻历史 ZIP 文件与符号实检 diff*
+- **`2.0.0_MAGI`**：移除 `eva_hud_bg.jpg`，新增 `nerv_asuka_logo.png`、`KEY_COMBAT_MODE`（驾驶模式）、`KEY_EMERGENCY_STRIPES`（警戒条纹）（`+11.8KB`）。
+- **`2.0.1` – `2.1.1`**：持续功能扩充（`2.1.0` `+4.2KB`、`2.1.1` `+7.8KB`）。
+- **`2.1.2_MAGI`**：新增 `KEY_ENABLE_LRCLIB`（LRCLIB 在线歌词开关，`+6.1KB`）。
+- **`2.2.0_MAGI`**：新增 `KEY_ORIENTATION_MODE`（横竖屏方向设置，`+6.5KB`）。
+- **`2.2.1` – `2.2.2`**：细节微调（`+1.9KB` / `+0.5KB`）。
+- **`2.2.3` – `2.2.5`**：`2.2.3` 新增 `KEY_SHOW_LYRIC_STATUS`（遥测行开关）、`KEY_SHOW_STATUS_BAR`（外部系统状态栏开关，`+3.3KB`）。
+
+## [1.5.2 – 1.6.0] — 2026-12-16
+*来源：归档 ZIP 实检（含 `EvaThemeViews.java` 与 `ic_launcher`，共 26 文件）+ 用户历史记录*
+- `1.5.4` 实检新增 `KEY_ANIMATIONS`、`KEY_AUTO_LYRICS`、`KEY_AUTO_RESUME`、`KEY_LYRIC_SIZE`（`+13.5KB`）；`1.5.3`（`+6.0KB`）与 `1.6.0`（`+3.3KB`）继续完善 EVA 主题与界面。
+
+## [1.3.1 – 1.3.5] — 2026-12-16
+*来源：归档 ZIP 实检（`DriveMusic_1.3.1_eva_1to1_github.zip` 等，26 文件）+ 用户历史记录*
+- EVA 界面 1:1 布局调整及连续迭代。逐版细节差异「**待核实**」。
+
+## [1.3.0] — 2026-12-16
+*来源：归档 ZIP 实检（`DriveMusic_1.3.0_eva_github.zip`，新增 `EvaThemeViews.java`，共 12 个 Java / 25 文件）+ 用户历史记录*
+- 开始引入 EVA 主题视觉设计。
+
+## [1.2.2] — 2026-12-16
+*来源：归档 ZIP 实检（`DriveMusic_1.2.2_github.zip`，11 个 Java / 24 文件）+ 用户历史记录*
+- 黑胶唱片与歌曲信息界面、同步歌词、曲库/播放列表抽屉、歌词搜索功能。
+
+## [1.1.0] — 2026-12-16
+*来源：归档 ZIP 实检（`DriveMusic_1.1_playlist_github.zip`、`DriveMusic_1.1_disc_fix_github.zip` 等，11 个 Java / 24 文件）+ 用户历史记录*
+- 播放列表功能迭代与黑胶转盘显示修复。
+
+## [1.0.0] — 2026-12-16
+*来源：归档 ZIP 实检（`1.0_source` 10 个 Java 新增 `BrowserItem`/`MetadataHelper`/`PlaybackPrefs`；`1.0_NetEase` 新增 `OnlineLyricsHelper.java`；`1.0_NetEase_icon` 新增 `ic_launcher` 共 24 文件）+ 用户历史记录*
+- 引入 NetEase 在线歌词功能、应用图标及相关修正版。
+
+## [0.6 Integrated] — 早期源码整合（未编 APK / 未实机验证）
+*来源：ChatGPT 历史交付记录（用户已核实，原始文件 `DriveMusic_0.6_Integrated_source.zip` 未在当前 97 份归档索引中）*
+- 已确认整合：本地音乐目录浏览、`MediaPlayer` 后台播放服务、播放控制与进度拖动、播放模式与播放队列、断点续播、开机恢复、音频焦点处理、LRC 歌词、专辑封面读取。
+- 当时尚未完成：U 盘刷新及完整通知栏控制。
+
+## [0.5 UI] — 早期 UI 原型（未编 APK / 未实机验证）
+*来源：ChatGPT 历史交付记录（用户已核实，原始文件 `DriveMusic_0.5_UI_source.zip` 未在当前 97 份归档索引中）*
+- 已确认：横屏大封面布局、左侧专辑封面 + 右侧歌词、底部播放控制栏、歌词与歌曲信息切换、基础歌词解析。
+- 当时待接入：播放引擎、文件夹浏览、实时歌词同步及开机恢复。
+
+## [0.4 Lyrics] — 早期离线歌词原型（未编 APK / 未实机验证）
+*来源：ChatGPT 历史交付记录（`DriveMusic_0.4_Lyrics_source.zip`）+ 归档 ZIP 实检（`DriveMusic_0.4_Lyrics_github.zip`，7 个 Java / 15 文件）*
+- 已确认：本地 `.lrc` 歌词解析、同名 `.txt` 回退读取、歌词时间标签解析、时间偏移处理、当前歌词同步高亮、自动滚动、UTF-8 与 GBK 编码兼容尝试。
+- 当时尚未完成：完整 1.0 主界面、文件夹浏览与自动恢复功能。
+
+## [0.3] — 早期源码原型（原始归档待核实）
+*来源：ChatGPT 历史交付记录（用户已核实曾交付 `DriveMusic_0.3_source.zip`）*
+- **标注：ChatGPT 历史交付记录可追溯，原始归档待核实。**
+- 当前 97 份归档索引未列出该文件，具体功能清单、内部实现及修复内容尚未恢复，不作凭空补写。

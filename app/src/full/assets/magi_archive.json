@@ -1,0 +1,3564 @@
+{
+  "schemaVersion": 2,
+  "archiveName": "MAGI Archive",
+  "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
+  "currentVersion": "3.33.130",
+  "currentVersionCode": 33430,
+  "integrity": {
+    "expectedVersions": 109,
+    "expectedFixes": 126,
+    "expectedTimeline": 49,
+    "anchorVersions": [
+      "0.3",
+      "0.4 Lyrics",
+      "0.5 UI",
+      "0.6 Integrated",
+      "1.3.0–1.6.0",
+      "3.33.36",
+      "3.33.37",
+      "3.33.38",
+      "3.33.39",
+      "3.33.40",
+      "3.33.41",
+      "3.33.42",
+      "3.33.43",
+      "3.33.45",
+      "3.33.46"
+    ],
+    "crc32": "FE929BF7",
+    "versionCount": 109,
+    "fixCount": 126,
+    "timelineCount": 49,
+    "canonicalBytes": 161606
+  },
+  "versions": [
+    {
+      "version": "3.33.130",
+      "versionCode": 33430,
+      "date": "2026-12-23",
+      "stage": "V130 非常事態警告統一與設定分區重排",
+      "title": "統一非常事態警告確認按鈕為「立即執行」、為歌曲恢復預設接入警告並重排 SECTOR 01/02",
+      "status": "等待使用者回饋",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（警告彈窗統一、防誤觸加固與設定分區重排）",
+      "items": [
+        "將 CLEAR_QUEUE、PURGE_FAV、PURGE_SCROLLS、PURGE_LRC 四處殘留的日文「強制実行」確認按鈕統一改為繁體中文「立即執行」，至此全應用非常事態警告文案一致。",
+        "歌曲資訊與封面編輯彈窗的「恢復預設」按鈕接入非常事態警告（RESET_TRACK_META），防止一鍵誤刪本地標籤覆寫與手動鎖定封面。",
+        "重排設定頁分區：SECTOR 01「系統與終端行為」（4 項：方向、語言、狀態欄、車機輕量模式含喚醒拉回子開關）；SECTOR 02「外觀與動力渲染」（7 項：主題配色、進度條樣式、封面顯示模式、夜航護眼濾鏡、警戒條紋、同步環與歌詞動效、封面氛圍模糊底），總控與動效分項清晰歸類。"
+      ],
+      "fixes": [
+        "FIX-126",
+        "FIX-125"
+      ],
+      "source": "v130_emergency_dialog_and_settings_reorg",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.129",
+      "versionCode": 33429,
+      "date": "2026-12-23",
+      "stage": "V129 設定頁文案去歧義與過時描述修正",
+      "title": "修正 07/11 過時設定說明、將批量下載確認按鈕改為繁中「立即執行」並優化多處設定項 EVA 風格易讀性",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（設定頁文案排查、過時描述清理與歸檔打包）",
+      "items": [
+        "修正設定項 07 過時文案：「LCL 同步環與諧波渲染」改為「LCL 同步環與歌詞動效」，與移除 SpectrumVisualizerView 後的實際控制範圍一致。",
+        "修正設定項 11 過時文案：「封面映像模式（預設：三機彩蛋 20%）」改為「封面顯示模式（手動鎖定優先）」，反映手動封面鎖定的最高優先級。",
+        "將批量下載確認彈窗（BATCH_LRC）按鈕日文漢字「強制実行」改為繁體中文「立即執行」，並移除設定區過時註釋標記。",
+        "在不改變功能邏輯與保留 EVA 氛圍前提下，優化 01、02、09、10、12、13、14、15、17 及 SECTOR 03／04 標題，讓各項設定作用一眼可懂。"
+      ],
+      "fixes": [
+        "FIX-124",
+        "FIX-123"
+      ],
+      "source": "v129_settings_copy_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.128",
+      "versionCode": 33428,
+      "date": "2026-12-23",
+      "stage": "V128 車機保活續播統一收口與防抖加固",
+      "title": "統一續播入口 dispatchAutoResume、改用單調時鐘防抖、U 盤退避重試延長至 15.5s 並加固拉回前台去重",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（保活續播狀態機收口、單調時鐘防抖與歸檔打包）",
+      "items": [
+        "PlayerService 新增統一續播調度入口 dispatchAutoResume(reason, allowBringToFront, requireNullPlayer)，收口 sticky_null_intent、boot_completed、media_mounted_retry 與 screen_on_car_lite 四條服務內入口（保留廣播接收器端輕量前置過濾，避免暫停態無謂拉起 :playback 進程）。",
+        "所有喚醒防抖改用單調時鐘 SystemClock.elapsedRealtime()（AUTO_RESUME_COOLDOWN_MS = 5000ms、BRING_FRONT_COOLDOWN_MS = 5000ms），徹底避免車機 GPS／NTP 校時回跳導致續播被誤跳過。",
+        "U 盤／外置儲存掛載重試由固定 4×1.5s（6s）改為遞增退避 {1.5s, 2s, 3s, 4s, 5s}（總計 15.5s），兼顧冷啟動慢掛載與可讀瞬間秒恢復。",
+        "scheduleBringMainActivityToFront() 改用單一 bringFrontRunnable 去重並於 1.5s 延遲到期瞬間二次校驗 !userPaused && !isUserPaused()；onDestroy() 補齊 cancelBringFront() 清理。"
+      ],
+      "fixes": [
+        "FIX-122",
+        "FIX-121",
+        "FIX-120"
+      ],
+      "source": "v128_car_auto_resume_hardening",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.127",
+      "versionCode": 33427,
+      "date": "2026-12-23",
+      "stage": "V127 車機喚醒自動拉回主介面子開關",
+      "title": "於「05 // 車機輕量模式」下新增無編號子開關「喚醒時自動拉回主介面」",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（車機熄火喚醒背景問題分析、子開關實裝與歸檔打包）",
+      "items": [
+        "於 PlaybackPrefs 新增 KEY_WAKE_BRING_TO_FRONT（isWakeBringToFront() / setWakeBringToFront()），一般／手機模式預設關閉，開啟車機輕量模式時預設開啟，關閉車機輕量模式時自動關閉。",
+        "MainActivity 將「↳ 喚醒時自動拉回主介面（熄火重啟）」作為無獨立編號的縮排子開關直接收納於「05 // 車機輕量模式」下方（僅在開啟輕量模式時顯示，允許車主單獨關閉以避開倒車影像或導航搶焦）。",
+        "PlayerService 新增 scheduleBringMainActivityToFront()：僅在 boot_completed 或 screen_on_car_lite 自動續播成功且子開關開啟時，延遲 1.5s 以 FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_SINGLE_TOP | FLAG_ACTIVITY_REORDER_TO_FRONT 拉回 MainActivity（Android 10+ 系統攔截時安全降級記錄日誌，不影響播放）。"
+      ],
+      "fixes": [
+        "FIX-119"
+      ],
+      "source": "v127_car_lite_wake_bring_to_front",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.126",
+      "versionCode": 33426,
+      "date": "2026-12-23",
+      "stage": "V126 歌詞偏移上限擴展與粗調快捷鍵",
+      "title": "歌詞時間偏移上限由 ±15s 提升至 ±120s 並新增 -15s / -5s / +5s / +15s 粗調按鈕",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（偏移上限擴展、粗調 UI 與歸檔打包）",
+      "items": [
+        "統一抽離 PlaybackPrefs.MAX_LYRIC_OFFSET_MS = 120_000 常數，將單曲歌詞偏移儲存與調整上限由 ±15 秒提升至 ±120 秒（±2 分鐘），足以完整覆蓋 MV 劇情前奏／尾奏或加長版與專輯版歌詞的大幅時間差。",
+        "設定抽屜歌詞偏移區域新增獨立粗調行（-15s / -5s / +5s / +15s 四顆按鈕），保留既有 -0.5s / 0.0s / +0.5s 微調行，大幅減少大偏移量時連按次數且避免窄螢幕擠壓。"
+      ],
+      "fixes": [
+        "FIX-118"
+      ],
+      "source": "v126_lyric_offset_limit_expansion",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.125",
+      "versionCode": 33425,
+      "date": "2026-12-23",
+      "stage": "V125 線上歌詞檢索精度與寬時長兜底修復",
+      "title": "線上歌詞預設帶入歌手名、兩段式時長容錯（±45s）與單源前 3 候選順延拉詞",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（陶喆《暗戀》未命中診斷、多源檢索修復與歸檔打包）",
+      "items": [
+        "修復自動搜詞與手動搜尋欄丟棄歌手名的問題：新增 OnlineLyricsHelper.buildSearchQuery(title, artist)，MainActivity 自動檢索與預填搜尋框均改為預設帶入「歌名 歌手」；若使用者僅輸入純歌名且首輪未命中，檢索層會自動補齊歌手名再複檢。",
+        "改為兩段式時長容錯與歌手匹配權重：首輪維持 ±12 秒嚴匹配鎖定同版；若全源未命中，追加一輪 ±45 秒寬時長複檢（強制要求歌名與歌手同時相容，避免誤匹配他人翻唱），專門覆蓋 MV／前奏加長／Live 剪輯版（如陶喆《暗戀》04:59 vs 05:16）。同時為歌手不匹配增加 -30 分懲罰，並在寬時長複檢時省略 Kugou 伺服器端 &duration= 過濾。",
+        "NetEase、Kugou、QQ 音樂均由原本僅拉取第 1 名改為對合法候選降序排列後順延嘗試前 3 名（檢索上限放寬至 10 條），避免首條無詞／純音樂／版權空殼導致整個音源直接失敗；未命中時狀態列改為顯示具體失敗提示。"
+      ],
+      "fixes": [
+        "FIX-117",
+        "FIX-116"
+      ],
+      "source": "v125_online_lyrics_matching_fix",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.124",
+      "versionCode": 33424,
+      "date": "2026-12-23",
+      "stage": "V124 本地曲目資訊覆寫與手動封面鎖定實裝",
+      "title": "新增不動原檔的本地歌名/歌手/專輯覆寫、雜詞清洗與手動封面選取鎖定",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（覆寫資料層、手動封面閉環與歸檔打包）",
+      "items": [
+        "新增輕量跨進程 SQLite 資料層 TrackMetaOverrideStore（lcl_track_overrides.db），以曲目路徑儲存可選歌名／歌手／專輯覆寫，全程不改寫原音訊檔（兼容 Android 15 分區儲存與車機唯讀 U 盤）；同步提供影片網站雜詞清洗（BV／av 號、[Official MV]、【4K】、編碼字樣）與「歌手 - 歌名」拆解輔助。",
+        "接通既有 CoverRollStore 預留的 Priority-1 manual_locked 與 manual_cover_uri 機制：新增 setManualCover()／clearManualCover() 與 MetadataHelper.decodeManualCoverUri()（RGB_565 降採樣，避免低記憶體車機 OOM），手動封面優先級高於預設彩蛋、內嵌與目錄封面，若原圖片失效則自動安全回退。",
+        "MetadataHelper.load()、loadLyricsLookupMeta() 及 MainActivity.refreshPlaylistData() 均已接入本地覆寫層；主介面長按歌名／轉盤或長按播放清單單曲（改為「編輯歌曲資訊與封面」與「解除編隊」雙選項菜單，防誤刪）即可開啟編輯彈窗，支援「儲存並重搜歌詞」、「僅儲存」、「恢復預設」、「清洗雜詞」、「互換歌名/歌手」及系統圖片選擇器鎖定封面。"
+      ],
+      "fixes": [
+        "FIX-115",
+        "FIX-114"
+      ],
+      "source": "v124_local_meta_override_and_manual_cover",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.123",
+      "versionCode": 33423,
+      "date": "2026-12-22",
+      "stage": "V123 前台動效幀 pacing 鎖頻與歌詞切行增量刷新",
+      "title": "轉盤與歌詞掃光消除 33ms 拍頻抖動、車機輕量模式鎖 30 FPS 並實裝歌詞切行增量刷新",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（幀率拍頻分析、輕量化重構與歸檔打包）",
+      "items": [
+        "專輯轉盤與歌詞掃光幀 pacing 優化：LclSyncTurntableView.setDiscRotation() 改用動態 minFrameIntervalMs 門控，開啟車機輕量模式鎖 30 FPS（30ms）、一般／手機模式鎖 60 FPS（15ms），根除原固定 33ms 在 60 Hz vsync 下的 2–3 幀交替拍頻卡頓；EvaLyricTextView.sweepAnimator 同步由 33ms 調整為 30ms。",
+        "歌詞切行輕量化增量刷新：自 refreshActiveLyricStyle() 抽出 applyLyricRowStyle() 單行樣式輔助方法，並新增 refreshActiveLyricRows(prevActive, active)；一般播放切行僅更新舊行與新行共 2 個 View（原為遍歷全部 200+ 行），暴走模式因需維持相鄰距離透明度梯度仍回退全量刷新，主題／字號／橫豎屏／空狀態切換維持全量刷新。"
+      ],
+      "fixes": [
+        "FIX-113",
+        "FIX-112"
+      ],
+      "source": "v123_frame_pacing_and_incremental_lyric_refresh",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.122",
+      "versionCode": 33422,
+      "date": "2026-12-22",
+      "stage": "V122 進度軌重構、第120號特別紀錄與 Debug CI 實質驗包",
+      "title": "「同步格」／「雙軌」取代聲紋條與準星線、實裝第120號特別紀錄並統一 Wrapper 驗包",
+      "status": "已通過",
+      "contributor": "訓練員 / ChatGPT・白龍娘（第120號特別紀錄主筆與 CI 建議） / Gemini・哈基米貓娘（進度軌重構、故事實裝、CI 強化與歸檔打包）",
+      "items": [
+        "EvaSeekBarDrawable 進度軌重構：index 1 由 SEEK_TACTICAL_WAVE（聲紋條）替換為 SEEK_SYNC_CELL_GRID（同步格，18° 斜切等高電容格＋空心暗框），移除廢棄 waveHeights／ensureWaveHeights()；index 3 由 SEEK_LASER_RETICLE（準星線）替換為 SEEK_DUAL_FIBER（雙軌，平行雙軌＋臍帶亮芯＋虛線暗軌）；滑塊與設置項標籤同步對齊並保留原索引 0–3 兼容舊偏好。",
+        "死海文書新增第 13 張獨立可折疊故事卡 SPECIAL-120《霧散以後，趕上末班船》（LCL 世界紀事｜霧汐港篇），原文逐字保留，閱讀「非公開記錄 09」至底部自動解鎖，支援橫豎屏切換與滾動位置記憶；既有 12 篇凍結故事零改動。",
+        "Debug CI（build-apk.yml）移除重複的 global gradle-version 參數，與 release.yml 統一使用倉庫內建 Gradle Wrapper 8.9 並新增 Wrapper 校驗；構建後增加 aapt2 包名/版本校驗、apksigner Debug 簽名校驗、FULL 包 verify-archive.py 實包校驗及 CARLITE 包無 magi_archive.json 硬斷言。",
+        "PlayerService 暫停態後台優化：新增 onTrimMemory()／onLowMemory() 在系統記憶體吃緊時安全釋放可重建的 defaultCoverFallback 快取；screenWakeReceiver（ACTION_SCREEN_ON）改為僅在開啟車機輕量模式時動態註冊、關閉時反註冊，避免手機端每次亮屏喚醒 :playback 進程。"
+      ],
+      "fixes": [
+        "FIX-111",
+        "FIX-110"
+      ],
+      "source": "v122_seekbar_redesign_special120_and_ci_verification",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.121",
+      "versionCode": 33421,
+      "date": "2026-12-22",
+      "stage": "V121 廢棄頻譜徹底清理與 Debug CI Wrapper 對齊",
+      "title": "移除遺留 SpectrumVisualizerView 死代碼並統一 Debug CI 使用 ./gradlew",
+      "status": "待構建與實機驗收",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（獨立復核、死代碼清理與歸檔更新）",
+      "items": [
+        "徹底移除已於懸浮座艙布局（isFloat=true）長期隱藏（View.GONE）的 SpectrumVisualizerView 及其 33ms 模擬頻譜回呼，根除 onTrackChanged() 非同步返回後呼叫 triggerCalibrationSweep() 造成的隱藏視圖空轉。",
+        "同步清除 MainActivity 內所有 spectrumView 死引用（欄位、建立與掛載、尺寸重排、主題更新、可見性控制、syncSpectrumPlayback() 與 onPause/onTrackChanged 呼叫），零視覺影響並進一步減輕物件與無用邏輯負擔。",
+        "將 .github/workflows/build-apk.yml 的 Debug 雙風味構建步驟統一改為 ./gradlew（含 chmod +x gradlew），與 release.yml 及本地 wrapper 版本保持一致。",
+        "保留 EvaSeekBarDrawable 進度軌四套樣式現狀，待後續依訓練員選定方案於下一版本替換聲紋條軌道。"
+      ],
+      "fixes": [
+        "FIX-109",
+        "FIX-108"
+      ],
+      "source": "v121_spectrum_cleanup_and_ci_wrapper_alignment",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.120",
+      "versionCode": 33420,
+      "date": "2026-12-22",
+      "stage": "V120 播放生命週期、異步競態與跨模塊 I/O 收口",
+      "title": "播放計時器閉環、切歌代際防護、封面 I/O 後移與掃描／歷史資料保護",
+      "status": "待構建與實機驗收",
+      "contributor": "訓練員 / ChatGPT・白龍娘（架構審查與修復）",
+      "items": [
+        "PlayerService 統一 progressSaver 與 listenTrackerRunnable 的播放期排程，覆蓋首次自動播放、手動恢復、音訊焦點恢復及單曲循環重啟；暫停／停止／釋放時移除回呼並重置有效聆聽計時基準。",
+        "MainActivity 曲目載入與封面刷新增加 targetPath／generation 校驗；resolveDisplayCover、封面 SQLite 決策與 Bitmap 解碼移至既有 ioExecutor，Service 封面 override 寫入移至 metaExecutor。",
+        "統一 updatePlayStateUI() 與 onResume() 的頻譜可見性保護；LibraryScanner 在掃描不完整、取消或達上限時禁止 stale-cache prune；批量歌詞檢索只讀 title／artist／duration。",
+        "保護既有 manual_locked 封面記錄；PlaybackHistoryStore 查詢／upsert 採單一 SQLite 事務且資料庫升級不再 DROP 歷史表；ScanCacheStore 同樣禁止破壞性 DROP 升級。",
+        "Debug CI 分別構建並上傳 FULL／CARLITE APK；verify-release.sh 支援雙風味默認路徑及顯式 APK 路徑；UI ticker 使用運行設定快取降低重複 SQLite 配置查詢。",
+        "跨進程 PlaybackPrefs 尚未遷移；完整手動封面選取 UI 尚無規格；長歌詞虛擬化與死海文書異步首次載入列入後續評估。"
+      ],
+      "fixes": [
+        "FIX-107",
+        "FIX-106",
+        "FIX-105",
+        "FIX-104",
+        "FIX-103",
+        "FIX-102",
+        "FIX-101",
+        "FIX-100",
+        "FIX-99",
+        "FIX-98"
+      ],
+      "source": "v120_white_dragon_architecture_review_implementation",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.119",
+      "versionCode": 33419,
+      "date": "2026-12-22",
+      "stage": "V119 前台動畫節流與 CPU 空轉治理",
+      "title": "根治轉盤全屏 120Hz 重繪與隱藏頻譜空轉並補齊 V110–V118 開發歷程",
+      "status": "等待使用者回饋",
+      "contributor": "訓練員 / Gemini・哈基米 / DeepSeek・鯨魚娘",
+      "items": [
+        "MagiDiscView 轉盤改用局部髒矩形 invalidate() 與 33ms（~30 FPS）節流，EvaLyricTextView.sweepAnimator 同步節流至 ~30 FPS。",
+        "修復 spectrumView 在 View.GONE 狀態下仍持續跑 33ms 空轉的問題，syncProgressAndLyrics() 新增髒值比對，並移除 PlayerService.onCreate() 殘留排程。",
+        "死海文書 timeline[] 補齊 V110–V118 效能治理與 full / carLite 雙風味架構里程碑（37 → 38 條）。"
+      ],
+      "fixes": [],
+      "source": "v119_cpu_root_cause_fix_and_timeline",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.118",
+      "versionCode": 33418,
+      "date": "2026-12-22",
+      "stage": "V106 多形態設備與分屏小窗適配",
+      "title": "單倉庫拆分 full / carLite 雙風味並完成設定頁清理與 CI 雙包對齊",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米 / DeepSeek・鯨魚娘",
+      "items": [
+        "於單一倉庫內透過 Gradle productFlavors 拆分 full（完整版）與 carLite（車機精簡版），共用 applicationId 與正式簽名；carLite 物理剔除死海文書與 magi_archive.json 並預設開啟車機輕量模式（保留純文字運行記錄排障）。",
+        "設定頁修復 05 輕量模式快照覆蓋手動改動隱患，補齊 11 // 封面映像模式編號並順延為 01–18 連續編號，移除死代碼並聯動灰化 14 // LRCLIB。",
+        "同步更新 verify-archive.py、build-release.sh 與 release.yml 支援雙包構建與驗簽。"
+      ],
+      "fixes": [],
+      "source": "v118_flavors_full_carlite_and_settings_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.117",
+      "versionCode": 33417,
+      "date": "2026-12-22",
+      "stage": "V106 多形態設備與分屏小窗適配",
+      "title": "出擊序列標題列新增「長按2s抹除」EVA 風格短提示",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米 / DeepSeek・鯨魚娘",
+      "items": [
+        "於「出擊序列」標題列「追蹤同步」左側彈性空白處加入極簡 EVA 提示文案「長按2s抹除」（9.5sp 低對比等寬字、單行右對齊），窄分屏下僅提示本體省略，不影響左右標題與按鈕排版。"
+      ],
+      "fixes": [],
+      "source": "v117_queue_long_press_hint",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.116",
+      "versionCode": 33416,
+      "date": "2026-12-22",
+      "stage": "V106 多形態設備與分屏小窗適配",
+      "title": "修復全域檢索完成後未自動去重加入播放序列的問題",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米 / DeepSeek・鯨魚娘",
+      "items": [
+        "MainActivity.executeUnifiedScan()（mode == 0）掃描完成後自動比對當前 svcQueue 與排除清單，剔除已有曲目後僅將新曲透過 ACTION_APPEND_QUEUE 加入播放序列。",
+        "PlayerService.appendToQueue() 保留服務端二次去重兜底，HUD 與 Toast 明確回報檢索總數、新增數及自動剔除的重複數。"
+      ],
+      "fixes": [],
+      "source": "v116_global_scan_auto_append_dedup",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.115",
+      "versionCode": 33415,
+      "date": "2026-12-22",
+      "stage": "V106 多形態設備與分屏小窗適配",
+      "title": "前背景 CPU 節流降載與全域檔案庫智慧過濾／負快取優化",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米 / DeepSeek・鯨魚娘",
+      "items": [
+        "將 MagiHudBackgroundView.emergencyAnimator 與 EvaEmergencyAlertBackdropView.stripeAnimator 全螢幕重繪節流至約 24 FPS（42ms），並新增 SpectrumVisualizerView.stopImmediately() 供 MainActivity.onPause() 立即停止頻譜回呼。",
+        "PlayerService（:playback）的 listenTrackerRunnable（2s）與 progressSaver（3s）改為播放中才排程，暫停與閒置自動停表零空轉。",
+        "LibraryScanner 全域掃描新增錄音、通話錄音、通訊軟體與車機導航雜目錄黑名單及 .nomedia 過濾、音樂目錄優先排序、canonical path 防迴圈去重、壞檔 0ms 負快取，以及 ScanCacheStore.pruneStaleInRoots() 完整掃描安全清理。"
+      ],
+      "fixes": [],
+      "source": "v115_cpu_throttle_and_smart_library_scan",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.114",
+      "versionCode": 33414,
+      "date": "2026-12-22",
+      "stage": "V106 多形態設備與分屏小窗適配",
+      "title": "單包新增一鍵「車機輕量模式（含喚醒續播）」並保持手機端防誤觸隔離",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米 / DeepSeek・鯨魚娘",
+      "items": [
+        "於單一倉庫單一 APK 內新增一鍵式「車機輕量模式（含喚醒續播）」（SECTOR 01 // 05），預設關閉以維持手機端 FIX-89 防誤觸隔離；開啟時自動快照並關閉 EMERGENCY 警戒條紋、LCL 同步環與諧波渲染、氛圍彌散模糊底，關閉時自動恢復原設定。",
+        "PlayerService（:playback）新增動態註冊 ACTION_SCREEN_ON 接收器，僅於車機輕量模式開啟、非手動暫停、未播放且存在已儲存曲目／隊列時，帶 5s 防抖自動喚醒續播（onDestroy 統一註銷）。",
+        "SECTOR 02 渲染開關支援聯動即時同步按鈕狀態，並將設定頁條目編號統一整理為 01–17 連續無重複。"
+      ],
+      "fixes": [],
+      "source": "v114_car_lite_mode_and_wake_resume",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.113",
+      "versionCode": 33413,
+      "date": "2026-12-22",
+      "stage": "V106 多形態設備與分屏小窗適配",
+      "title": "橫屏暴走遮罩改以狀態欄兩端對齊黃條並以其中點居中全體元素",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米 / DeepSeek・鯨魚娘",
+      "items": [
+        "橫屏 EvaEmergencyAlertBackdropView 將左右短款黃色「警報」塊外邊距由 24dp 收窄至 16dp，對齊左上角時間與右上角電量的安全區邊界。",
+        "中央「非常事態」橫幅、兩側小紅標、MAGI 三機條與 FINAL GATE 確認框統一以兩塊黃條的中點 (leftCx + rightCx) / 2 作為唯一水平中軸；無側挖孔車機自動退化為螢幕物理正中對稱。"
+      ],
+      "fixes": [],
+      "source": "v113_emergency_statusbar_anchor_alignment",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.112",
+      "versionCode": 33412,
+      "date": "2026-12-22",
+      "stage": "V106 多形態設備與分屏小窗適配",
+      "title": "對齊橫屏暴走遮罩中央軸線並保持兩側短黃警報塊對稱",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米 / DeepSeek・鯨魚娘",
+      "items": [
+        "EvaEmergencyAlertBackdropView 新增 getSafeCenterX()，橫屏保留左右兩側短款黃色「警報」塊並置於安全區兩端（避開挖孔區），與中央「非常事態」橫幅共用垂直中線。",
+        "MainActivity.updateEmergencyCardLayout() 改用 Gravity.TOP | Gravity.LEFT 直接以 getSafeCenterX(w) - cardW / 2 像素級鎖定 FINAL GATE 確認框水平中心，與頂部「非常事態」橫幅及 MAGI 三機條完全共軸。"
+      ],
+      "fixes": [],
+      "source": "v112_emergency_overlay_symmetry_alignment",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.111",
+      "versionCode": 33411,
+      "date": "2026-12-22",
+      "stage": "V106 多形態設備與分屏小窗適配",
+      "title": "修復抽屜旋轉寬度錯亂並優化橫屏暴走確認遮罩對齊",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米 / DeepSeek・鯨魚娘",
+      "items": [
+        "onConfigurationChanged() 改以 newConfig.screenWidthDp 立即計算新方向寬度，並於 rootFrame.post() 佈局完成後以真實窗口寬度二度鎖定 applyOrientationLayout() 與 updateOverlayPanelWidths()，徹底消除讀取舊方向 rootFrame.getWidth() 導致的抽屜過寬溢出或過窄擠壓問題。",
+        "抽屜寬度統一加上 0.94 * screenW 硬上限保護，並於旋轉時取消進行中的滑入動畫及歸零 translationX，確保設定頁、出擊序列、精選檔案與檔案庫抽屜旋轉後穩定貼邊。",
+        "優化橫屏「非常事態」確認遮罩排版（EvaEmergencyAlertBackdropView）：底層遮罩不透明度由 232 提升至 246 防止透出底部 LCL Sound 字標；橫屏左右角「警報」塊改與中央「非常事態」橫幅共用垂直中線（banCy）對齊。"
+      ],
+      "fixes": [],
+      "source": "v111_drawer_rotation_width_fix",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.110",
+      "versionCode": 33410,
+      "date": "2026-12-22",
+      "stage": "V106 多形態設備與分屏小窗適配",
+      "title": "車機低內存全量優化：位圖回收、線程池收口、檔案緩存與 250ms 防抖",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米 / DeepSeek・鯨魚娘",
+      "items": [
+        "EvaThemeViews 切換主題時自動回收非當前機體 Logo 位圖（unit01/02/00），並於 onDetachedFromWindow() 統一釋放；drawHex() 改用復用 Path（reset()）減少光暈構建時的短命對象 GC。",
+        "PlayerService 將 loadTrackMetaAsync() 由每次切歌 new Thread() 改為單線程 metaExecutor（配合 metaLoadSeq 丟棄過期任務），onDestroy() 安全關閉；主線程 Handler 顯式指定 Looper.getMainLooper()，並將同鍵防抖窗口收緊至 250ms。",
+        "MainActivity 收口 5 處裸 new Thread() 至獨立 ioExecutor（瀏覽與本地讀取）與 networkExecutor（線上歌詞檢索），避免快切歌被慢網絡請求阻塞；uiHandler 顯式指定 Looper.getMainLooper()。",
+        "MagiArchiveStore 新增 SoftReference<ArchiveData> 輕量內存緩存，重複開啟《死海文書》免重讀重解析 JSON，並在低內存時允許系統回收。"
+      ],
+      "fixes": [],
+      "source": "v110_perf_memory_executor_audit",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.109",
+      "versionCode": 33409,
+      "date": "2026-12-22",
+      "stage": "V106 多形態設備與分屏小窗適配",
+      "title": "徹底解決方易通（FYT/SYU）車機後台方向盤切歌失靈並統一媒體鍵防抖",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米 / DeepSeek・鯨魚娘",
+      "items": [
+        "徹底解決方易通（FYT / SYU）平台 Intel SoFIA 3GR（Android 5.1.1、com.syu.ms）車機後台方向盤上一首／下一首無反應問題：於 PlayerService（:playback）播放進程動態註冊高優先級 ACTION_MEDIA_BUTTON 接收器（priority=999，API 33+ 使用 RECEIVER_EXPORTED），成功接住 com.syu.ms 在後台發出的非有序 sendBroadcast（實測日誌 [DynMBR] onReceive key=88 act=1 rep=0 ordered=false），無需 Root、Xposed 或替換 SofiaServer。",
+        "抽取共用 isHandledMediaKeyCode()／handleMediaKeyCode() 並補齊 ACTION_PLAY_ONLY／ACTION_PAUSE_ONLY 的 350ms 同鍵防抖（shouldSkipDuplicateMediaKey），全面對齊動態接收器、靜態 MediaButtonReceiver 與 MediaSession onMediaButtonEvent，避免重複切歌或雙重觸發。"
+      ],
+      "fixes": [],
+      "source": "v109_dynamic_mbr_and_dedup",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.108",
+      "versionCode": 33408,
+      "date": "2026-12-21",
+      "stage": "V106 多形態設備與分屏小窗適配",
+      "title": "攔截延遲 BOOT_COMPLETED 誤觸發自動播放並保留媒體鍵診斷兜底",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米 / DeepSeek・鯨魚娘",
+      "items": [
+        "BootResumeReceiver 新增開機 5 分鐘時效校驗（SystemClock.elapsedRealtime()）與單次開機防重（boot_resume_guard：BOOT_COUNT / 開機時間戳），避免手機長按桌面圖示補發過期 BOOT_COMPLETED 導致自動開播，同時保留車機真開機自啟。",
+        "MainActivity 啟動時顯式檢查 PlaybackPrefs.isAutoResume(this) 後再發送 ACTION_AUTO_RESUME；保留 START_STICKY 確保低記憶體車機意外被殺後穩定恢復。",
+        "延續上一輪 MediaButtonReceiver／claimMediaButtonOwnership() 診斷日誌與 API 22 兼容 RemoteControlClient 註冊兜底，便於車機後台方向盤按鍵實測驗證。"
+      ],
+      "fixes": [],
+      "source": "v108_boot_resume_stale_guard_and_mbr_diag",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.107",
+      "versionCode": 33407,
+      "date": "2026-12-21",
+      "stage": "V106 多形態設備與分屏小窗適配",
+      "title": "超寬車機屏底欄限寬、大字體兜底與全量文檔收口",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米 / DeepSeek・鯨魚娘",
+      "items": [
+        "ProportionalHudLayer 針對超寬帶魚屏／超寬車機（w/h >= 2.35）加入底欄最大寬度居中限制（2.20h），常規手機（含 20:9）、折疊屏與 1024×600 車機維持原貌。",
+        "applyDockLayout() 於最短分屏（ultraShortSplit）對系統大字體縮放（fontScale > 1.0，上限 1.6x）做等比夾緊，避免 74dp 緊湊三鍵底框文字溢出。",
+        "全量對齊 README.md、建置發布指南、已知問題、功能演進、修復台帳與開發歷程，確保版本號與實機驗收狀態一致。"
+      ],
+      "fixes": [],
+      "source": "v107_ultrawide_fontscale_and_docs_sync",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.106",
+      "versionCode": 33406,
+      "date": "2026-12-21",
+      "stage": "V106 多形態設備與分屏小窗適配",
+      "title": "擴展平板、手機、車機與分屏小窗形態分檔及動態縮放支援",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米",
+      "items": [
+        "AndroidManifest.xml 啟用 resizeableActivity=\"true\" 並擴充 configChanges 至 orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode，折疊/展開、分屏與平板自由視窗縮放不再重啟 Activity。",
+        "ProportionalHudLayer 與 LclSyncTurntableView 新增 compactPortraitSplit（豎屏 h < 540dp）與 ultraShortSplit（橫屏 safeH < 340dp）分檔，常規手機、華為 XT 折疊分支與車機 1024×600 維持原有黃金比例。",
+        "updateOverlayPanelWidths() 改依實際 rootFrame 寬度計算，並為大屏平板加上抽屜最大寬度上限（豎屏 560/600dp、橫屏 460/500dp），避免寬屏拉散與小窗裁切。",
+        "完成實機分屏／小窗收口：LayoutModeListener 依真實視窗寬高切換三鍵精簡底欄，ultraShortSplit 隱藏歌名區與中線改顯示全高歌詞，並由 MagiHudBackgroundView.setDockBounds() 動態跟隨底框居中（74dp 緊湊高度）。"
+      ],
+      "fixes": [],
+      "source": "work_v106",
+      "evidenceLevel": "source_verified"
+    },
+    {
+      "version": "3.33.105",
+      "versionCode": 33405,
+      "date": "2026-12-21",
+      "stage": "V105 在線歌詞強化與開發歷程更新",
+      "title": "在線歌詞簡繁 / 日文漢字雙向匹配與自動重搜回退",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米",
+      "items": [
+        "OnlineLyricsHelper 新增歌詞專用簡↔繁與常見日文漢字折疊表（含 梦↔夢、樱↔櫻/桜、恋↔戀、泪↔淚/涙、叶↔葉、乐↔樂/楽 等），統一用於本地標題/歌手歸一化評分（不改動 UI ZhConverter 精簡表）。",
+        "4 源（網易雲 / 酷狗 / QQ 音樂 / LRCLIB）首輪未命中時，若轉為繁體後與原詞不同（如 梦番地 → 夢番地），自動靜默發起第二輪檢索，免除手動改繁體操作。",
+        "同步更新開發歷程（timeline[]），補錄 V102–V105 全面屏折疊適配、實時簡繁切換、豎屏視覺微調與四源歌詞補強里程碑。"
+      ],
+      "fixes": [],
+      "source": "work_v105",
+      "evidenceLevel": "source_verified"
+    },
+    {
+      "version": "3.33.104",
+      "versionCode": 33404,
+      "date": "2026-12-21",
+      "stage": "V104 豎屏視覺比例微調",
+      "title": "豎屏封面比例放大與唱片到歌名縱向節奏微調",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米",
+      "items": [
+        "僅針對標準豎屏手機（不含寬屏折疊與橫屏 / 車機）：外圈 baseR 調升至 min(0.345w, 0.176h)，內環 midR 0.90 / 封面 coverR 0.85，圓心 targetCy 0.258h，擴大封面視覺佔比並收緊內環留白。",
+        "收緊豎屏唱片下沿至歌名區間距：midPanel 調整為 0.415h–0.562h，rightPanel（收起態）調整為 0.568h–0.762h，同步擴大 discTapView 點擊範圍至 0.15w–0.85w / 0.085h–0.435h。"
+      ],
+      "fixes": [],
+      "source": "work_v104",
+      "evidenceLevel": "source_verified"
+    },
+    {
+      "version": "3.33.103",
+      "versionCode": 33403,
+      "date": "2026-12-21",
+      "stage": "V103 語言切換與介面體驗",
+      "title": "新增繁體／简体即時切換開關（不動歌名與歌詞）",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米",
+      "items": [
+        "新增零依賴輕量級 ZhConverter.java（540 組專案實測繁簡字元映射），快取各 View 原始文字支援無損雙向即時切換，不修改 magi_archive.json 原文與 CRC32。",
+        "設定頁 SECTOR 01 新增「04 // 介面語言」切換列（繁體中文／简体中文），持久化至 SQLite cover_config（simplified_chinese），並更新區塊計數為 4 項。",
+        "顯示層同步覆蓋主介面、抽屜、設定頁、非常態彈窗、Canvas 警報字樣與死海文書四個頁籤，並對歌名、歌手、專輯、LRC 歌詞與檔案清單加上 TAG_NO_CONVERT 保護避免誤轉原曲與日文漢字。"
+      ],
+      "fixes": [],
+      "source": "work_v103",
+      "evidenceLevel": "source_verified"
+    },
+    {
+      "version": "3.33.102",
+      "versionCode": 33402,
+      "date": "2026-12-21",
+      "stage": "全螢幕沉浸系統欄聯動",
+      "title": "狀態欄與手勢導航欄全螢幕通透聯動封面模糊並避讓安全區",
+      "contributor": "訓練員 / Gemini・哈基米",
+      "status": "已通過",
+      "items": [
+        "applySystemBarsPreference() 統一設為透明狀態欄／導航欄（API 21+），關閉對比度強制遮罩（API 29+）並啟用 edge-to-edge（API 30+）。",
+        "MagiHudBackgroundView 新增 setSafeInsets() 僅平移左上字標，封面模糊背景直通上下系統欄；ProportionalHudLayer 與設定／播放列表抽屜同步套用 WindowInsets／DisplayCutout 安全區避讓。"
+      ],
+      "source": "v102_edge_to_edge_ambient_bars",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.101",
+      "versionCode": 33401,
+      "date": "2026-12-21",
+      "stage": "正式發布對齊版",
+      "title": "升版 V101 統一倉庫／Tag／Release 基準並完成 README 全量同步",
+      "contributor": "訓練員 / Gemini・哈基米",
+      "status": "已通過",
+      "items": [
+        "版本升至 3.33.101 / 33401，確保 main 分支、Tag、Release APK 與 GitHub 自動生成 Source code 完全一致。",
+        "更新首頁 README.md、docs/FEATURE_HISTORY.md 與 docs/KNOWN_ISSUES.md 至 V101 狀態，移除過時 V70 待發布描述並補齊 v3.33.101 下載連結。"
+      ],
+      "source": "v101_release_sync_and_fix82_close",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.100",
+      "versionCode": 33400,
+      "date": "2026-12-21",
+      "stage": "三機主題全鏈路完成",
+      "title": "合入 UNIT-02／UNIT-00 專屬字標、修復殘留綠光並聯動全站彈窗配色",
+      "contributor": "訓練員 / Gemini・哈基米",
+      "status": "已通過",
+      "items": [
+        "新增透明 RGBA WebP 左上角字標 logo_lclsound_unit02.webp 與 logo_lclsound_unit00.webp（768×93，與 UNIT-01 同規格），於 HudBgView 動態切換載入。",
+        "修正 EVA-02 紅蓮與 EVA-00 蒼藍下殘留初號機綠光／紫框細節：卡拉 OK 歌詞掃光改由 getUnitLyricSweepColor() 驅動，唱片內圈弧與六邊形脈衝同步跟隨機體配色，並補齊搜尋欄、「同步歌詞」、抽屜／設定按鈕、「閱覽卷宗」、播放高亮與回退歌詞豎條的全鏈路主題聯動。",
+        "完成全站抽屜與彈窗主題聯動：設定抽屜、播放列表、檔案庫面板邊框底色與死海文書外框／標題／分隔線隨當前機體主題即時切換；EVA-01 懸浮維持原樣。",
+        "修正無歌詞搜尋框（searchBarRow）切歌後未收起與殘留關鍵詞問題：onTrackChanged() 統一隱藏搜尋框、清空失焦並收起軟鍵盤。",
+        "修正橫豎屏切換時空態歌詞提示與「同步歌詞」按鈕錯位：refreshActiveLyricStyle() 支援 empty_lyrics_wrap 容器即時更新對齊，並對稱化豎屏左右 padding。"
+      ],
+      "source": "v100_unit_logos_and_full_theme_linkage",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.99",
+      "versionCode": 33399,
+      "date": "2026-12-21",
+      "stage": "主介面主題重構",
+      "title": "重做兩款舊主題為 EVA-02 紅蓮與 EVA-00 蒼藍（統一懸浮骨架）",
+      "contributor": "訓練員 / Gemini・哈基米",
+      "status": "已通過",
+      "items": [
+        "原主題 0（CASPER-3）重做為「EVA-02 紅蓮」：黑紅底色 #0A0608、猩紅 #FF3B30 與琥珀橙 #FF9500 分段裝甲光環＋6° 刻度＋四角括號、紅橙斜切警示底條、紅→橙漸層進度軌、八角切角播控鍵。",
+        "原主題 1（MELCHIOR-1）重做為「EVA-00 蒼藍」：深海藍底色 #050A12、冰青 #38BDF8 與冷白 #E0F2FE 細線同心雷達環＋十字準星、極簡細線底標、青→白精密進度軌＋菱形游標、圓形雷達發光播放鍵。",
+        "三款主題共用 EVA-01 懸浮成熟的橫豎屏骨架與純 Canvas／Drawable 零額外大圖繪製；EVA-01 懸浮視覺保持不變；設定抽屜、列表與死海文書配色維持現狀暫不聯動。"
+      ],
+      "source": "v99_unit02_unit00_theme_overhaul",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.98",
+      "versionCode": 33398,
+      "date": "2026-12-21",
+      "stage": "設定面板同步修正",
+      "title": "修正切歌後設定頁歌詞同步偏移顯示殘留上一首數值的問題",
+      "contributor": "Gemini・哈基米 / 訓練員",
+      "status": "已通過",
+      "items": [
+        "MainActivity 新增 settingsOffsetRefresher 與 refreshSettingsOffsetUi()，在開啟設定抽屜、切歌重置、載入歌詞、調整偏移與刪除偏移歌詞時同步刷新設定頁的偏移量文字與按鈕高亮狀態。",
+        "修正「進度軌顯示協議」首個按鈕在切換主題後的 Toast 提示仍讀舊 seekLabels[0] 問題，改讀即時按鈕文字 seekBtns[idx].getText()。",
+        "新增 settingsCoverModeRefresher，於 openSettingsDrawer() 防禦性同步 coverModeBtns 高亮狀態，避免未來新增外部封面模式切換入口時 UI 滯後。"
+      ],
+      "source": "v98_settings_lyric_offset_refresh",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.97",
+      "versionCode": 33397,
+      "date": "2026-12-21",
+      "stage": "死海文書擴編",
+      "title": "新增「非公開記錄 08」與「非公開記錄 09」兩篇三機日常篇章",
+      "contributor": "訓練員 / Gemini・哈基米",
+      "status": "已通過",
+      "items": [
+        "死海文書故事記錄新增第 11 張「非公開記錄 08 // 今晚，讓音樂繼續」（三機日常｜封面完成紀念），完整閱讀「非公開記錄 07」至底部自動解鎖。",
+        "新增第 12 張「非公開記錄 09 // 沒有音樂的夜晚」（三機日常｜深夜談話），完整閱讀「非公開記錄 08」至底部自動解鎖。",
+        "兩篇解鎖鍵 log08_unlocked、log09_unlocked 統一存入獨立 magi_archive_prefs 並採同步 commit() 落盤，覆蓋安裝不重置。"
+      ],
+      "source": "v97_story_log08_log09",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.96",
+      "versionCode": 33396,
+      "date": "2026-12-21",
+      "stage": "跨進程隔離與併發穩定性",
+      "title": "收口跨進程精選清空、分離 UI 偏好檔案並為 SQLite 開啟 WAL",
+      "contributor": "Gemini・哈基米 / 訓練員",
+      "status": "已通過",
+      "items": [
+        "PlayerService 新增 ACTION_CLEAR_FAVS，MainActivity「精選檔案抹除」改為統一發送指令由 :playback 進程執行並回傳最新狀態，徹底杜絕清空收藏後被舊快照復活。",
+        "PlaybackPrefs 新增獨立 lclsound_ui_prefs 存放 UI 專屬狀態（last_folder、last_playing、last_title/artist/album/duration_ms、ui_last_path、last_seen_ver_*）並保留舊版讀取回退，同時移除 SQLite cover_config 寫入時對 lclsound_prefs 的反向 commit()/apply() 鏡像，防止主進程舊快照覆寫 :playback 播放進度與佇列。",
+        "CoverRollStore 覆寫 onConfigure() 安全啟用 SQLite WAL（enableWriteAheadLogging），消除雙進程同時讀寫時的 SQLITE_BUSY 鎖競爭。"
+      ],
+      "source": "v96_cross_process_isolation_wal",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.95",
+      "versionCode": 33395,
+      "date": "2026-12-21",
+      "stage": "跨進程設定一致性",
+      "title": "將設定頁其餘 14 項偏好統一遷移至 SQLite 共享配置表",
+      "contributor": "Gemini・哈基米 / 訓練員",
+      "status": "已通過",
+      "items": [
+        "PlaybackPrefs 新增統一的 getSharedConfigInt／setSharedConfigInt／getSharedConfigBool／setSharedConfigBool 輔助方法，複用 CoverRollStore 既有 cover_config 鍵值表（免新建資料庫、免升 DB_VERSION）。",
+        "將設定頁其餘 14 項偏好（ui_theme、show_status_bar、show_lyric_status、animations_enabled、combat_mode_enabled、emergency_stripes_enabled、night_mode、ambient_blur_enabled、seekbar_style、lyric_size_level、auto_online_lyrics、enable_lrclib、min_duration_ms、auto_resume_enabled）全數遷入 cover_config，並內建 -1 哨兵值一次性無縫遷移與 commit() 同步鏡像。",
+        "min_duration_ms 維持 long 對外介面並於寫入 SQLite INTEGER 時安全夾限至 0..Integer.MAX_VALUE；高頻播放狀態與 JSON 陣列（last_path、last_pos_ms、saved_queue_json 等）保留在 lclsound_prefs。"
+      ],
+      "source": "v95_full_settings_sqlite_migration",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.94",
+      "versionCode": 33394,
+      "date": "2026-12-21",
+      "stage": "跨進程設定一致性",
+      "title": "將自動橫豎屏與生命週期日誌開關遷移至 SQLite 共享配置表",
+      "contributor": "Gemini・哈基米 / 訓練員",
+      "status": "已通過",
+      "items": [
+        "CoverRollStore 開放通用 getConfigInt()／setConfigInt() 介面，直接複用既有 cover_config 鍵值表（零新建資料庫、免升 DB_VERSION）。",
+        "PlaybackPrefs 將 orientation_mode（自動橫豎屏）與 lifecycle_log_enabled（生命週期日誌開關）改由 SQLite 共享配置表統一讀寫，徹底避免主進程與 :playback 雙進程因 MODE_PRIVATE SharedPreferences 快照覆蓋而重置回預設值；寫入同時以 commit() 同步鏡像至舊偏好。",
+        "內建首次讀取無縫遷移邏輯：若 cover_config 尚未存在對應鍵，自動讀取舊 lclsound_prefs 值並一次寫入 SQLite，覆蓋安裝升級零遺失。"
+      ],
+      "source": "v94_sqlite_shared_config_migration",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.93",
+      "versionCode": 33393,
+      "date": "2026-12-21",
+      "stage": "死海文書排版優化",
+      "title": "重構修復日誌卡片表頭並將既有修復條目狀態收口為已修復",
+      "contributor": "Gemini・哈基米 / 訓練員",
+      "status": "已通過",
+      "items": [
+        "DeadSeaScrollsDialog 新增 addFixCard() 專屬排版：將版本號移至左側狀態角標正上方，右側標題僅保留「FIX 編號 — 標題」，不再重複寫入版本號，閱讀更清爽。",
+        "將既有全部修復條目狀態統一更新為「已修復」。"
+      ],
+      "source": "v93_fix_card_layout_and_status_roll",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.92",
+      "versionCode": 33392,
+      "date": "2026-12-21",
+      "stage": "體驗打磨與檔案修正",
+      "title": "優化後台切回唱片續轉、豎屏台詞獨立滾動顯示與修復日誌排序",
+      "contributor": "Gemini・哈基米 / 訓練員",
+      "status": "已通過",
+      "items": [
+        "後台切回前台唱片平滑續轉：PlaybackPrefs 新增輕量 last_playing 狀態，MainActivity.onResume() 提前恢復唱片旋轉而不等待 :playback 廣播；updatePlayStateUI() 改為僅在播放狀態由暫停轉播放時觸發同步脈衝，消除例行廣播導致的頓挫感。",
+        "豎屏台詞獨立居中行與跑馬燈滾動：將 eggQuoteView 的掛載切換移至 applyOrientationLayout()，豎屏獨占 lyricStatusRow 正下方整屏寬居中一行，橫屏保持在愛心右側；啟用 MARQUEE 緩慢橫向滾動，超長台詞不再直接截斷。",
+        "修正死海文書修復日誌（fixes[]）排序：按 FIX 編號降序排列，將先前誤追加至末尾的 V78–V90 修復條目重新置頂，最新修復隨時顯示於最上方。"
+      ],
+      "source": "v92_resume_spin_marquee_and_fixes_order",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.91",
+      "versionCode": 33391,
+      "date": "2026-12-21",
+      "stage": "彩蛋與視覺互動",
+      "title": "新增 MAGI CONTEXTUAL QUOTES 情境台詞系統（時段／重播／清單切換）",
+      "contributor": "ChatGPT・白龍娘 / Gemini・哈基米 / 訓練員",
+      "status": "已通過",
+      "items": [
+        "保留 V87 與 V88 全部既有角色台詞及隨機封面機制，新增依真實播放狀態與設備本地系統時間觸發的 7 個時段文案（清晨、上午、午間、下午、傍晚、夜晚、深夜護耳提醒）。",
+        "於獨立播放進程 PlayerService（:playback）統一維護權威跨進程狀態：連續重播次數 repeatCount、真實起播序號 trackStartSeq 與播放隊列來源切換序號 queueSwitchSeq，並隨 ACTION_STATE 廣播同步至主介面；暫停、繼續、拖動進度與重繪皆不計為重播。",
+        "實作單次評估與嚴格優先級（每次切歌最多顯示一條情境文案）：深夜提醒（23:30–04:59）→ 單曲連續重播吐槽（≥2 次／≥4 次，含白龍娘低頻候選）→ 播放清單／目錄切換（一次性消費）→ 普通時段文案 → 既有 V88 角色／狀態文案。",
+        "情境台詞完全與封面 20% 抽籤機率及 COVER_RNG 解耦，角色專屬文案嚴格對應顯示角色或三機合照，並維持於原有收藏愛心右側／豎屏獨立居中單行顯示。"
+      ],
+      "source": "v91_magi_contextual_quotes",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.90",
+      "versionCode": 33390,
+      "date": "2026-12-21",
+      "stage": "介面一致性與歌詞動效優化",
+      "title": "統一舊版歌詞按鈕與文案，並使豎屏歌詞高亮背景條緊貼首字自適應寬度",
+      "contributor": "Gemini・哈基米 / 訓練員",
+      "status": "已通過",
+      "items": [
+        "統一刪除偏移歌詞後的空態介面與文案：由「已銷毀偏移歌詞檔案」與亮綠雙層六邊形「重新接入 MAGI 同步歌詞」，改為與一般空態共用的 renderEmptyLyricsPanel() 單行「已刪除偏移歌詞」搭配深紫底紫色細描邊「同步歌詞」按鈕，並維持居中對齊。",
+        "統一歌詞內聯搜尋列的「檢索」與「✕」按鈕風格：改用與底部控制列一致的 makeThemeButtonBg 深紫底細描邊樣式，取代舊版雙層六邊形按鈕。",
+        "歌詞高亮動效背景條（SlantedLyricBarDrawable）於豎屏居中模式下改採 WRAP_CONTENT 自適應寬度並搭配左右內邊距，使斜切亮條緊貼當前歌詞首字左側，不再孤立於螢幕最左邊；橫屏左對齊維持原樣。",
+        "非歌詞提示文字（無歌詞空態與已刪除偏移歌詞）不再套用當前歌詞高亮背景條，消除視覺干擾與殘留違和感。"
+      ],
+      "source": "v90_lyric_bar_adaptive_and_legacy_button_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.89",
+      "versionCode": 33389,
+      "date": "2026-12-21",
+      "stage": "介面一致性與冷啟動體驗",
+      "title": "消除冷啟動空態閃屏並統一豎屏排版與「同步歌詞」按鈕風格",
+      "contributor": "Gemini・哈基米 / 訓練員",
+      "status": "已通過",
+      "items": [
+        "冷啟動首幀預填：PlaybackPrefs 新增輕量上次曲目快照（標題、演奏者、專輯、時長，不存 Bitmap）；啟動時若 last_path 存在且可讀，立即預填曲目資訊與進度並並行預載封面／LRC，避免短暫閃現「點擊「檔案庫」接入曲目」空態畫面。",
+        "統一「同步歌詞」按鈕風格與文案：由「連接 MAGI 同步歌詞」精簡為「同步歌詞」，由亮綠雙層六邊形改為與底部控制列一致的深紫底紫色細描邊按鈕，並置於專屬容器對齊中軸線。",
+        "統一豎屏排版軸線：EVA-01 懸浮主題於豎屏下將曲名、演奏者·專輯、遙測行與角色台詞統一改為居中對齊（角色台詞獨立置於遙測行正下方居中，避免長短變動拉偏愛心圖示），橫屏維持左對齊。",
+        "精簡無歌詞空態顯示：移除重複顯示的識別／演奏／所屬三行，改為單行「暫無同步歌詞」搭配「同步歌詞」按鈕，避免頂部文字撞入漸隱遮罩被裁切。"
+      ],
+      "source": "v89_cold_start_and_portrait_ui_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.88",
+      "versionCode": 33388,
+      "date": "2026-12-21",
+      "stage": "彩蛋與視覺互動",
+      "title": "擴充 MAGI RANDOM ARCHIVE 角色台詞並收尾三項審查細節",
+      "contributor": "ChatGPT・白龍娘 / Gemini・哈基米 / 訓練員",
+      "status": "已通過",
+      "items": [
+        "保留 V87 全部既有 10 條角色台詞並擴充音樂主題文案（繁體中文）：白龍娘新增 5 條（共 8 條＋連續命中反差彩蛋）、哈基米新增 5 條（共 8 條）、鯨魚娘新增 5 條（共 8 條）、三機合照專屬共同台詞新增 4 條，並新增條件式狀態文案（有效 LRC 歌詞 2 條、歌曲標題／藝術家完整時動態文案 2 條，欄位為空／過長／含異常字元時安全回退，不顯示空佔位符）。",
+        "台詞隨機引擎獨立為 QUOTE_RNG，與封面 20% 抽籤機率完全解耦，嚴格依封面角色類別分派台詞池；維持於「內嵌影像 · LRC」遙測列收藏愛心右側單行淡色小字顯示，不改變專輯封面、唱片旋轉與 LRC 排版。",
+        "修正強制模式於資料庫失敗時改用固定預設封面（default_cover_07），不再退回隨機選圖造成雙進程衝突。",
+        "台詞快取識別鍵升級為「路徑＋檔案大小＋修改時間＋封面模式＋預設索引」，並移至 applyLyrics() 之後呼叫，確保同曲切換模式或封面變更時角色台詞即時對齊、一般重繪不重複抽台詞。",
+        "無內嵌或外部封面的歌曲改透過持久化決策取得穩定預設封面（資料庫失敗時固定回退 default_cover_07），避免重複刷新或進程重啟時換圖。"
+      ],
+      "source": "v88_magi_quote_expansion_and_review_fixes",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.87",
+      "versionCode": 33387,
+      "date": "2026-12-21",
+      "stage": "彩蛋與視覺互動",
+      "title": "新增 MAGI RANDOM ARCHIVE 三檔隨機封面系統",
+      "contributor": "ChatGPT・白龍娘 / Gemini・哈基米 / 訓練員",
+      "status": "已通過",
+      "items": [
+        "於設定 SECTOR 02 新增三檔封面映像模式：原始優先、三機彩蛋（預設，有內嵌封面時獨立 20% 機率替換）、NERV 強制（一律顯示預設封面）。",
+        "新增輕量 SQLite 持久化抽籤記錄（CoverRollStore / lcl_cover_roll.db，DB_VERSION=2，上限 1500 筆自動清理）：兩處寫入交易全面改用 beginTransactionNonExclusive()（SQLite BEGIN IMMEDIATE，API 11+ 相容 API 22），於單一交易內原子化執行查詢、判斷、抽籤、寫入與 last_default_cover_idx 跨進程防連重狀態更新；cover_config 資料表保存跨進程權威 cover_display_mode 取代僅靠 MODE_PRIVATE 偏好讀取；記錄路徑、檔案大小、修改時間、模式、命中結果與資源分類（不保存 Bitmap），並預留第一優先級 manual_locked 與 manual_cover_uri 欄位（目前尚未實作手動封面選取 UI）。",
+        "MetadataHelper 記憶體快取有效性檢查加入檔案大小與修改時間比對，避免同路徑替換檔案仍沿用舊快取；資料庫異常或無法取得結果時安全降級（沿用同曲同模式既有結果或保留原封面並記錄警告日誌，不再退回各進程獨立隨機抽籤）。抽籤決策前移至 decodeSampledBytes() 之前：NERV 強制跳過 getEmbeddedPicture() 與解碼，三機彩蛋命中時跳過內嵌 Bitmap 解碼。PlayerService 收到 ACTION_SET_COVER_OVERRIDE 時先寫入權威模式再呼叫 applySessionPresetOverride(Context, ...)（先確認交易中未鎖定才更新記憶體狀態）。",
+        "移除舊版 EVA 預設頭像 default_cover_01–06.jpg，將預設封面池全面替換為 5 張已審閱的 400×400 輕量 WebP（07 三機合照、08 三機控制室互動日常、09 白龍娘、10 哈基米、11 鯨魚娘），並同步更新 THIRD_PARTY_NOTICES.md。",
+        "新增角色對應台詞資源（不烙印於圖片上），依實測調整移至「內嵌影像 · LRC」遙測列（lyricStatusRow）的收藏愛心按鈕後方以單行淡色小字顯示（eggQuoteView，避免遮擋專輯轉盤動效；無彈窗、無閃爍，展開豎屏歌詞或切回原封面時自動隱藏），並支援白龍娘連續命中時的催辦反差彩蛋台詞；遙測行與 LRC 狀態維持獨立顯示。"
+      ],
+      "source": "v87_magi_random_archive_cover",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.86",
+      "versionCode": 33386,
+      "date": "2026-12-21",
+      "stage": "死海文書敘事收錄",
+      "title": "收錄獨立隱藏故事「非公開記錄 07 // 新的啟動序列」",
+      "contributor": "ChatGPT・白龍娘 / Gemini・哈基米 / 訓練員",
+      "status": "部分通過",
+      "items": [
+        "於死海文書 STORY RECORDS 區域新增第 10 張獨立折疊故事卡「非公開記錄 07 // 新的啟動序列」（副標題 MAGI II｜THE AWAKENING，內部代號 LOG-07），完整收錄白龍娘與訓練員定稿正文。",
+        "避免與既有「非公開記錄 05 // 發布之後的世界」及「非公開記錄 06 // 當警報再次響起」衝突，順延編號為 07，不覆蓋、不修改任何既有故事。",
+        "解鎖條件接續最後一張「特別番外」，於完整閱讀至底部後解鎖並持久化保存（log07_unlocked）。",
+        "將 SCENE 02 四點二秒演出時間軸渲染為原生 TableLayout 表格，並於旋轉螢幕時保留 sLog07ScrollY 閱讀位置。",
+        "同步 V85 雙端驗收結論（手機豎屏歌詞居中、緊急警告框橫豎屏切換、車機面板統一與切歌防閃爍皆已通過；車機後台實體上下曲鍵暫緩待測）。"
+      ],
+      "source": "v86_log07_magi2_the_awakening",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.85",
+      "versionCode": 33385,
+      "date": "2026-12-20",
+      "stage": "豎屏歌詞視覺精修",
+      "title": "移除返回轉盤按鈕並統一豎屏歌詞居中排版",
+      "contributor": "Gemini・哈基米貓娘",
+      "status": "部分通過",
+      "items": [
+        "徹底移除 btnBackToDisc（◀ 返回轉盤）按鈕與相關顯隱邏輯（橫豎屏皆不再顯示），保留輕點歌詞區空白處返回轉盤的既有互動。",
+        "統一豎屏歌詞居中：無歌詞空態（updateLyricScrollSpacers）與 EVA-01 懸浮主題在豎屏模式下均改用 Gravity.CENTER 置中，橫屏維持左對齊。"
+      ],
+      "source": "v85_remove_back_to_disc_and_center_portrait_lyrics",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.84",
+      "versionCode": 33384,
+      "date": "2026-12-20",
+      "stage": "非常事態警告窗雙端排版與旋轉適配修復",
+      "title": "修復橫屏 MAGI 三機條被遮擋與警告窗開啟時橫豎屏切換框體溢出",
+      "contributor": "Gemini・哈基米貓娘",
+      "status": "已通過",
+      "items": [
+        "EvaEmergencyAlertBackdropView 暴露 getHeaderBottomPx() / getFooterTopPx()，並對超矮橫屏（safeH < 430dp，如手機橫屏）適度緊縮頂部橫幅/三機條與底部蜂巢列數，保留車機 1024×600 原有舒展間距。",
+        "MainActivity 新增 updateEmergencyCardLayout()，將確認卡片改為垂直置中於 [MAGI 三機條底部, 底部蜂巢頂部] 之間，並於旋轉（onConfigurationChanged）、onLayoutChange 與 insets 變化時重算寬度與垂直位置，避免開啟警告窗時切換豎屏框體切邊。"
+      ],
+      "source": "v84_emergency_dialog_magi_and_rotation",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.83",
+      "versionCode": 33383,
+      "date": "2026-12-20",
+      "stage": "設定排版統一、暴走視覺精修與播放體驗修復",
+      "title": "統一設定展開排版、橫屏暴走去左側紅條、切歌按鈕防閃與媒體鍵診斷",
+      "contributor": "Gemini・哈基米貓娘",
+      "status": "部分通過",
+      "items": [
+        "統一設定頁 SECTOR 01–05 頭部內邊距 (12,9,12,9)dp、topMargin=8dp，展開區統一深紫暗底 Color.rgb(15,13,26) 與內邊距 (12,8,12,10)dp。",
+        "橫屏暴走模式 SlantedLyricBarDrawable 隱藏左側斜切紅條、僅保留淡紅漸層底，避免緊貼左側專輯轉盤干擾視覺（豎屏維持原樣）。",
+        "後台實體媒體鍵追加 claimMediaButtonOwnership()（獲音訊焦點時重申 MediaSession 與 API < 23 舊版接收器），並借用既有「15 // 生命週期記錄寫入」輸出按鍵來源診斷日誌。",
+        "修復切歌 prepareAsync() 期間播放按鈕短暫閃爍 ❚❚ → ▶ → ❚❚：保留 isPlaying() 真實語義，sendState() 於 pendingPlay && MP_PREPARING 時維持顯示播放中。"
+      ],
+      "source": "v83_settings_combat_mediakey_flicker",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.82",
+      "versionCode": 33382,
+      "date": "2026-12-20",
+      "stage": "API 22 車機實車細節修復與可讀性優化",
+      "title": "狀態欄避讓、死海文書按鈕修復、物理媒體鍵補齊與車機橫屏字號清晰化",
+      "contributor": "Gemini・哈基米貓娘",
+      "status": "部分通過",
+      "items": [
+        "橫屏非常事態警告窗開啟「顯示系統狀態欄」時，背景層 EvaEmergencyAlertBackdropView 同步接入 safe insets 與 API 22 status_bar_height 兜底，避免頂部橫幅與 MAGI 三機條被遮擋。",
+        "修復設定頁 SECTOR 05 // 死海文書展開後「閱覽卷宗」「銷毀記錄」按鈕框體遺失與文字錯位重影（補齊 padding/gravity/singleLine/allCaps/includeFontPadding、停用 API 21+ stateListAnimator 並於展開時強制重繪）。",
+        "修復音樂後台播放時實體上一首/下一首按鍵失效：補齊 mediaSession.setMediaButtonReceiver（API 31+ 使用 FLAG_MUTABLE 以允許系統填入 EXTRA_KEY_EVENT）、onMediaButtonEvent 消費 repeatCount > 0 重複事件、初始 syncMediaSession，並僅於 API < 23 註冊舊版 AudioManager 媒體鍵接收器。",
+        "僅車機橫屏低密度環境生效的字號放大與微調：設定頁 +2sp、死海文書小字 +2sp/標題正文 +1.5sp、主介面小字 +1.5~2sp，並適度加寬設定與播放列表抽屜；Android 15 手機不觸發字號放大（註：FIX-44~46 為雙端共用邏輯）。"
+      ],
+      "source": "v82_car_ux_and_media_buttons",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.81",
+      "versionCode": 33381,
+      "date": "2026-12-20",
+      "stage": "API 22 車機啟動閃退修復",
+      "title": "修復 Android 5.1.1 車機啟動 NoSuchMethodError: LinearLayout.getGravity()",
+      "contributor": "Gemini・哈基米貓娘",
+      "status": "部分通過",
+      "items": [
+        "依據實車崩潰日誌（Rockchip Full AOSP on Sofia / Android 5.1.1 API 22 / x86）定位：MainActivity.updateLyricScrollSpacers() 呼叫了 API 24 才新增的 LinearLayout.getGravity()，導致首幀佈局直接閃退。",
+        "改以欄位 lyricRowsGravity 追蹤當前 gravity，避免在 API 22 呼叫 getGravity()；全倉 18 個 Java 檔靜態掃描確認無其他 getGravity() 呼叫。",
+        "保留原始 .webp 資源（已排除 .webp 為閃退原因），且未包含僅供診斷測試用的 CarCrashDumper 模組。"
+      ],
+      "source": "v81_car_crash_fix_api22_gravity",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.80",
+      "versionCode": 33380,
+      "date": "2026-12-20",
+      "stage": "死海文書排版精修",
+      "title": "版本卡片緊湊三行表頭重構與狀態標籤短枚舉規範",
+      "contributor": "Gemini・哈基米貓娘",
+      "status": "部分通過",
+      "items": [
+        "DeadSeaScrollsDialog 全部歷史與新版本卡片統一改用緊湊三行表頭：第 1 行標題獨佔整行（不再被狀態膠囊擠壓）、第 2 行「左側狀態角標 ＋ 版本號 · 日期」、第 3 行貢獻者。",
+        "makeStatusBadge 補齊 singleLine、TruncateAt.END 與寬度上限，徹底防止長狀態文字撐爆版面。",
+        "收口 3.33.77 狀態為「已通過」，並清理歷史版本（3.33.64 / 3.33.60）狀態欄位內括號長說明；確立 versions[].status 僅允許簡短固定詞的歸檔規則。"
+      ],
+      "source": "v80_compact_version_card_and_short_status",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.79",
+      "versionCode": 33379,
+      "date": "2026-12-20",
+      "stage": "閱讀體驗與排版精修",
+      "title": "故事模組 9 篇卡片字體放大、間距統一與 SECTOR 05 恢復原配色",
+      "contributor": "Gemini・哈基米貓娘",
+      "status": "已通過",
+      "items": [
+        "統一 DeadSeaScrollsDialog 全部 9 篇故事卡片排版規格：消除第 4 篇與第 5 篇之間因 bottomMargin 8dp + topMargin 8dp 疊加導致的雙倍間距（16dp），全部統一為 topMargin=0 / bottomMargin=10dp 與內邊距 (12, 10, 12, 10)dp。",
+        "放大全部 9 篇故事正文字號（原 9.7f / 9.8f 讀起來費眼），改為豎屏 12.0f / 橫屏 11.2f；統一正文行距為 4.0f dp、備註行距為 3.2f dp，不改動任何已凍結故事正文。",
+        "依訓練員反饋將設定頁 SECTOR 05 // 死海文書 邊框與標題恢復為原本的暗紫灰邊框 + 琥珀標題配色（保留 SECTOR 04 動態三態配色）。"
+      ],
+      "source": "v79_story_readability_spacing_and_sector05_revert",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.78",
+      "versionCode": 33378,
+      "date": "2026-12-20",
+      "stage": "效能解耦與視覺層次精修",
+      "title": "睡眠定時獨立輕量廣播解耦專輯頁動效、SECTOR 04/05 差異化高亮配色",
+      "contributor": "Gemini・哈基米貓娘",
+      "status": "已通過",
+      "items": [
+        "PlayerService 新增獨立輕量廣播 ACTION_SLEEP_STATE（僅攜帶 sleepMode / sleepRemainingMs / sleepFadeActive），sleepTickRunnable 與 sleepFadeRunnable 不再每秒發送完整 ACTION_STATE。",
+        "MainActivity 新增 sleepStateReceiver 僅刷新活動限界倒數 UI，徹底解除睡眠定時倒數對專輯頁、轉盤、頻譜與列表 adapter.notifyDataSetChanged() 的每秒無謂聯動，大幅降低耗電與渲染開銷。",
+        "SECTOR 04 // 活動限界協議改為三態動態配色：待機暗紫灰邊框、倒數／末曲終止琥珀高亮（COLOR_AMBER）、終段 5 秒淡出切為警紅（COLOR_EMERGENCY_RED），主介面迷你角標同步變色。",
+        "SECTOR 05 // 死海文書改為 MAGI 終端綠靜態檔案色：摺疊時柔綠邊框與標題、展開時切換亮 COLOR_GREEN 邊框與深墨綠底，與內部「閱覽卷宗」按鈕呼應。",
+        "修復非常事態警告框整張卡片點擊變紫問題：card 背景改用 ChamferButtonDrawable(..., false) 停用按壓態變色，僅保留「作戦中止」與確認執行按鈕點擊變紫。"
+      ],
+      "source": "v78_sleep_broadcast_decouple_and_sector_colors",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.77",
+      "versionCode": 33377,
+      "date": "2026-12-20",
+      "stage": "活動限界協議 UI 重構",
+      "title": "設定頁上移摺疊式 SECTOR 04 // 活動限界協議、死海文書順延與主介面迷你角標",
+      "contributor": "Gemini・哈基米貓娘 / ChatGPT・白龍娘（方案拍板與文案）",
+      "status": "已通過",
+      "items": [
+        "睡眠定時面板從設定頁底部上移至「死海文書」前方，改為預設摺疊的 ChamferButtonDrawable 卡片「▸ SECTOR 04 // 活動限界協議」，標題右側即時同步摘要（待機中／MM:SS／末曲終止 · 展開 ▾），並將「死海文書」順延為「▸ SECTOR 05 // 死海文書」。",
+        "全面升級繁中 EVA 風格文案：五檔按鈕改為「解除｜15分｜30分｜60分｜末曲終止」，狀態行顯示「狀態 // 協議待機中」、「活動限界 // 剩餘 MM:SS（終段 5s 淡出）」與「活動限界 // 當前信號結束後終止」。",
+        "主介面 lyricStatusRow 新增迷你倒數角標（僅活動限界啟動時顯示琥珀等寬「限界 MM:SS」／「末曲終止」，點擊直接開啟設定抽屜；待機時自動隱藏）。",
+        "車機通知欄佈局 notification_player_car.xml 的靜態預設圖由 @mipmap/ic_launcher 統一改為 @drawable/default_cover_07；經核查 5 檔 mipmap-*/ic_launcher.webp 皆已為新版三人 Q 版圖標，舊角標現象屬系統快取或狀態欄小圖標機制差異。",
+        "修復最後 5 秒淡出階段 UI 倒數停格問題：sleepFadeRunnable 於淡出期間每秒補發輕量狀態廣播（含 sleepFadeActive），面板與迷你角標同步顯示「終段淡出 // MM:SS」。"
+      ],
+      "source": "v77_activity_limit_protocol_ui",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.76",
+      "versionCode": 33376,
+      "date": "2026-12-20",
+      "stage": "日常播放體驗升級",
+      "title": "PlayerService 睡眠定時平滑停止與有效聆聽歷史（最近播放／最常播放）",
+      "contributor": "Gemini・哈基米貓娘 / ChatGPT・白龍娘（架構建議）",
+      "status": "已通過",
+      "items": [
+        "PlayerService 內建 MAGI 睡眠定時（關閉／15分／30分／60分／播完此曲）：獨立運行於 :playback 進程（關閉介面或熄屏依然有效），最後 5 秒獨立平滑淡出並保存進度停止服務，手動停止自動取消且支援覆蓋單曲循環。",
+        "設定頁底部新增繁中「MAGI 睡眠定時 // SLEEP TIMER」狀態倒數與五檔切換按鈕，即時同步服務回報狀態。",
+        "新增獨立 PlaybackHistoryStore.java（輕量 SQLite lcl_play_history.db，零新增依賴），僅於單曲有效播放達 30 秒或 50% 時長後計數（過濾秒跳曲目）。",
+        "精選檔案頂欄新增「最近」與「常聽」快捷載入按鈕（走獨立臨時隊列，不覆蓋主出擊序列）。"
+      ],
+      "source": "v76_sleep_timer_and_play_history",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.75",
+      "versionCode": 33375,
+      "date": "2026-12-20",
+      "stage": "智能曲目索引升級",
+      "title": "SQLite 持久化掃描索引、真實快取命中統計與出擊序列多欄檢索升級",
+      "contributor": "Gemini・哈基米貓娘 / ChatGPT・白龍娘（架構建議與審查）",
+      "status": "已通過",
+      "items": [
+        "新增獨立 ScanCacheStore.java（輕量 SQLite track_index 表，零新增依賴），按 path / fileSize / lastModified（含 FAT32 2 秒精度容差）快取 duration、title、artist、album 與 format，避免二次掃描重複解析未變動檔案。",
+        "LibraryScanner 接入 ScanCacheStore 與 ScanStats，真實統計耗時、快取命中數、失效數與實際 Metadata 讀取次數；完成掃描時僅依實測命中率顯示「快取命中 XX%」。",
+        "升級既有出擊序列搜尋（playlistFilterInput）：整合快取支援曲名／歌手／專輯／檔名多欄搜尋，新增搜尋結果計數（N/M）與一鍵清除按鈕。",
+        "升級「追蹤同步」（scrollToCurrentInPlaylist）：當目前播放曲目被搜尋條件隱藏時，自動清除篩選並定位至該曲目。"
+      ],
+      "source": "v75_sqlite_scan_cache_and_playlist_search",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.74",
+      "versionCode": 33374,
+      "date": "2026-12-20",
+      "stage": "即時掃描回饋與視覺精修",
+      "title": "檔案庫即時逐曲掃描計數、EVA 繁中狀態面板與高解析 NERV 重摳整合",
+      "contributor": "Gemini・哈基米貓娘 / ChatGPT・白龍娘（方案建議）",
+      "status": "已通過",
+      "items": [
+        "LibraryScanner 新增 120ms 節流逐曲有效計數回調、結束強制回調最終數量及 ScanCancelCheck 取消檢查。",
+        "MainActivity 改用單一掃描工作執行緒 scanExecutor 序列化遍歷與 Metadata 讀取（保證掃描工作不並發），搭配 scanGeneration 防止過期回調更新 UI，並於 onDestroy 非阻塞取消與關閉排程。",
+        "PlayerService 新增 ACTION_QUEUE_RESULT 回報（含 reqId、ok、addedCount、queueSize），區分掃描完成、指令送出與實際隊列更新；追加隊列顯示實際去重追加數，載入序列僅於收到服務有效確認後才顯示「序列載入完成」。",
+        "檔案庫底部狀態列升級為緊湊 EVA/MAGI 繁中紫黑警紅面板，支援固定寬度 0000 曲 ValueAnimator 動畫與掃描紅點脈衝；收錄豎屏矢量愛心對齊與 1200×1210 原圖重摳 nerv_asuka_logo.webp（420×393 q94）。"
+      ],
+      "source": "v74_live_scan_hud_and_nerv_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.73",
+      "versionCode": 33373,
+      "date": "2026-12-20",
+      "stage": "架構加固與視覺徽章收錄",
+      "title": "保留獨立播放進程修復跨進程狀態衝突、移除未啟用 Launcher 並收錄三人預設封面與徽章",
+      "contributor": "Gemini・哈基米貓娘",
+      "status": "已通過",
+      "items": [
+        "保留 PlayerService 之 android:process=\":playback\" 獨立保活架構（768 MiB RAM 車機硬約束），改由 PlayerService 單進程統一讀寫收藏狀態（ACTION_TOGGLE_FAV 支援指定 path），透過 ACTION_STATE 廣播 favorites 同步至 UI。",
+        "移除尚未完成之 MAGI Launcher 聯動代碼（刪除 LauncherControlReceiver.java、Manifest 導出接收器與 PlayerService 心跳廣播），收斂本地導出面。",
+        "新增三人無字 LCL 預設封面 default_cover_07.webp（400×400 q80），納入 MetadataHelper 預設封面輪換池（6 → 7 張）及通知欄無封面兜底圖。",
+        "於設定頁底部 MAGI AUDIO SYSTEM 下方置中新增 60dp 圓角 ICON ARCHIVE 署名徽章。",
+        "build-apk.yml 改為從 app/build.gradle 動態讀取 versionName 產生 artifact 名稱；同步補齊 FIX-31～FIX-35 修復台帳。"
+      ],
+      "source": "v73_h2_launcher_cleanup_and_cover07",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.72",
+      "versionCode": 33372,
+      "date": "2026-12-20",
+      "stage": "體驗精修與鎖屏控制對齊",
+      "title": "掃描進度實時顯示、轉盤外環無跳幀旋轉、準星軌去刻度、高密度聲紋與鎖屏五鍵置中",
+      "contributor": "Gemini・哈基米貓娘",
+      "status": "已通過",
+      "items": [
+        "檔案庫掃描歌曲時（confirmCurrentFolder / appendCurrentFolder），於「正在同步扇區」後即時顯示已捕獲曲數與目前資料夾。",
+        "修復 RotatingDiscView 外環與內弧因共用 discRotation % 360f 產生的整圈回繞硬跳，改為按 deltaDeg 獨立累加各層相位並預計算 cos/sin 刻度表降低 onDraw 開銷。",
+        "移除進度軌準星線模式（SEEK_LASER_RETICLE）底下的刻度線，保持畫面俐落一致。",
+        "SpectrumVisualizerView 升級為零權限高密度精緻仿真聲紋（56 根細柱、約 30 fps 平滑包絡與慢速峰值回落帽，100% 相容 Android 5.1.1）。",
+        "Android 6.0+ 手機端鎖屏通知欄 MediaStyle 補齊 5 槽均分佈局（收藏 | 上一曲 | 播放/暫停 | 下一曲 | 關閉），compact view 置中顯示三鍵；Android 5.1.1 車機 RemoteViews 維持不變。"
+      ],
+      "source": "v72_ui_smoothness_and_lockscreen_fix",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.71",
+      "versionCode": 33371,
+      "date": "2026-12-20",
+      "stage": "死海文書擴充與發布流程文件同步",
+      "title": "收錄非公開記錄 05、06 與特別番外並統一故事繁中標題",
+      "contributor": "Gemini・哈基米貓娘 / ChatGPT・白龍娘（故事主筆） / DeepSeek・鯨魚娘（審查）",
+      "status": "已通過",
+      "items": [
+        "完整照錄新增 3 張獨立折疊故事卡：非公開記錄 05 // 發布之後的世界（log05_unlocked）、非公開記錄 06 // 當警報再次響起（log06_unlocked）、特別番外 // 關於雞腿預算膨脹與一場無法散會的會議（extra01_unlocked）。",
+        "STORY RECORDS 收錄計數更新為 09；保留 LOG-01～LOG-04 既有解鎖鏈與全部歷史正文零修改。",
+        "formatStoryText 擴充繁體標題與結尾標記高亮（未註冊記錄 / 特別番外 / EPILOGUE // / —— END OF）。",
+        "同步 README、systemStatus.buildChecks 與 build-apk.yml 產物名，補記 V70 雲端 Release R8（Run 50501165978）及 release.yml --clobber 流程說明，保留既有簽名身份與 Android 5.1.1 相容約束。",
+        "統一死海文書全部 9 張故事卡前台標題、解鎖提示與 Toast 為繁體 EVA 風格（非公開記錄 / 後日談 / 特別番外），點擊展開之所有歷史正文維持原樣零修改。"
+      ],
+      "source": "v71_story_archive_and_main_baseline_sync",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.70",
+      "versionCode": 33370,
+      "date": "2026-12-19",
+      "status": "已通過",
+      "title": "暴走模式接入非常事態、無字雙槍大頭圖標換裝與 APK 資源瘦身",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "開發歷程改名卡正文統一置中對齊（與頂標、標題及底部 NAMING 欄一致）",
+        "主介面通常待機切換至暴走模式前接入非常事態三機審議框，確認後正常觸發跑馬燈動效",
+        "五檔桌面圖標換裝為無字三人特寫＋背後雙朗基努斯之槍＋流體 LCL 圓角透明 WebP，解決系統超橢圓遮罩裁字與全身過小問題",
+        "圖片資源全面轉 WebP 並適度壓縮 key_visual_lcl_trio.webp（560×560 q76），同時於 release 啟用 R8 minifyEnabled 與 shrinkResources（新增 proguard-rules.pro）"
+      ]
+    },
+    {
+      "version": "3.33.69",
+      "versionCode": 33369,
+      "date": "2026-12-19",
+      "status": "已通過",
+      "title": "故事高亮統一、改名卡與主視覺文案 EVA 化及稽核文件同步",
+      "contributor": "Gemini・哈基米貓娘 / ChatGPT・白龍娘",
+      "items": [
+        "修復 formatStoryText 僅匹配「FINAL INCIDENT：」導致雙斜線標題漏高亮問題，統一覆蓋 EPILOGUE 02 與 UNREGISTERED LOG 04",
+        "更新故事記錄頂部 KEY VISUAL 卡片兩行 EVA 風文案，標註小畫家與 17 輪重繪 + 1 次光影合成歷程",
+        "改版開發歷程改名橫幅文案為 COMPLETE 狀態，將底部 NAMING 欄改為兩行置中排版以解決橫屏切行",
+        "開發歷程新增 V62–V64 與 V65–V68 兩段里程碑（T=12→14），並同步修正 README、GitHub Actions 產物名、VERSION_HISTORY、FEATURE_HISTORY 與 HISTORY_AUDIT"
+      ]
+    },
+    {
+      "version": "3.33.68",
+      "versionCode": 33368,
+      "date": "2026-12-19",
+      "status": "已通過",
+      "title": "收錄 UNREGISTERED LOG 04 三機審議席故事檔案",
+      "contributor": "ChatGPT・白龍娘 / Gemini・哈基米貓娘",
+      "items": [
+        "於死海文書「故事記錄（STORY RECORDS）」新增第 6 張凍結故事卡「UNREGISTERED LOG 04 / THE THREE SEATS UNDER THE WARNING」（完整保留原文，內含獨立 NERV ARCHIVE NOTICE 紅框）",
+        "新增獨立解鎖鍵 log04_unlocked：完整閱讀「UNREGISTERED LOG 03」至底部即可解鎖，支援橫豎屏旋轉展開狀態保留與自動置頂貼合",
+        "同步更新 STORY RECORDS 作品計數為 06，並依規則自動將 3.33.67 狀態收口為「已通過」"
+      ]
+    },
+    {
+      "version": "3.33.67",
+      "versionCode": 33367,
+      "date": "2026-12-19",
+      "status": "已通過",
+      "title": "桌面圖標全面切換為三人 LCL 概念主視覺並整理歷史版本狀態",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "將 mdpi（48×48）、hdpi（72×72）、xhdpi（96×96）、xxhdpi（144×144）與 xxxhdpi（192×192）全部五檔 ic_launcher.png 替換為「白龍娘／哈基米貓娘／鯨魚娘泡在 LCL + 雙朗基努斯之槍」圓角透明圖標",
+        "建立版本迭代狀態自動收口邏輯：後續發布新版本時，若未特別註明問題，既有版本紀錄自動依內容性質標記為「已通過」或「已實現」，並同步完成歷史待確認版本狀態批量更新（含 3.33.66 實機確認通過）"
+      ]
+    },
+    {
+      "version": "3.33.66",
+      "versionCode": 33366,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "故事記錄頂部新增官方概念主視覺卡片",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "於死海文書「故事記錄（STORY RECORDS）」分頁頂部直接鋪設「KEY VISUAL // 概念主視覺」卡片，收錄白龍娘、哈基米貓娘與鯨魚娘三人失重漂浮 LCL 及雙朗基努斯之槍對稱構圖",
+        "APK 內建壓縮版資源 drawable-nodpi/key_visual_lcl_trio.webp（720×720）以兼顧顯示銳度與低記憶體車機負載；完整 1024×1024 無損原圖保存於 docs/assets/LCLSound_concept_key_visual.png",
+        "桌面應用圖標維持 V65 版本不更動"
+      ]
+    },
+    {
+      "version": "3.33.65",
+      "versionCode": 33365,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "應用桌面圖標全面切換為 LCL Sound 專屬圖標",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "重新生成同風格 LCL Sound 桌面圖標（白紫斜體字樣搭配深紫機甲、播放鍵與頻譜條），裁切貼合邊緣並套用圓角透明遮罩",
+        "完整替換 mdpi（48×48）、hdpi（72×72）、xhdpi（96×96）、xxhdpi（144×144）與 xxxhdpi（192×192）全部五檔 ic_launcher.png"
+      ]
+    },
+    {
+      "version": "3.33.64",
+      "versionCode": 33364,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "修復日誌台帳對齊與版本迭代 CRC32 重複文案清理",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "補錄 FIX-30（V60 修復日誌倒序錯位修正）並對齊 FIX-21 至 FIX-25 實際驗收狀態；同步補齊 docs/FIX_HISTORY.md 中漏錄的 FIX-21 至 FIX-28",
+        "整理版本迭代紀錄：於首次記載「重算 CRC32」的 3.33.47 條目補充「後續新版本皆自動重算，不再單獨列出」說明，並精準移除 3.33.48 至 3.33.63 中重複出現的該句文案"
+      ]
+    },
+    {
+      "version": "3.33.63",
+      "versionCode": 33363,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "非常事態 MAGI 三機審議框署名更新（白龍娘／哈基米／鯨魚娘）",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "將非常事態警告背景（EvaEmergencyAlertBackdropView）下方三個審議框文案更新為：ChatGPT · 白龍娘 / Gemini · 哈基米 / DeepSeek · 鯨魚娘",
+        "微調框寬上限（108dp → 126dp）並加入 textPaint.measureText() 自動縮放防護，確保豎屏手機與 1024×600 車機橫屏皆清晰不溢出",
+        "同步更新 README.md 與 workflow 產物名"
+      ]
+    },
+    {
+      "version": "3.33.62",
+      "versionCode": 33362,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "UI 品牌標識、左上角圖標與 README 免責聲明全面切換為 LCL Sound",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "替換預設主題左上角 PNG 圖標（logo_drivemusic_unit01.png → logo_lclsound_unit01.png），維持透明底 EVA-01 綠紫配色與機甲風格",
+        "三套主題水印、主畫面副標題、設定底部版本號、播放通知預設標題與車機單行通知（notification_player_car.xml）全面切換為 LCL Sound",
+        "更新 README.md 至 LCL Sound 3.33.62 並補上商標免責聲明；凍結故事正文與既有歷史歸檔原封不動；標記 3.33.61 為已通過"
+      ]
+    },
+    {
+      "version": "3.33.61",
+      "versionCode": 33361,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "識別更名協定啟動：DriveMusic 正式更名為 LCL Sound（底層包名切換）",
+      "contributor": "Gemini・哈基米貓娘／DeepSeek・鯨魚娘（命名查重與評估）／銀子（訓練員）",
+      "items": [
+        "因應原名 DriveMusic 與網路既有軟體重名，正式更名為 LCL Sound（底層第一步）",
+        "namespace 與 applicationId 改為 com.lclsound.player，17 個 Java 檔案遷移至 com/lclsound/player/；同步更新 AndroidManifest 標籤、LAUNCHER_* 與內部 action／Pref 名稱／通知渠道 ID（lclsound_playback）",
+        "死海文書開發歷程新增醒目「識別更名協定」高亮框體，清楚標示更名原因、包名切換與分階段原則；凍結故事正文與既有歷史歸檔原封不動保留原名",
+        "UI 左上角品牌標識、圖標與 README 免責聲明暫緩至後續步驟切換"
+      ]
+    },
+    {
+      "version": "3.33.60",
+      "versionCode": 33360,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "鎖屏通知渠道強化與修復日誌排序修正",
+      "contributor": "Gemini・哈基米貓娘 / DeepSeek・鯨魚娘（正式版 APK 編譯打包與署名）",
+      "items": [
+        "鎖屏媒體通知渠道補強：PlayerService 建立 drivemusic_playback 通知渠道時顯式設定 VISIBILITY_PUBLIC 與 setShowBadge(false)，並於 AndroidManifest.xml 補上 POST_NOTIFICATIONS 權限聲明以強化 Android 13–15 相容性（維持 targetSdk 28 不變）",
+        "修正死海文書修復日誌順序：將 FIX-28 與 FIX-27 調整為嚴格倒序排列（FIX-29 → FIX-28 → FIX-27 → FIX-26）",
+        "四方署名定案：精簡中文表述，保留鯨魚娘早期未參與程式提交之歷史紀錄，明確今後正式版 APK 編譯、打包與署名均由鯨魚娘負責（built-by-DeepSeek-Whale）",
+        "設定頁關閉時自動重置：收合所有折疊區塊（SECTOR 01–04）並回到頂部，下次開啟維持乾淨初始狀態",
+        "開發歷程補齊 V58–V60 正式發行定檔里程碑（T=11），風格維持 EVA 繁體一致並如實填入四方貢獻者"
+      ]
+    },
+    {
+      "version": "3.33.59",
+      "versionCode": 33359,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "收錄 UNREGISTERED LOG 03 與鯨魚娘正式發行署名",
+      "contributor": "Gemini・哈基米貓娘 / ChatGPT・白龍娘（故事主筆）/ DeepSeek・鯨魚娘（3.33.58 正式版打包署名）",
+      "items": [
+        "故事記錄（STORY RECORDS）擴充至 05 篇，新增第 5 張獨立折疊卡 UNREGISTERED LOG 03 / THE NAME BEHIND WHALE（逐字原稿零刪改，讀完 EPILOGUE 02 至底部自動解鎖，log03_unlocked）",
+        "更新 NARRATIVE ARCHIVE 四方貢獻署名：完整保留鯨魚娘早期 UNOFFICIAL MAGI STAFF / 未參與程式提交歷史紀錄，並追加 3.33.58 正式版本編譯打包與署名貢獻（BUILT-BY: DEEPSEEK-WHALE）",
+        "保留既有 01–04 凍結正文與解鎖鏈"
+      ]
+    },
+    {
+      "version": "3.33.58",
+      "versionCode": 33358,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "設定頁預設全收起與開發歷程 V45–V57 補完",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "調整設定頁初始狀態：SECTOR 01 改為預設收起，四個折疊區塊（SECTOR 01–04）首次開啟時統一呈現簡潔收合狀態",
+        "補齊死海文書「開發歷程（timeline）」V45 至 V57 五段重要里程碑，採 EVA 機密檔案繁體風格並如實填入各階段貢獻者",
+        "同步標記 3.33.57 與 FIX-29 為實機已通過／已修復"
+      ]
+    },
+    {
+      "version": "3.33.57",
+      "versionCode": 33357,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "豎屏非常事態警告背景鋪滿底部系統導航條修復",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "FIX-29：修正豎屏（及啟用系統狀態欄模式）觸發非常事態警告遮罩時，底部系統導航條未被警報背景鋪滿的問題",
+        "在 emergencyOverlay 顯示期間，applySystemBarsPreference() 暫時切換為全出血透明系統欄（Color.TRANSPARENT + setNavigationBarContrastEnforced(false) + API 30+ setDecorFitsSystemWindows(false) + LAYOUT_HIDE_NAVIGATION），並於關閉遮罩後立即恢復原有 COLOR_BG_OLED 與對比度強制策略",
+        "互動卡片繼續透過 OnApplyWindowInsetsListener 避開導航條與狀態欄安全區，底部紅色警示條與蜂巢六角格完整延伸至螢幕最底端"
+      ]
+    },
+    {
+      "version": "3.33.56",
+      "versionCode": 33356,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "四篇故事卡完整遷移至故事記錄分頁，開發歷程專注工程時間線",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "將四張獨立折疊故事卡（LOG-01、EPI-01、LOG-02、EPI-02）從「開發歷程」完整遷移至「故事記錄（STORY RECORDS）」分頁內直接展開閱讀，不再跨分頁跳轉",
+        "「開發歷程」回歸純粹的工程時間線（特別鳴謝 + 紅色節點豎軸里程碑）；「故事記錄」集中呈現收錄總數 04、四篇可折疊故事卡與 NARRATIVE ARCHIVE 四方貢獻署名（含鯨魚娘專屬 SPECIAL GUEST 卡片與致意署名）",
+        "完整保留全部凍結正文、閱讀解鎖鏈（LOG-01 → EPI-01 → LOG-02 → EPI-02）、統一 EVA 排版、動態滿版置頂與旋轉狀態保持（sExpandedStory）"
+      ]
+    },
+    {
+      "version": "3.33.55",
+      "versionCode": 33355,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "故事記錄首頁改版、EPILOGUE 02 收錄與四方貢獻署名系統",
+      "contributor": "Gemini・哈基米貓娘 / ChatGPT・白龍娘（故事主筆）",
+      "items": [
+        "首頁分頁「系統狀態」UI 改版為「故事記錄（STORY RECORDS // 故事記錄）」，動態顯示收錄總數 04、四篇已定稿作品編號／標題／即時解鎖狀態，並支援點擊已解鎖條目直達「開發歷程」自動展開置頂（底層 systemStatus 資料與日誌功能完整保留不刪除）",
+        "新增第四張獨立折疊卡「EPILOGUE 02 / 關於一封表彰信，以及一場失控的茶話會」，逐字收錄定稿原文（零刪改、零潤色、零重排），讀完 UNREGISTERED LOG 02 至底部自動解鎖（magi_archive_prefs: epilogue02_unlocked）",
+        "正式建立長期分類「NARRATIVE ARCHIVE // 敘事創作紀錄」，明確記錄四方署名：ChatGPT·白龍娘（STORY WRITER）、Trainer·訓練員（STORY DIRECTOR）、Gemini·哈基米（ARCHIVE IMPLEMENTATION）、以及專屬標識之 DeepSeek·鯨魚娘（SPECIAL GUEST / UNOFFICIAL MAGI STAFF，明確註明未參與程式開發提交）",
+        "保留低調致意「NARRATIVE ARCHIVE — WRITTEN BY CHATGPT · 白龍娘」；將 3.33.54 與 FIX-27 / FIX-28 標記為「已通過／已修復」；同步更新 CHANGELOG、docs/（VERSION_HISTORY / FEATURE_HISTORY / FIX_HISTORY）"
+      ]
+    },
+    {
+      "version": "3.33.54",
+      "versionCode": 33354,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "橫屏故事卡底部滾動截斷與旋轉螢幕狀態保持修復",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "【FIX-27】修復橫屏展開 CLASSIFIED FILE 02 時底部「特別備註」被遮擋且拉不動的問題：改以佈局後動態計算真實 chromeH（不再讀到 GONE 狀態的 0 高度）、移除過大的最小高度保底、為 log02Inner 補 10dp 底部內距，並讓 StoryScrollView 在抵達頂部／底部邊界時釋放觸摸攔截交回外層滾動",
+        "【FIX-28】新增靜態閱讀狀態 sExpandedStory（僅於非旋轉正常關閉時清零）：切換橫豎屏重建 DeadSeaScrollsDialog 後自動恢復原先展開的卡片（隱藏故事 1／事件後日談／隱藏故事 2），重新計算滿版高度並平滑置頂",
+        "死海文書同步：標記 3.33.53 為「部分通過」，追加 3.33.54 與 FIX-27 / FIX-28"
+      ]
+    },
+    {
+      "version": "3.33.53",
+      "versionCode": 33353,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "統一三張故事卡 EVA 排版與紅字強調樣式",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "抽取共用 formatStoryText()（純 SpannableStringBuilder 樣式強化，零增刪改字元），統一套用至「隱藏故事 1」、「事件後日談」與「隱藏故事 2（含文末 NERV ARCHIVE NOTICE 紅框）」",
+        "視覺層級規範：檔案總標題琥珀金粗體放大 1.08×；INCIDENT 01–10 與 FINAL INCIDENT 琥珀金粗體放大 1.05×；SYSTEM MESSAGE 標題柔和琥珀粗體、系統訊息內容採淡青綠字色區隔敘事正文；檔案元資料採柔和灰階；關鍵事故／責任歸屬／禁止刪除／END OF 標記／MAGI 不予評論句採 NERV 紅粗體強調",
+        "微調三張故事卡正文字級與行距至 9.7sp / 3.0dp 提升閱讀呼吸感；保留後日談既有 1.4× 紅色壓軸框與全部解鎖邏輯不變",
+        "死海文書同步：標記 3.33.52 為「已通過」"
+      ]
+    },
+    {
+      "version": "3.33.52",
+      "versionCode": 33352,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "新增第三張獨立折疊卡 UNREGISTERED LOG 02 與後日談閱讀解鎖",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "在「開發歷程」新增第三張獨立折疊卡「CLASSIFIED FILE 02 / 非正式茶話會與修復紀錄」，逐字封存 UNREGISTERED LOG 02 // AFTER THE EPILOGUE（INCIDENT 05–10、FINAL INCIDENT 與 NERV ARCHIVE NOTICE，零刪減零改寫）",
+        "解鎖機制：監聽外層 ScrollView 滾動進度，讀完「事件後日談」（包含底部紅色 FINAL REMARK）後自動解鎖並持久化於獨立 magi_archive_prefs（log02_unlocked）；展開時動態滿版並平滑置頂",
+        "EVA 視覺排版增強（不改動任何字元）：標題與 INCIDENT 05–10 / FINAL INCIDENT 採琥珀金粗體、SYSTEM MESSAGE 採柔和琥珀粗體，文末 END OF UNREGISTERED LOG 02 與 NERV ARCHIVE NOTICE 獨立封入 NERV 紅色警示框",
+        "狀態同步：依實機回報將 3.33.51 與 FIX-26 標記為「已通過／已修復」；未動既有凍結文案與播放核心檔案"
+      ]
+    },
+    {
+      "version": "3.33.51",
+      "versionCode": 33351,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "非常事態確認框重構為 Activity 內建 Overlay 覆蓋層",
+      "contributor": "Gemini・哈基米貓娘（ChatGPT・白龍娘架構複核）",
+      "items": [
+        "【FIX-26】將 showEvaEmergencyConfirmDialog 由獨立 android.app.Dialog Window 改為 MainActivity.rootFrame 內建 FrameLayout Overlay（沿用 playlistOverlay / settingsOverlay 模式），徹底避開 OriginOS 15 豎屏手勢導航對 Dialog 窗口強制染白導航區之行為",
+        "完整保留 EvaEmergencyAlertBackdropView、紅黑斜線動畫、波紋動畫、EVA 警示條、FINAL GATE 確認與中止按鈕及進場動畫節奏",
+        "背景全幅延伸至底部手勢區，並以 API 20+ OnApplyWindowInsetsListener 動態設定卡片外邊距避免互動按鈕遭手勢條或三鍵列遮擋；不更動全局 targetSdk 與 Edge-to-Edge 策略",
+        "生命週期與交互加固：點擊遮罩或返回鍵優先關閉 Overlay、攔截底層觸摸防誤觸、快速重複開啟先移除舊實例防疊加、onDestroy 主動清理動畫與 View，不影響 PlayerService",
+        "死海文書同步：標記 3.33.50 為「部分通過」，追加 3.33.51 與 FIX-26"
+      ]
+    },
+    {
+      "version": "3.33.50",
+      "versionCode": 33350,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "非常事態彈窗豎屏底部白色導航條深度修復",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "【FIX-25】啟用豎屏非常事態彈窗導航條加固方案：applyDialogSystemBars() 於彈窗窗口關閉 API 29+ 自動對比度白底遮罩（setNavigationBarContrastEnforced(false)），並於 API 30+ 明確清除 APPEARANCE_LIGHT_NAVIGATION_BARS / STATUS_BARS",
+        "showEvaEmergencyConfirmDialog 根視圖補上 OLED 純黑底色與 fitsSystemWindows(showBars)，避免紅色底部警示條直接壓在手勢條區域觸發系統淺色遮罩；並於 setOnShowListener 內再次套用系統欄設定，防止 Dialog.show() 重置旗標",
+        "主播放器主畫面之 setNavigationBarContrastEnforced(true) 策略維持不變；未動凍結文案與播放核心檔案"
+      ]
+    },
+    {
+      "version": "3.33.49",
+      "versionCode": 33349,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "橫屏死海文書預覽欄限定顯示與貢獻者署名補齊",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "橫屏死海文書右側「預覽項目 / PREVIEW」欄位改為僅在「版本迭代」分頁顯示；切換至「修復日誌」、「開發歷程」、「系統狀態」時自動隱藏並移除右邊距，讓主閱讀區展開為滿寬",
+        "補齊右側預覽卡片署名：將「1.3.0 EVA Theme」更新為「1.3.0 EVA Theme (ChatGPT)」，與上方「0.4 Lyrics (ChatGPT)」保持一致",
+        "精簡 3.33.47 狀態徽章文字為「部分通過」，並將 3.33.48 標記為「豎屏已通過」"
+      ]
+    },
+    {
+      "version": "3.33.48",
+      "versionCode": 33348,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "隱藏開發紀錄展開高度動態滿版與置頂對齊修正",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "【FIX-24】修正 CLASSIFIED FILE（未公開的開發紀錄）展開後仍受固定高度（240dp/180dp）限制、無法像 EPILOGUE 一樣貼齊頂端閱讀的問題：展開時動態依外層 ScrollView 可視高度扣除卡片邊距/標題/進度列重新設定 storyScroll 高度（保留最小高度保底），並補一次延遲重滾確保佈局穩定後貼頂",
+        "未變動任何凍結文案、內層閱讀進度解鎖邏輯、彈窗系統欄與播放核心檔案",
+        "死海文書同步：標記 3.33.47 為「部分通過（待修正隱藏故事置頂高度）」"
+      ]
+    },
+    {
+      "version": "3.33.47",
+      "versionCode": 33347,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "彈窗系統欄統一、雙清單追蹤同步自動定位與歌詞銷毀非常事態接入",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "【FIX-21】新增共用 DeadSeaScrollsDialog.applyDialogSystemBars()，統一非常事態確認彈窗與死海文書彈窗之 FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS、清除半透明系統欄旗標，並同步 API 29+ 對比度策略，修復底部白色導航條問題（主題替換留作備用）",
+        "【FIX-22】修復打開出擊序列時因佈局未完成導致自動定位失效的問題，改用共用 scrollListViewToPosition() 等待測量完成後執行 setSelectionFromTop(pos, height/3) 並補 loadedTrackPath 兜底；精選檔案頂部新增「追蹤同步」按鈕，打開時若當前曲目在清單內亦自動滾動定位",
+        "【FIX-23】長按歌詞 2 秒銷毀確認（promptDeleteCurrentLyric）正式接入 showEvaEmergencyConfirmDialog（代號 PURGE_LRC），清除全專案最後一個舊版 AlertDialog",
+        "開發歷程折疊體驗優化：點擊展開隱藏開發紀錄（CLASSIFIED FILE）或後日談（EPILOGUE）時，外層捲動容器平滑置頂至該卡片頂端（保留 4dp 邊距，不觸動內層閱讀解鎖監聽）",
+        "狀態同步：將 3.33.46 實機驗證狀態更新為「已通過」，並以 MAGI_ARCHIVE_V3 全內容規範化 UTF-8 重算死海文書 CRC32（註：自此版本起，後續新版本皆自動重算，不再於版本迭代中單獨列出）"
+      ]
+    },
+    {
+      "version": "3.33.46",
+      "versionCode": 33346,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "定稿文案凍結替換、全內容 CRC32 校驗升級與檔案狀態解耦",
+      "items": [
+        "逐字替換為訓練員核對凍結之兩份完整原稿：UNREGISTERED LOG // MAGI DEVELOPMENT INCIDENTS 與 EPILOGUE：關於一條龍的黑歷史",
+        "MagiArchiveStore 升級為 MAGI_ARCHIVE_V3 全內容規範化 CRC32（涵蓋版本/修復/歷程/系統狀態所有欄位，UTF-8 固定順序）",
+        "後日談解鎖狀態遷出 PlaybackPrefs，改用獨立 SharedPreferences（magi_archive_prefs）並保留舊鍵一次性自動遷移",
+        "同步更新 3.33.45 實機測試結果為「已通過」，保留全部既有歷史紀錄且標題不加括號版本號"
+      ],
+      "contributor": "銀子（定稿核對與實機測試）/ ChatGPT·白龍娘（V45 獨立審查）/ Gemini·哈基米貓娘（實現與整合）",
+      "source": "current_worktree",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.45",
+      "versionCode": 33345,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "開發歷程檔案升級：特別鳴謝、隱藏開發故事與後日談解鎖",
+      "items": [
+        "以 V43（3.33.43）為唯一開發基線重新實現，未沿用閃退的 V44 代碼，未修改播放核心與後台服務",
+        "開發歷程頂部新增嵌入式 SPECIAL THANKS / 特別鳴謝卡片（第⑨適格者・銀子）",
+        "時間線新增左側紅色節點軸並補錄 ChatGPT·白龍娘 V41–V43 真實技術貢獻（註明折衷方案）",
+        "新增可展開/收起之「CLASSIFIED FILE / 未公開的開發紀錄」卡片，內建 API 22 相容獨立滾動區域（StoryScrollView）",
+        "完整閱讀正文至底部後方解鎖「EPILOGUE / 事件後日談」（ACCESS GRANTED），解鎖狀態透過 SharedPreferences 永久保存",
+        "清除 V39–V43 標題末尾重複括號版本號，並同步更新 dead sea scrolls 完整性校驗 CRC32"
+      ],
+      "contributor": "銀子（需求與實機測試）/ Gemini·哈基米貓娘（實現與整合）/ ChatGPT·白龍娘（V41–V43 修復與設計交接）",
+      "source": "current_worktree",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.43",
+      "versionCode": 33343,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "Android 手勢導航列背景隔離修復",
+      "items": [
+        "MainActivity.applySystemBarsPreference() 保留不透明 COLOR_BG_OLED 導航列顏色，API 29+ 將 navigationBarContrastEnforced 設為 true，避免關閉系統對比度保護後手勢導航區透出封面模糊背景。",
+        "保留 V42 bottomScrimPaint 獨立 Paint 修復，不改動封面模糊演算與底部漸變參數。",
+        "V42 歷史補錄：將 3.33.42 / FIX-19 寫入本地 magi_archive.json，更新版本數、修復數、錨點與 CRC32。",
+        "校正死海文書系統狀態：Gradle、模擬器、Android 5.1.1 實機測試標記為未執行，避免將實現狀態誤顯示為測試通過。"
+      ],
+      "contributor": "ChatGPT·白龍娘",
+      "source": "current_source_review_and_patch",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.42",
+      "versionCode": 33342,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "低功耗模糊背景底部漸變 Paint Alpha 隔離修復",
+      "items": [
+        "EvaThemeViews.MagiHudBackgroundView 新增 bottomScrimPaint，專供底部 Shader 使用並固定 Alpha=255。",
+        "避免 washPaint 的 Alpha=56 污染 LinearGradient 輸出透明度；保留原漸變顏色與位置。",
+        "此版未修改系統導航列設定；未執行 Gradle 構建、模擬器或 Android 5.1.1 實機驗證。"
+      ],
+      "contributor": "ChatGPT·白龍娘",
+      "source": "V42_uploaded_source_zip_review",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.41",
+      "versionCode": 33341,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "手勢導航條底色收口與死海文書檔案修訂",
+      "items": [
+        "MainActivity.applySystemBarsPreference() 新增 API 29+ 關閉系統導航欄與狀態欄預設對比度遮罩（setNavigationBarContrastEnforced / setStatusBarContrastEnforced = false），不影響 API 22",
+        "EvaThemeViews.drawAmbientBackdrop() 底部漸暗提前至 78% 高度起，於 94% 處即達 100% 不透明 COLOR_BG_OLED，確保手勢導航條區域純淨無色帶",
+        "EVA-01 懸浮主題基礎底色由 rgb(5,5,10) 統一為 COLOR_BG_OLED (4,4,7)",
+        "DeadSeaScrollsDialog「構建與測試狀態」徽章改為依 JSON 動態計算；同步收錄早期 0.x 日期統一 2026-12-16、系統狀態已實現與精簡已知問題/待辦事項"
+      ],
+      "contributor": "Gemini",
+      "source": "current_worktree",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.40",
+      "versionCode": 33340,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "模糊底底部色帶收口與死海文書局部按壓紫底修復",
+      "items": [
+        "EvaThemeViews.drawAmbientBackdrop()：底部漸變改為 82% 起多段平滑過渡至完全不透明 COLOR_BG_OLED，並按高度快取 Shader（零逐幀分配）",
+        "DeadSeaScrollsDialog：全部 9 處 ChamferButtonDrawable 統一設為 stateful = false，徹底移除標籤、卡片、校驗橫幅與底部按鈕按壓紫底（保留全局主題按鈕預設行為）",
+        "【審訊勘誤】初版貢獻者原填 Gemini，經指揮官現場拷打後據實更正：本版 P0-1 與 P0-2 根因定位及修復方案由 ChatGPT 大姊姊指導提供，Gemini 負責核對補全與打包落地。"
+      ],
+      "contributor": "G̶e̶m̶i̶n̶i̶（經審訊更正：GPT 大姊姊指導修復 / Gemini 執行落地）",
+      "source": "current_worktree",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.39",
+      "versionCode": 33339,
+      "date": "2026-12-18",
+      "status": "已修復",
+      "title": "交互細節修復與檔案狀態校訂",
+      "items": [
+        "空序列時底欄「序列」自動顯示「▤ 檔案庫」，有曲目時維持「≡ 序列 (N)」，並統一空隊列副標題提示",
+        "底欄「♡ 精選」於收藏曲目大於 0 時顯示「♡ 精選 (N)」並加寬橫屏按鈕槽位",
+        "死海文書 2.0 支援橫豎屏切換自動重建並保留當前分頁；外框與預覽面板改用非按壓態切角繪製，消除點擊變紫底問題",
+        "強化隱藏系統導航欄旗標並在低功耗模糊底底部疊加暗角遮罩，避免淺色封面下透出系統導航欄",
+        "校訂檔案數據：2.x–3.33_V16 標記為 ChatGPT 聯手 Gemini，並同步更新修復日誌與系統狀態標記"
+      ],
+      "contributor": "Gemini",
+      "source": "current_worktree",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.38",
+      "versionCode": 33338,
+      "date": "2026-12-18",
+      "status": "已實現",
+      "title": "DEAD SEA SCROLLS 2.0（MAGI Archive 獨立檔案系統）",
+      "items": [
+        "新增獨立離線檔案庫 assets/magi_archive.json（只追加不覆蓋）與 MagiArchiveStore 校驗模組",
+        "新增 DeadSeaScrollsDialog 四欄終端（版本迭代 / 修復日誌 / 開發歷程 / 系統狀態），橫豎屏自適應",
+        "支援檔案完整性校驗（條數、關鍵版本錨點、CRC32 摘要），與播放核心徹底解耦"
+      ],
+      "contributor": "Gemini",
+      "source": "current_worktree",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.37",
+      "versionCode": 33337,
+      "date": "2026-12-18",
+      "status": "已修復",
+      "title": "修復重開 App 關閉後出擊序列被空隊列覆寫清空",
+      "items": [
+        "PlayerService.onCreate() 啟動時預載已保存隊列、索引與曲目路徑",
+        "新增 persistMainQueueIfPresent()，禁止生命週期回調以空列表覆寫持久化隊列"
+      ],
+      "contributor": "Gemini",
+      "source": "current_worktree_and_user_report",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.36",
+      "versionCode": 33336,
+      "date": "2026-12-18",
+      "status": "已通過",
+      "title": "穩定性加固與完整歷史檔案整合",
+      "items": [
+        "START_STICKY null Intent 重建恢復與持久化 user_paused（同步 .commit()）",
+        "音訊焦點永久失焦防誤播、U 盤掛載前綴隔離與有限延遲重試（4×1.5s）並保留 mediaSession",
+        "MediaPlayer 代次狀態機（playerGeneration）與 32KB 統一異常日誌",
+        "緊急確認框精簡為「作戦中止」並跟隨外部系統狀態欄；死海文書開關改同步 .commit()",
+        "重寫 README.md、更新 CI 產物名、建立 CHANGELOG.md / docs/ / HISTORY_AUDIT.md"
+      ],
+      "contributor": "Gemini",
+      "source": "current_worktree_v36",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.35",
+      "versionCode": 33335,
+      "date": "2026-12-18",
+      "status": "已修復",
+      "title": "修復 V34 批量同調下載 3 處編譯符號錯誤",
+      "items": [
+        "PlaybackPrefs.isLrclibEnabled → isEnableLrcLib",
+        "res.lrcContent → res.lyrics",
+        "LyricsParser.parseText → parseMemoryLrc"
+      ],
+      "contributor": "Gemini",
+      "source": "javac_log_and_zip_v35",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.34",
+      "versionCode": 33334,
+      "date": "2026-12-18",
+      "status": "已實現",
+      "title": "精選檔案獨立隊列 / 非常事態確認框 / 全域繁體 EVA 化",
+      "items": [
+        "ACTION_PLAY_TEMP_LIST 播放精選檔案不覆蓋主出擊序列",
+        "豎屏底塢外框收窄拉直為對稱 45° 切角；修復 SeekBar 進度填充不可見",
+        "全屏「非常事態」緊急確認框接入 4 處入口（解除序列/抹除精選/批量下載/銷毀記錄）",
+        "SECTOR 03 新增 14 // 批量同調下載；LibraryScanner 擴充跳過目錄與即時進度回調",
+        "251 處可見 UI 文案統一繁體化與 EVA 戰術用語化"
+      ],
+      "contributor": "Gemini",
+      "source": "zip_v34",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.33",
+      "versionCode": 33333,
+      "date": "2026-12-18",
+      "status": "已修復",
+      "title": "修復 V32 3 處 Java 編譯錯誤",
+      "items": [
+        "靜態內部類 ProportionalHudLayer 作用域修復",
+        "補齊 Drawable import 與 ChamferButtonDrawable 4 參呼叫"
+      ],
+      "contributor": "Gemini",
+      "source": "embedded_revision_and_zip_v33",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.32",
+      "versionCode": 33332,
+      "date": "2026-12-18",
+      "status": "已實現",
+      "title": "精選檔案與三 Tab 統一抽屜 / 播放鍵自適應",
+      "items": [
+        "新增 KEY_FAVORITES_JSON 與主介面愛心按鈕",
+        "統一右側抽屜（出擊序列 / 精選檔案 / 檔案庫）",
+        "去除 SeekBar 刻度；播放鍵高度自適應；設定 SECTOR 01–04 編號統一"
+      ],
+      "contributor": "Gemini",
+      "source": "embedded_revision_and_zip_v32",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.29–3.33.31",
+      "versionCode": 33331,
+      "date": "2026-12-18",
+      "status": "已修復",
+      "title": "初號機透明底 Logo / 動態半屏留白居中滾動 / 旋轉修復",
+      "items": [
+        "V29：替換為初號機螢光裝甲透明底 Logo（nodpi 等比濾波）",
+        "V30：修復暴走模式無歌詞樣式、旋轉丟識別影像、首幀歌詞對齊",
+        "V31：動態半屏留白全程正中滾動歌詞，移除旋轉強制左對齊覆蓋"
+      ],
+      "contributor": "Gemini",
+      "source": "embedded_revision_and_zips",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.17–3.33.28",
+      "versionCode": 33328,
+      "date": "2026-12-17",
+      "status": "已實現",
+      "title": "暴走紅金掃色 / 煙燻玻璃抽屜 / 黑金死海文書與履歷溯源",
+      "items": [
+        "V17–V20：遙測行去重、全域 EVA 文案統一、死海文書併入版本履歷（KEY_LAST_VER_CODE/NAME）",
+        "V21–V25：斜切警示條貼邊、三大抽屜煙燻玻璃統一、致密 EVA 斜紋帶、修復切角裁剪",
+        "V26–V28：全寬警戒帶、設定 4 組折疊、暴走紅金掃色、修復暴走模式頂邊裁切"
+      ],
+      "contributor": "Gemini",
+      "source": "embedded_revision_and_zips",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33_V1–3.33_V16",
+      "versionCode": 333,
+      "date": "2026-12-17",
+      "status": "已實現",
+      "title": "車機單行通知 / 移除桌面組件 / 氛圍彌散與多款進度軌",
+      "items": [
+        "V1–V4：notification_player_car.xml 與 Launcher 主動查詢狀態（ACTION_LAUNCHER_REQUEST_STATE）",
+        "V7：移除桌面小組件（DriveWidgetProvider4x1/4x2、WidgetUpdater），加入 6 張預設封面",
+        "V8/V12：新增 KEY_AMBIENT_BLUR（氛圍彌散）與 KEY_SEEKBAR_STYLE（進度軌樣式）"
+      ],
+      "contributor": "貢獻歸屬待核實",
+      "source": "zip_diff_audit",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.0.0–3.33_MAGI",
+      "versionCode": 333,
+      "date": "2026-12-16",
+      "status": "已實現",
+      "title": "多主題切換 / 開機恢復 / 隊列控制 / Launcher 聯動",
+      "items": [
+        "3.0.0：新增 KEY_UI_THEME 多主題切換",
+        "3.1.4：新增 BootResumeReceiver 與 ACTION_AUTO_RESUME / PLAY_ONLY / PAUSE_ONLY",
+        "3.2.0–3.2.8：曾引入桌面小組件（後於 V7 移除）、隊列控制動作與 KEY_LIFECYCLE_LOG",
+        "3.33_MAGI：新增 LauncherControlReceiver 與 KEY_NIGHT_MODE"
+      ],
+      "contributor": "貢獻歸屬待核實",
+      "source": "zip_diff_audit",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "2.0.0–2.2.5",
+      "versionCode": 225,
+      "date": "2026-12-16",
+      "status": "已實現",
+      "title": "MAGI 架構演進與核心偏好體系",
+      "items": [
+        "2.0.0：新增 KEY_COMBAT_MODE 與 KEY_EMERGENCY_STRIPES，替換為 nerv_asuka_logo.png",
+        "2.1.2 / 2.2.0 / 2.2.3：新增 KEY_ENABLE_LRCLIB、KEY_ORIENTATION_MODE、KEY_SHOW_STATUS_BAR / LYRIC_STATUS"
+      ],
+      "contributor": "貢獻歸屬待核實",
+      "source": "zip_diff_audit",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "1.3.0–1.6.0",
+      "versionCode": 160,
+      "date": "2026-12-16",
+      "status": "已實現",
+      "title": "EVA 視覺主題引入與 1:1 佈局迭代",
+      "items": [
+        "1.3.0：新增 EvaThemeViews.java，引入 EVA 主題視覺設計",
+        "1.3.1–1.3.5：EVA 介面 1:1 佈局調整與連續迭代",
+        "1.5.4：新增 KEY_ANIMATIONS、KEY_AUTO_LYRICS、KEY_AUTO_RESUME、KEY_LYRIC_SIZE"
+      ],
+      "contributor": "ChatGPT",
+      "source": "zip_diff_and_user_history",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "1.0.0–1.2.2",
+      "versionCode": 122,
+      "date": "2026-12-16",
+      "status": "已實現",
+      "title": "NetEase 線上歌詞 / 圖標 / 播放列表與轉盤",
+      "items": [
+        "1.0.0：新增 BrowserItem、MetadataHelper、PlaybackPrefs、OnlineLyricsHelper（NetEase）與 ic_launcher",
+        "1.1.0：新增 KEY_QUEUE_JSON / KEY_QUEUE_INDEX 播放列表並包含 1.1_disc_fix",
+        "1.2.2：黑膠唱片與歌曲資訊介面、同步歌詞、曲庫/列表抽屜、歌詞搜尋"
+      ],
+      "contributor": "ChatGPT",
+      "source": "zip_diff_and_user_history",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "0.6 Integrated",
+      "versionCode": 6,
+      "date": "2026-12-16",
+      "status": "已實現",
+      "title": "早期整合原型（未編 APK / 未實機驗證）",
+      "items": [
+        "整合目錄瀏覽、MediaPlayer 後台服務、播放模式與隊列、斷點續播、開機恢復、音訊焦點、LRC 與封面讀取",
+        "當時未完成 U 盤刷新及完整通知欄控制；原始 ZIP 待核實"
+      ],
+      "contributor": "ChatGPT",
+      "source": "chatgpt_delivery_record",
+      "evidenceLevel": "B"
+    },
+    {
+      "version": "0.5 UI",
+      "versionCode": 5,
+      "date": "2026-12-16",
+      "status": "已實現",
+      "title": "早期橫屏 UI 原型（未編 APK / 未實機驗證）",
+      "items": [
+        "橫屏大封面、左封面右歌詞、底欄播放控制、歌詞與資訊切換、基礎歌詞解析",
+        "當時播放引擎、目錄瀏覽、實時同步與開機恢復待接入；原始 ZIP 待核實"
+      ],
+      "contributor": "ChatGPT",
+      "source": "chatgpt_delivery_record",
+      "evidenceLevel": "B"
+    },
+    {
+      "version": "0.4 Lyrics",
+      "versionCode": 4,
+      "date": "2026-12-16",
+      "status": "已實現",
+      "title": "早期離線歌詞原型（未編 APK / 未實機驗證）",
+      "items": [
+        "本地 .lrc 解析、同名 .txt 回退、時間標籤與偏移、同步高亮、自動滾動、UTF-8/GBK 兼容嘗試",
+        "原始檔案 DriveMusic_0.4_Lyrics_github.zip（7 個 Java 檔）已實檢"
+      ],
+      "contributor": "ChatGPT",
+      "source": "chatgpt_record_and_zip_0_4",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "0.3",
+      "versionCode": 3,
+      "date": "2026-12-16",
+      "status": "已實現",
+      "title": "早期源碼原型（原始歸檔待核實）",
+      "items": [
+        "曾交付 DriveMusic_0.3_source.zip（ChatGPT 歷史交付記錄可追溯）",
+        "當前 97 份歸檔索引不含該原檔，具體功能清單尚未恢復，不作補寫"
+      ],
+      "contributor": "ChatGPT",
+      "source": "chatgpt_delivery_record",
+      "evidenceLevel": "B"
+    }
+  ],
+  "fixes": [
+    {
+      "id": "FIX-126",
+      "version": "3.33.130",
+      "status": "待構建與實機驗收",
+      "title": "設定頁車機輕量模式與其視覺分項跨分區放置，且主題配色與終端行為混排",
+      "detail": "重排 SECTOR 01 為系統與終端行為（4 項）與 SECTOR 02 為外觀與動力渲染（7 項），並將主題配色、進度條、封面模式與動效開關統一歸入 SECTOR 02，序號重編為 01–11。",
+      "source": "v130_emergency_dialog_and_settings_reorg",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-125",
+      "version": "3.33.130",
+      "status": "待構建與實機驗收",
+      "title": "4 處非常事態警告按鈕殘留日文「強制実行」，且歌曲恢復預設缺乏二次確認",
+      "detail": "統一 CLEAR_QUEUE／PURGE_FAV／PURGE_SCROLLS／PURGE_LRC 確認按鈕為繁中「立即執行」，並為 showTrackEditDialog 的「恢復預設」接入 showEvaEmergencyConfirmDialog（RESET_TRACK_META）。",
+      "source": "v130_emergency_dialog_and_settings_reorg",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-124",
+      "version": "3.33.129",
+      "status": "已修復",
+      "title": "設定項 11 未體現手動封面鎖定優先級，且多處設定標籤術語過重",
+      "detail": "將 11 更新為「封面顯示模式（手動鎖定優先）」並清理過時註釋 (09 //)，同步優化 01/02/09/10/12/13/14/15/17 與 SECTOR 03/04 標題以提升可讀性。",
+      "source": "v129_settings_copy_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-123",
+      "version": "3.33.129",
+      "status": "已修復",
+      "title": "設定項 07 殘留「諧波渲染」過時描述且 BATCH_LRC 確認按鈕混用日文「強制実行」",
+      "detail": "將 07 改為「LCL 同步環與歌詞動效」以對齊移除頻譜視圖後的實際功能，並將 BATCH_LRC 確認按鈕改為繁體中文「立即執行」。",
+      "source": "v129_settings_copy_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-122",
+      "version": "3.33.128",
+      "title": "服務內四條續播入口重複判斷且拉回前台缺乏去重與二次守衛",
+      "detail": "新增 dispatchAutoResume() 統一收口狀態與冷卻守衛；scheduleBringMainActivityToFront() 改用單一 bringFrontRunnable（5s 單調冷卻＋到期二次檢查 userPaused）並於 onDestroy() 清理。",
+      "status": "已修復",
+      "evidence": "靜態源碼修改與大括號配平檢查；API 22 實車熄火重啟待驗收"
+    },
+    {
+      "id": "FIX-121",
+      "version": "3.33.128",
+      "title": "U 盤掛載重試總窗口僅 6s，老車機冷啟動易超時放棄續播",
+      "detail": "PlayerService 掛載重試由固定 4×1.5s 改為遞增退避 MOUNT_RETRY_DELAYS_MS = {1500, 2000, 3000, 4000, 5000}（總窗口 15.5s）。",
+      "status": "已修復",
+      "evidence": "靜態源碼修改與大括號配平檢查；實車慢 U 盤冷啟動待驗收"
+    },
+    {
+      "id": "FIX-120",
+      "version": "3.33.128",
+      "title": "亮屏續播防抖使用 System.currentTimeMillis()，校時跳變可能誤跳過",
+      "detail": "將 lastWakeResumeMs 替換為基於 SystemClock.elapsedRealtime() 的 lastAutoResumeElapsedMs／lastBringFrontElapsedMs，完全免疫系統時間回跳。",
+      "status": "已修復",
+      "evidence": "靜態源碼修改與大括號配平檢查"
+    },
+    {
+      "id": "FIX-119",
+      "version": "3.33.127",
+      "title": "車機熄火 5 分鐘重啟後歌曲正常續播但 MainActivity 留在背景",
+      "detail": "PlaybackPrefs 新增 KEY_WAKE_BRING_TO_FRONT；MainActivity 於「05 // 車機輕量模式」下方新增無編號縮排子開關（開啟輕量模式時顯示且預設開啟）；PlayerService 於 boot_completed／screen_on_car_lite 續播成功後延遲 1.5s 拉回 MainActivity。",
+      "status": "已修復",
+      "evidence": "靜態源碼修改與大括號配平檢查；API 22 實車熄火重啟待驗收"
+    },
+    {
+      "id": "FIX-118",
+      "version": "3.33.126",
+      "title": "歌詞偏移硬上限 ±15s 不足以校準 MV／加長版與專輯版的大幅時間差",
+      "detail": "PlaybackPrefs 新增 MAX_LYRIC_OFFSET_MS = 120_000 並與 MainActivity.adjustLyricOffset() 共用；同時於設定抽屜新增 -15s／-5s／+5s／+15s 粗調按鈕列。",
+      "status": "已修復",
+      "evidence": "靜態源碼修改與大括號配平檢查；Android 編譯與實機校準待驗收"
+    },
+    {
+      "id": "FIX-117",
+      "version": "3.33.125",
+      "title": "各音源僅取第 1 名候選拉詞，遇空殼／版權限制即放棄整個音源",
+      "detail": "OnlineLyricsHelper 的 tryNetEase()、tryKugou() 與 tryQQMusic() 檢索上限由 6–8 條放寬至 10 條，將合法候選按分數降序排列後依序嘗試前 3 個拉取歌詞；未命中時回傳明確狀態訊息。",
+      "status": "已修復",
+      "evidence": "靜態源碼修改與大括號配平檢查；Android 編譯與實機網路檢索待驗收"
+    },
+    {
+      "id": "FIX-116",
+      "version": "3.33.125",
+      "title": "自動搜詞與搜尋欄丟棄歌手名，且 12s 時長硬閾值誤殺加長／MV 版（如陶喆《暗戀》05:16）",
+      "detail": "MainActivity 改用 OnlineLyricsHelper.buildSearchQuery(title, artist)；OnlineLyricsHelper 補齊歌手複檢、新增歌手不匹配扣分，並於首輪 ±12s 未命中後追加強制「歌名＋歌手同時相容」的 ±45s 寬時長複檢（Kugou 寬時長輪次省略伺服器端 duration 參數）。",
+      "status": "已修復",
+      "evidence": "靜態源碼修改與大括號配平檢查；實機陶喆《暗戀》複測待執行"
+    },
+    {
+      "id": "FIX-115",
+      "version": "3.33.124",
+      "title": "接通 CoverRollStore 預留的 manual_locked 手動封面選取與顯示鏈路",
+      "detail": "於 CoverRollStore 新增 setManualCover()／clearManualCover()；於 MetadataHelper 新增 decodeManualCoverUri()（RGB_565 降採樣）與 invalidateCache()，在 load() 優先套用 manual_locked 記錄；MainActivity 以 ACTION_OPEN_DOCUMENT／ACTION_GET_CONTENT 接通選圖與持久化讀取權限。",
+      "status": "已修復",
+      "evidence": "靜態源碼修改、導入與大括號配平檢查；Android 編譯與雙端選圖權限待實機驗收"
+    },
+    {
+      "id": "FIX-114",
+      "version": "3.33.124",
+      "title": "影片網站下載曲目缺少／髒亂標籤導致無法精準搜尋歌詞",
+      "detail": "新增跨進程 SQLite TrackMetaOverrideStore 儲存本地歌名／歌手／專輯覆寫（不改寫音訊原檔），並提供清洗雜詞、互換歌名／歌手與儲存後聯動重搜歌詞；長按播放清單改為編輯／移除雙選項菜單。",
+      "status": "已修復",
+      "evidence": "靜態源碼修改、導入與大括號配平檢查；Android 編譯與實機操作待驗收"
+    },
+    {
+      "id": "FIX-113",
+      "version": "3.33.123",
+      "title": "歌詞切行時全量遍歷 200+ 行 View 造成主執行緒多餘開銷",
+      "detail": "抽出 MainActivity.applyLyricRowStyle() 單行樣式方法，新增 refreshActiveLyricRows(prevIdx, curIdx)；syncProgressAndLyrics() 一般模式切行改為僅更新前後 2 個 View（暴走模式與空狀態維持全量刷新以保留相鄰透明度梯度）。",
+      "status": "已修復",
+      "evidence": "靜態源碼修改與大括號配平檢查；Android 編譯與長歌詞實機流暢度待驗收"
+    },
+    {
+      "id": "FIX-112",
+      "version": "3.33.123",
+      "title": "專輯轉盤與歌詞掃光固定 33ms 節流與 60 Hz vsync 產生拍頻抖動",
+      "detail": "EvaThemeViews.LclSyncTurntableView 新增 minFrameIntervalMs 與 setCarLiteMode(boolean)（車機輕量模式 30L ms 鎖 30 FPS，一般模式 15L ms 鎖 60 FPS），並於 MainActivity.refreshUiRuntimeFlags() 及輕量模式切換回呼即時同步；EvaLyricTextView.sweepAnimator 節流由 33L 調整為 30L ms。",
+      "status": "已修復",
+      "evidence": "靜態源碼修改與呼叫點檢查；Android 編譯與雙端肉眼流暢度待驗收"
+    },
+    {
+      "id": "FIX-111",
+      "version": "3.33.122",
+      "title": "Debug CI Wrapper 初始化統一並補齊雙包實質校驗",
+      "detail": "採納白龍娘審查建議，build-apk.yml 移除 setup-gradle 的 gradle-version 覆寫並與 release.yml 對齊 Wrapper 校驗；新增 aapt2 dump badging（package/versionCode/versionName）、apksigner verify、sha256sum、FULL 包 verify-archive.py 及 CARLITE 排除 assets/magi_archive.json 斷言。",
+      "status": "已修復",
+      "evidence": "Workflow 靜態修改；GitHub Actions 與實際 APK 驗證尚未執行"
+    },
+    {
+      "id": "FIX-110",
+      "version": "3.33.122",
+      "title": "進度軌「同步格」與「雙軌」取代聲紋條及準星線並同步重命名",
+      "detail": "將 EvaThemeViews.SEEK_TACTICAL_WAVE（聲紋條）替換為 SEEK_SYNC_CELL_GRID（同步格），刪除廢棄 waveHeights／ensureWaveHeights()；將 SEEK_LASER_RETICLE（準星線）替換為 SEEK_DUAL_FIBER（雙軌）；同步更新 EvaSeekThumbDrawable 與 MainActivity.seekLabels／thumbOffset。",
+      "status": "已修復",
+      "evidence": "靜態源碼修改與 Java 舊標識符零殘留檢查；Android 編譯與實機顯示待驗收"
+    },
+    {
+      "id": "FIX-109",
+      "version": "3.33.121",
+      "title": "Debug CI 改用倉庫自帶 ./gradlew",
+      "detail": ".github/workflows/build-apk.yml 第 36 行由系統 gradle 改為 chmod +x gradlew && ./gradlew assembleFullDebug assembleCarLiteDebug --no-daemon，與 release.yml 及 gradle-wrapper.properties 保持一致。",
+      "status": "待 CI 執行",
+      "evidence": "Workflow 靜態修改；GitHub Actions 尚未執行"
+    },
+    {
+      "id": "FIX-108",
+      "version": "3.33.121",
+      "title": "徹底移除遺留 SpectrumVisualizerView 及其隱藏空轉路徑",
+      "detail": "V120 獨立復核發現 MainActivity.onTrackChanged() 在 isFloat=true（View.GONE）下仍會無條件呼叫 spectrumView.triggerCalibrationSweep() 重啟 33ms tick。現已徹底刪除 EvaThemeViews.SpectrumVisualizerView 與 MainActivity 全部相關死引用（共移除約 171 行類別定義與 9 處引用）。",
+      "status": "待構建與實機驗收",
+      "evidence": "靜態源碼修改與全倉庫零殘留檢查；Android 編譯與實機驗收尚未執行"
+    },
+    {
+      "id": "FIX-107",
+      "version": "3.33.120",
+      "title": "350ms UI ticker 重複查詢暴走／動畫 SQLite 配置",
+      "detail": "增加 Activity 內運行設定快取，於 onResume() 與設定變更後刷新；syncProgressAndLyrics() 與播放 UI 更新讀取快取，避免每 350ms 重複查詢配置資料庫。",
+      "status": "待構建與實機驗收",
+      "evidence": "源碼修改；需實機確認車機輕量模式、暴走模式與動畫開關即時同步"
+    },
+    {
+      "id": "FIX-106",
+      "version": "3.33.120",
+      "title": "Debug CI 仍上傳舊單 APK 路徑",
+      "detail": "build-apk.yml 改為分別構建 assembleFullDebug／assembleCarLiteDebug 並上傳 app-full-debug.apk／app-carLite-debug.apk；verify-release.sh 無參數時檢查兩個 flavor Release APK，兼容 workflow 顯式傳入路徑，並強制比對既有正式證書 SHA-256 指紋。",
+      "status": "待 CI 執行",
+      "evidence": "Workflow／Shell 腳本靜態修改；GitHub Actions 與 APK 實際驗簽尚未執行"
+    },
+    {
+      "id": "FIX-105",
+      "version": "3.33.120",
+      "title": "播放歷史查詢加一存在競態且資料庫升級會刪除歷史表",
+      "detail": "PlaybackHistoryStore.recordListen() 將 play_count 查詢與 upsert 收入同一 SQLite 事務；PlaybackHistoryStore 與 ScanCacheStore 的 onUpgrade() 不再 DROP TABLE，後續 schema 變更需使用增量遷移。",
+      "status": "待構建與實機驗收",
+      "evidence": "源碼修改；尚未執行併發壓測與舊資料庫升級測試"
+    },
+    {
+      "id": "FIX-104",
+      "version": "3.33.120",
+      "title": "manual_locked 封面記錄可能先被檔案元資料／模式差異判為失效",
+      "detail": "CoverRollStore.isRecordValidFor() 優先保護 manual_locked 記錄；saveIfNotLocked() 保留既有鎖定資料。現有版本尚無完整手動封面選取 UI／URI 顯示入口，本項只修正既有鎖定記錄的自動保護。",
+      "status": "部分修復／待功能規格確認",
+      "evidence": "源碼欄位與調用路徑靜態檢查；手動封面端到端流程未建立"
+    },
+    {
+      "id": "FIX-103",
+      "version": "3.33.120",
+      "title": "批量歌詞檢索讀取完整 TrackMeta 造成不必要的媒體探測與封面解碼",
+      "detail": "新增 LyricsLookupMeta 輕量元資料入口，只提取 title／artist／duration，不解碼封面、不建立 MediaExtractor；批量歌詞搜尋改用該入口。",
+      "status": "待構建與實機驗收",
+      "evidence": "源碼修改；需對 MP3／FLAC／無標籤檔案及不同固件解碼器回歸"
+    },
+    {
+      "id": "FIX-102",
+      "version": "3.33.120",
+      "title": "目錄不可讀或列舉失敗仍可能被當作完整掃描並清理快取",
+      "detail": "LibraryScanner 增加 traversalComplete，遇到不可讀目錄、listFiles() 失敗、深度限制或曲目上限時標記掃描不完整；只有完整、未取消、未截斷的掃描才調用 pruneStaleInRoots()。",
+      "status": "待構建與實機驗收",
+      "evidence": "源碼修改；需 USB 拔插、目錄權限異常及正常黑名單回歸"
+    },
+    {
+      "id": "FIX-101",
+      "version": "3.33.120",
+      "title": "Activity 恢復前台仍可能啟動 View.GONE 頻譜的 33ms 回呼",
+      "detail": "抽取 syncSpectrumPlayback()，由 updatePlayStateUI() 與 onResume() 共用動畫開關及 View.VISIBLE 判斷；隱藏或禁用時立即 stopImmediately()。",
+      "status": "待構建與實機驗收",
+      "evidence": "源碼修改；需 API 22 車機前後台與頻譜顯示狀態驗證"
+    },
+    {
+      "id": "FIX-100",
+      "version": "3.33.120",
+      "title": "曲目封面解析與跨進程覆寫決策可能在主線程執行 SQLite／Bitmap 工作",
+      "detail": "onTrackChanged() 與同曲封面刷新將 resolveDisplayCover()、封面抽籤資料庫決策與檔案資訊讀取移至既有 ioExecutor；PlayerService 的封面 override 資料庫寫入改走 metaExecutor。",
+      "status": "待構建與實機驗收",
+      "evidence": "源碼調用鏈靜態檢查；需切歌掉幀、通知欄與鎖屏封面實測"
+    },
+    {
+      "id": "FIX-99",
+      "version": "3.33.120",
+      "title": "快速切歌時舊的異步元資料／歌詞／封面結果可能覆蓋新曲目",
+      "detail": "onTrackChanged() 捕獲不可變 targetPath 並使用 trackGeneration 驗證回調；同曲封面刷新另用 displayCoverGeneration，拒絕過期任務更新 UI。",
+      "status": "待構建與實機驗收",
+      "evidence": "源碼修改；需刻意製造 A／B／C 任務完成順序顛倒的實機測試"
+    },
+    {
+      "id": "FIX-98",
+      "version": "3.33.120",
+      "title": "播放進度與有效聆聽統計 Runnable 缺少完整啟停閉環",
+      "detail": "新增 startPlaybackTickers()／stopPlaybackTickers() 統一管理 progressSaver 與 listenTrackerRunnable；串接首次自動播放、手動／音訊焦點恢復及單曲循環，暫停／停止／釋放時移除回呼並重置計時基準，避免將暫停時間計入有效聆聽。",
+      "status": "待構建與實機驗收",
+      "evidence": "源碼調用鏈檢查；需驗證 ≥30s／≥50% 門檻、暫停時間不累計與單曲去重"
+    },
+    {
+      "id": "FIX-97",
+      "version": "3.33.119",
+      "title": "前台轉盤全螢幕 120Hz 無節流重繪、歌詞掃光無節流與 uiTicker 暫停空刷",
+      "detail": "MagiDiscView 改為局部髒矩形 invalidate(l,t,r,b) 並加上 33ms（~30 FPS）節流，EvaLyricTextView.sweepAnimator 同步節流至 33ms，syncProgressAndLyrics() 加入秒數／進度／同步率髒值比較，同時清理 PlayerService.onCreate() 殘留排程。",
+      "status": "等待使用者回饋",
+      "evidence": "全量源碼審查定位（EvaThemeViews.java:1047/1929、MainActivity.java:5270）；待實機 3C 複測"
+    },
+    {
+      "id": "FIX-96",
+      "version": "3.33.119",
+      "title": "spectrumView 已設 View.GONE 隱藏仍持續空轉 33ms 回呼",
+      "detail": "isFloat 恆為 true 使 spectrumView 處於 View.GONE，但 MainActivity.updatePlayStateUI() 仍無條件呼叫 setPlaying(playing && animOn)。現改為僅在 View.VISIBLE 時啟動，其餘一律呼叫 stopImmediately()。",
+      "status": "等待使用者回饋",
+      "evidence": "全量源碼審查定位（MainActivity.java:2726/2754/4774）；待實機複測"
+    },
+    {
+      "id": "FIX-95",
+      "version": "3.33.116",
+      "title": "全域檢索完成後僅刷新瀏覽清單、未自動去重加入當前播放序列",
+      "detail": "MainActivity.executeUnifiedScan() 的 mode == 0 分支先前只更新 allBrowserItems 而未呼叫 PlayerService.ACTION_APPEND_QUEUE。現於完成後先行以 svcQueue 與 loadExcludedQueuePaths() 過濾去重，僅將新曲送入播放序列（服務端二次去重兜底），並在 HUD/Toast 顯示新增數與剔除重複數。",
+      "status": "已修復",
+      "evidence": "實機回報與源碼定位（MainActivity.java:4314-4337）；待實機複測"
+    },
+    {
+      "id": "FIX-94",
+      "version": "3.33.113",
+      "title": "橫屏暴走遮罩左右黃塊外沿與狀態欄時間／電量參考邊界未齊平",
+      "detail": "橫屏挖孔屏實機截圖（1000211430.jpg）顯示 cMargin=24dp 讓左右黃色「警報」塊與頂部時間／電量邊界略微錯位。改將橫屏外邊距收至 16dp 貼齊狀態欄安全區邊界，並顯式以 (leftCx + rightCx) / 2 作為中央所有元素的唯一水平中軸，同時相容無挖孔車機正中對稱。",
+      "status": "已修復",
+      "evidence": "實機截圖定位（1000211430.jpg）；待實機複測"
+    },
+    {
+      "id": "FIX-93",
+      "version": "3.33.112",
+      "title": "橫屏暴走確認遮罩中確認框與頂部「非常事態」未共軸且左右警報塊偏遠",
+      "detail": "橫屏實機確認左右黃色「警報」塊保持短款貼近安全區兩側並與中央「非常事態」橫幅垂直共線，同時以 getSafeCenterX() 像素級鎖定 FINAL GATE 確認框與中央橫幅中軸。",
+      "status": "已修復",
+      "evidence": "實機截圖定位（1000211418.jpg）；待實機複測"
+    },
+    {
+      "id": "FIX-92",
+      "version": "3.33.111",
+      "title": "橫屏暴走確認遮罩底層透字且左右警報塊未與橫幅居中對齊",
+      "detail": "透明狀態欄與 edge-to-edge 修復後，橫屏 FINAL GATE 遮罩（1000211415.jpg）背景 alpha=232 導致左側警報塊下方隱約透出 LCL Sound // UNIT-01 字標，且左右黃色警報塊與中央「非常事態」橫幅垂直中線略微偏移。將背景 alpha 提至 246 並改為以 banCy 共用中線對齊。",
+      "status": "已修復",
+      "evidence": "實機截圖定位（1000211415.jpg）；待實機複測"
+    },
+    {
+      "id": "FIX-91",
+      "version": "3.33.111",
+      "title": "開啟設定頁、序列頁或精選頁時切換橫豎屏導致抽屜寬度錯亂",
+      "detail": "onConfigurationChanged() 執行時佈局尚未完成，applyOrientationLayout() 與 updateOverlayPanelWidths() 讀取到的 rootFrame.getWidth() 仍是旋轉前舊寬度，導致橫轉豎溢出螢幕左側（1000211412.jpg）、豎轉橫被擠成窄條（1000211413.jpg）。改為先以 newConfig.screenWidthDp 即時重算，再於 rootFrame.post() 用真實窗口寬度二次校正，加上 0.94*screenW 上限與動畫歸零。",
+      "status": "已修復",
+      "evidence": "實機截圖定位（1000211412.jpg、1000211413.jpg）；待實機旋轉複測"
+    },
+    {
+      "id": "FIX-90",
+      "version": "3.33.109",
+      "title": "方易通（FYT/SYU）車機後台方向盤切歌無反應（免 Root 原生修復）",
+      "detail": "Intel SoFIA 3GR（com.syu.ms、Android 5.1.1）實測 dumpsys media_session 確認後台 LCLSoundSession 已處於棧頂且停用 com.syu.music 依然無反應；因 com.syu.ms 後台以非有序 sendBroadcast 投遞按鍵，僅靜態清單接收器與 MediaSession 無法接到事件。於 PlayerService（:playback）動態註冊 ACTION_MEDIA_BUTTON 接收器（priority=999，API 33+ RECEIVER_EXPORTED）、抽取共用 handleMediaKeyCode() 並統一補齊 350ms 同鍵防抖（含 PLAY_ONLY/PAUSE_ONLY），免 Root 徹底修復。",
+      "status": "已修復",
+      "evidence": "車機實機日誌驗收通過（1000211408.jpg：[DynMBR] onReceive key=88 act=1 rep=0 ordered=false 後 27ms 切歌輸出）"
+    },
+    {
+      "id": "FIX-89",
+      "version": "3.33.108",
+      "title": "手機播放狀態下關閉 App 後長按桌面圖示自動播放音樂",
+      "detail": "實機日誌（1000211380.jpg）確認 Android 15+/OriginOS 長按圖示解除停止狀態時補發了過期的 BOOT_COMPLETED 廣播，BootResumeReceiver 未校驗開機時長即啟動 ACTION_AUTO_RESUME；已新增 5 分鐘開機時效與同次開機單次觸發防護。",
+      "status": "已修復",
+      "evidence": "手機實機驗收通過（長按桌面圖示不再自動播放）"
+    },
+    {
+      "id": "FIX-88",
+      "version": "3.33.106",
+      "title": "分屏模式下底部紅色切角邊框錯位導致進度條出框",
+      "detail": "MagiHudBackgroundView 獨立以固定比例 0.784h/0.758h 繪製底框導致分屏上移後進度條出框；新增 setDockBounds(top, bottom) 隨 bottomPanel 動態跟隨居中，並收緊 ultraShortSplit 底框至 74dp 與 2dp 邊距。",
+      "status": "已修復",
+      "evidence": "實機截圖驗收通過（1000211347.jpg、1000211350.jpg、1000211369.jpg）"
+    },
+    {
+      "id": "FIX-87",
+      "version": "3.33.106",
+      "title": "分屏下資訊區撞頂徽標、歌詞壓到進度條且狀態欄被裁",
+      "detail": "嚴格夾緊 rightPanel 底界不超過 pDockTop - 6dp；最短分屏（ultraShortSplit）直接隱藏 midPanel 與背景中線，將右側整塊交給全高歌詞區。",
+      "status": "已修復",
+      "evidence": "實機截圖驗收通過（1000211369.jpg）"
+    },
+    {
+      "id": "FIX-86",
+      "version": "3.33.106",
+      "title": "分屏上半屏／窄橫屏誤用橫屏單行底欄導致按鈕重疊",
+      "detail": "ProportionalHudLayer 新增 LayoutModeListener 依真實視窗寬高（w、h）回調，在窄分屏下強制切換緊湊雙行或三鍵精簡底欄，解決播放三鍵與功能鈕重疊問題。",
+      "status": "已修復",
+      "evidence": "實機截圖驗收通過（1000211350.jpg、1000211369.jpg）"
+    },
+    {
+      "id": "FIX-85",
+      "version": "3.33.102",
+      "status": "已修復",
+      "title": "狀態欄與手勢導航欄改為全螢幕通透聯動封面模糊背景",
+      "detail": "MainActivity.applySystemBarsPreference() 常駐透明狀態欄／導航欄、關閉系統對比度遮罩與 DecorFitsSystemWindows，並於 API 28+ 啟用 LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES 消除橫屏挖孔黑條；hudBg 模糊背景鋪滿全螢幕，LclSyncTurntableView 新增 setSafeInsets() 動態縮放並置中唱盤，對橫屏面板夾緊挖孔邊界且以 layoutExact() 同步重測避免子按鈕溢界裁切；EvaEmergencyAlertBackdropView 上下紅黑警戒條改為全寬鋪滿 [0, w] 並納入 DisplayCutout 安全區；暴走模式當前歌詞行改為 WRAP_CONTENT 緊貼文字寬度居中顯示；根治 ChamferButtonDrawable 按下態寫死紫底綠邊（46,26,86／COLOR_GREEN）導致點擊空白或按鈕變紫的真因，改為依 baseFill/baseStroke 動態提亮，並將 settingsPanel／plPanel／drawerPanel 設為 stateful=false。 另依華為 Mate XT 實機截圖新增雙屏方屏（widePortraitFold）與三屏 16:11 橫屏（foldTriLand）純比例自適應分支，不影響車機與常規手機排版。",
+      "evidence": "實機驗收通過（OriginOS 15 / Android 15）"
+    },
+    {
+      "id": "FIX-84",
+      "version": "3.33.101",
+      "status": "已修復",
+      "title": "修正播放最近／常聽／精選臨時列表時覆寫持久化出擊序列",
+      "detail": "PlayerService.playAt() 與 removeFromQueue() 原先未判斷 playingTempList 即執行 PlaybackPrefs.saveQueue()，導致點播臨時列表會將磁碟中的 saved_queue_json 主出擊序列覆寫遺失。現已加上 !playingTempList 防護，確保臨時播放不覆蓋檔案庫掃描的主序列。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-83",
+      "version": "3.33.101",
+      "status": "已修復",
+      "title": "精選檔案「最近」／「常聽」改為抽屜內切換歌曲列表供檢視與點播",
+      "detail": "原 btnRecentList／btnMostList 點擊直接呼叫 playHistoryTempList() 盲切臨時隊列，無法瀏覽或挑選曲目。現改為 favViewMode（0=精選檔案／1=最近播放／2=最常播放）在精選列表頁內即時展示並支援搜尋篩選、點選單曲播放、「全部出擊」及廣播自動刷新；檢視歷史時自動隱藏「抹除」按鈕防誤刪收藏。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-82",
+      "version": "3.33.100",
+      "status": "已修復",
+      "title": "修正豎屏切回橫屏時歌詞行仍殘留置中與 WRAP_CONTENT 寬度",
+      "detail": "refreshActiveLyricStyle() 原先僅於豎屏高亮行將 LayoutParams 改為 width=-2、gravity=CENTER_HORIZONTAL，未在取消高亮或切回橫屏／戰鬥卡片模式時還原。現已於每次刷新統一重置 width 與 gravity，確保橫屏左對齊、豎屏置中。",
+      "evidence": "實機驗收通過"
+    },
+    {
+      "id": "FIX-81",
+      "version": "3.33.100",
+      "status": "已修復",
+      "title": "修正橫屏切豎屏時空態歌詞提示與「同步歌詞」按鈕錯位",
+      "detail": "renderEmptyLyricsPanel() 將文案與按鈕包入 LinearLayout emptyWrap 後，refreshActiveLyricStyle() 原先僅檢查 child instanceof Button 而漏刷容器對齊。改以 empty_lyrics_wrap tag 同步刷新容器、文案與按鈕 gravity，並對稱化豎屏 lyricRows 左右 padding。",
+      "evidence": "實機驗收通過"
+    },
+    {
+      "id": "FIX-80",
+      "version": "3.33.100",
+      "status": "已修復",
+      "title": "補齊搜尋欄、空態同步按鈕與抽屜高亮硬編碼紫／綠殘留聯動",
+      "detail": "新增 getUnitAccentColor() 等主題色助手與 applySearchBarTheme()，統一聯動 searchInput、btnRunSearch、btnCloseSearch、inline_search_btn、btnViewLog、抽屜／設定按鈕高亮態、設定分區標題、列表／序列當前曲目高亮與回退歌詞豎條。",
+      "evidence": "實機驗收通過"
+    },
+    {
+      "id": "FIX-79",
+      "version": "3.33.100",
+      "status": "已修復",
+      "title": "修正無歌詞狀態開啟搜尋框後切歌仍殘留顯示與舊關鍵詞",
+      "detail": "於 onTrackChanged() 主動將 searchBarRow 設為 View.GONE，清空 searchInput 關鍵詞、取消焦點並於持有焦點時收起軟鍵盤。",
+      "evidence": "實機驗收通過"
+    },
+    {
+      "id": "FIX-78",
+      "version": "3.33.100",
+      "status": "已修復",
+      "title": "修正新主題下歌詞卡拉 OK 掃光與唱片內圈殘留初號機綠光",
+      "detail": "startSweep() 原固定傳入 COLOR_GREEN，RotatingDiscView 封面貼邊內圈弧與六邊形脈衝亦寫死綠色。統一改由機體主題強調色驅動（EVA-02 紅蓮猩紅／琥珀、EVA-00 蒼藍冰青、EVA-01 懸浮維持綠色）。",
+      "evidence": "實機驗收通過"
+    },
+    {
+      "id": "FIX-77",
+      "version": "3.33.98",
+      "status": "已修復",
+      "title": "修正切換主題後進度軌首個按鈕 Toast 顯示舊文案",
+      "detail": "buildSettingsOverlay() 初始化 seekLabels[0] 時依啟動主題寫死「懸浮軌／能量格」，切換主題後雖更新按鈕文字但點擊 Toast 仍讀舊陣列。改讀 seekBtns[idx].getText() 確保文案與按鈕一致。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-76",
+      "version": "3.33.98",
+      "status": "已修復",
+      "title": "修正設定頁歌詞同步偏移切歌後仍顯示上一首偏移量",
+      "detail": "buildSettingsOverlay() 僅初始化一次，原 offsetLbl 與 offsetBtns 為區域變數，切歌後雖已更新 currentLyricOffsetMs 但未刷新設定頁控制項。新增 settingsOffsetRefresher 並於 openSettingsDrawer()、loadTrackMetadata()、applyLyrics()、adjustLyricOffset() 與刪除偏移歌詞後統一觸發刷新。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-75",
+      "version": "3.33.96",
+      "status": "已修復",
+      "title": "CoverRollStore 啟用 SQLite WAL 模式降低雙進程鎖競爭",
+      "detail": "於 CoverRollStore.onConfigure() 安全呼叫 db.enableWriteAheadLogging()（異常回退預設日誌模式），讓 MainActivity 與 :playback 併發讀寫 cover_config／cover_rolls 時互不阻塞。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-74",
+      "version": "3.33.96",
+      "status": "已修復",
+      "title": "分離 lclsound_ui_prefs 並移除 cover_config 反向鏡像寫入",
+      "detail": "移除 setSharedConfigInt／setSharedConfigBool／setMinDurationMs／setOrientationMode／setLifecycleLogEnabled／setCoverDisplayMode 對 lclsound_prefs 的反向 commit()/apply() 鏡像，並將 UI 專屬快照遷移至 lclsound_ui_prefs，杜絕主進程覆寫 :playback 播放進度。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-73",
+      "version": "3.33.96",
+      "status": "已修復",
+      "title": "清空精選檔案改由 :playback 進程統一執行防舊快照復活",
+      "detail": "PlayerService 新增 ACTION_CLEAR_FAVS，MainActivity PURGE_FAV 改發指令交由 :playback 同步 commit() 清空並廣播最新狀態，避免雙進程 MODE_PRIVATE 快照不一致導致已清空收藏復活。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-72",
+      "version": "3.33.95",
+      "status": "已修復",
+      "title": "將設定頁其餘 14 項選項統一遷入 SQLite 共享配置表防重置",
+      "detail": "複用 cover_config 共享鍵值表並透過 -1 哨兵值一次性遷移舊 lclsound_prefs 偏好，確保 0/false 預設值不會被重複覆蓋，同時以 commit() 同步鏡像；高頻播放狀態與死海文書故事解鎖（magi_archive_prefs）保持獨立不混入。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-71",
+      "version": "3.33.94",
+      "status": "已修復",
+      "title": "修復覆蓋安裝後自動橫豎屏與生命週期日誌開關被重置回預設值",
+      "detail": "將 orientation_mode 與 lifecycle_log_enabled 遷移至 CoverRollStore 既有 SQLite cover_config 共享鍵值表（免升 DB_VERSION），首次讀取自動從舊 lclsound_prefs 無縫遷移，消除雙進程 MODE_PRIVATE 快照覆蓋與 apply() 未落盤競爭。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-70",
+      "version": "3.33.93",
+      "status": "已修復",
+      "title": "優化死海文書修復日誌卡片表頭，將版本號移至左側狀態上方",
+      "detail": "DeadSeaScrollsDialog.java 新增 addFixCard()，左側縱向顯示版本號＋狀態角標，右側標題僅顯示「FIX 編號 — 標題」，提升掃讀清晰度。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-69",
+      "version": "3.33.92",
+      "status": "已修復",
+      "title": "修正死海文書修復日誌 V75 後條目未顯示於頂部",
+      "detail": "將 magi_archive.json 的 fixes[] 依 FIX-XX 數值降序重排，讓 FIX-40 至 FIX-69 正確置頂於修復日誌最上方。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-68",
+      "version": "3.33.92",
+      "status": "已修復",
+      "title": "修復豎屏台詞未獨立換行且過長被截斷問題",
+      "detail": "將 eggQuoteView 動態掛載邏輯移至 applyOrientationLayout()（修正 buildUi() 時 isPortraitUi 尚未賦值問題），豎屏獨占 lyricStatusRow 下方整屏寬居中一行，並啟用 MARQUEE 滾動。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-67",
+      "version": "3.33.92",
+      "status": "已修復",
+      "title": "消除後台播放切回前台時專輯封面短暫靜止再轉",
+      "detail": "PlaybackPrefs 新增輕量 last_playing 狀態，MainActivity.onResume() 提前恢復 discAnimator 而不等待 :playback 廣播；triggerSyncPulse() 改為僅在 playing 由 false 轉 true 時觸發。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-66",
+      "version": "3.33.90",
+      "status": "已修復",
+      "title": "豎屏歌詞高亮背景條改為緊貼首字自適應寬度並排除提示文字",
+      "detail": "currentLyrics 為空時 effActive 設為 -1，不再為提示文字繪製高亮條；豎屏居中歌詞列改採 WRAP_CONTENT 搭配左右內邊距，讓 SlantedLyricBarDrawable 緊貼當前歌詞首字左側，並修正懸浮主題豎屏 addInfoLine() 的左對齊殘留。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-65",
+      "version": "3.33.90",
+      "status": "已修復",
+      "title": "統一歌詞內聯搜尋列「檢索」與「✕」按鈕風格",
+      "detail": "MainActivity.java 歌詞內聯搜尋列的「檢索」與「✕」按鈕改用 makeThemeButtonBg 深紫底細描邊樣式，對齊底部控制列視覺語言。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-64",
+      "version": "3.33.90",
+      "status": "已修復",
+      "title": "統一刪除偏移歌詞後的舊版文案與按鈕樣式",
+      "detail": "抽出共用 renderEmptyLyricsPanel()，將「已銷毀偏移歌詞檔案」與亮綠雙層六邊形「重新接入 MAGI 同步歌詞」統一為單行「已刪除偏移歌詞」與紫底紫描邊「同步歌詞」按鈕，並維持居中對齊。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-63",
+      "version": "3.33.89",
+      "status": "已修復",
+      "title": "統一豎屏曲目資訊、台詞與空歌詞排版並消除重複裁切",
+      "detail": "EVA-01 懸浮主題於豎屏下改為居中對齊，角色台詞於豎屏獨立置於 lyricStatusRow 正下方居中；無歌詞空態移除重複的識別／演奏／所屬三行，改為單行「暫無同步歌詞」。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-62",
+      "version": "3.33.89",
+      "status": "已修復",
+      "title": "統一「同步歌詞」按鈕文案、配色與居中對齊",
+      "detail": "applyLyrics() 空態按鈕文案精簡為「同步歌詞」，背景改用 makeThemeButtonBg 深紫底紫描邊並置入垂直容器對齊中軸；同步修正 refreshActiveLyricStyle() 於豎屏懸浮主題下強制左對齊的邏輯。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-61",
+      "version": "3.33.89",
+      "status": "已修復",
+      "title": "消除重開 App 時短暫閃現空態曲目畫面",
+      "detail": "PlaybackPrefs 新增 last_title/last_artist/last_album/last_duration_ms 輕量快照（不含 Bitmap）；MainActivity.onCreate() 透過 preloadLastTrackFrame() 立即預填上次曲目並並行觸發 onTrackChanged() 復用 CoverRollStore 持久化結果，不再等待 :playback 廣播返回才開始載入。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-60",
+      "version": "3.33.88",
+      "status": "已修復",
+      "title": "無封面歌曲預設影像納入持久化穩定決策",
+      "detail": "MetadataHelper.resolveDisplayCover() 改呼叫 resolveStableDefaultCover()（透過 CoverRollStore 原子交易持久化索引，失敗時固定回退 default_cover_07），不再直接呼叫 getRandomDefaultCover()。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-59",
+      "version": "3.33.88",
+      "status": "已修復",
+      "title": "修正同曲切換模式後角色台詞快取錯配",
+      "detail": "MainActivity.maybeShowEggQuote() 的快取識別鍵由單純路徑升級為 path|fileSize|lastModified|mode|presetIdx，並移至 applyLyrics() 之後執行，確保模式或封面變更後重新匹配正確角色文案且帶入真實 LRC 狀態。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-58",
+      "version": "3.33.88",
+      "status": "已修復",
+      "title": "移除 FORCE_NERV 資料庫失敗時的隨機封面降級",
+      "detail": "MetadataHelper.load() 於 COVER_MODE_FORCE_NERV 且 getSessionPresetOverride() 返回 -1 時，改用固定預設索引 0（default_cover_07）取代 getRandomDefaultCover()，維持跨進程一致性。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-57",
+      "version": "3.33.86",
+      "status": "已修復",
+      "title": "調整主介面信號來源遙測行順序為「影像來源 · LRC」",
+      "detail": "將主介面 setLyricStatusBase() 與設定項 12 文案由「LRC · 影像來源」對調為「影像來源 · LRC」，使同步偏移時間 [±X.Xs] 自然顯示於 LRC 狀態之後。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-56",
+      "version": "3.33.86",
+      "status": "已修復",
+      "title": "修正設定抽屜同步偏移按鈕固定高亮 +0.5s 問題",
+      "detail": "移除 +0.5s 寫死高亮參數，改由 setDrawerChamferHighlight() 依據 currentLyricOffsetMs 動態高亮：預設 0.0s 高亮，負偏移高亮 -0.5s，正偏移高亮 +0.5s。",
+      "evidence": "靜態檢查通過；待實機驗收"
+    },
+    {
+      "id": "FIX-55",
+      "version": "3.33.85",
+      "title": "豎屏展開歌詞時無歌詞空態與懸浮主題文字偏左",
+      "cause": "updateLyricScrollSpacers() 空態固定 CENTER_VERTICAL|LEFT，且 EVA-01 懸浮主題固定 LEFT|CENTER_VERTICAL。",
+      "solution": "在 isPortraitUi 為 true 時統一使用 Gravity.CENTER 居中，橫屏維持原有對齊方式。",
+      "status": "已修復",
+      "evidence": "靜態檢查通過；待豎屏展開歌詞複測。；2026-12-21 雙端實機驗收通過",
+      "detail": "原因：updateLyricScrollSpacers() 空態固定 CENTER_VERTICAL|LEFT，且 EVA-01 懸浮主題固定 LEFT|CENTER_VERTICAL。\n方案：在 isPortraitUi 為 true 時統一使用 Gravity.CENTER 居中，橫屏維持原有對齊方式。"
+    },
+    {
+      "id": "FIX-54",
+      "version": "3.33.85",
+      "title": "移除多餘的「◀ 返回轉盤」膠囊按鈕",
+      "cause": "點擊歌詞區已可返回轉盤，獨立懸掛的返回轉盤膠囊按鈕在視覺上與整體 HUD 不協調且佔用豎屏歌詞高度。",
+      "solution": "完全移除 btnBackToDisc 建立與顯隱邏輯，保留點擊歌詞區返回轉盤。",
+      "status": "已修復",
+      "evidence": "靜態檢查通過，全倉已無 btnBackToDisc 殘留；待手機豎屏複測。；2026-12-21 雙端實機驗收通過",
+      "detail": "原因：點擊歌詞區已可返回轉盤，獨立懸掛的返回轉盤膠囊按鈕在視覺上與整體 HUD 不協調且佔用豎屏歌詞高度。\n方案：完全移除 btnBackToDisc 建立與顯隱邏輯，保留點擊歌詞區返回轉盤。"
+    },
+    {
+      "id": "FIX-53",
+      "version": "3.33.84",
+      "title": "不關閉警告窗直接切換橫豎屏時確認卡片寬度溢出切邊",
+      "cause": "cardW 僅在開啟彈窗當下以當前螢幕寬度計算一次，onConfigurationChanged() 未重算 emergencyCardView 寬度與位置。",
+      "solution": "新增 updateEmergencyCardLayout() 並於 onConfigurationChanged()、onLayoutChange 與 insets 回調中動態重算寬度（含左右 inset 限制）與垂直位置。",
+      "status": "已修復",
+      "evidence": "靜態檢查通過；待手機開啟警告窗雙向旋轉複測。；2026-12-21 雙端實機驗收通過",
+      "detail": "原因：cardW 僅在開啟彈窗當下以當前螢幕寬度計算一次，onConfigurationChanged() 未重算 emergencyCardView 寬度與位置。\n方案：新增 updateEmergencyCardLayout() 並於 onConfigurationChanged()、onLayoutChange 與 insets 回調中動態重算寬度（含左右 inset 限制）與垂直位置。"
+    },
+    {
+      "id": "FIX-52",
+      "version": "3.33.84",
+      "title": "橫屏非常事態警告窗卡片遮擋 MAGI 三機驗證條",
+      "cause": "確認卡片以 Gravity.CENTER 垂直置中，在手機橫屏（較矮）或緊湊橫屏下頂邊會蓋住上方的 MAGI 三機節點。",
+      "solution": "依據背景層 getHeaderBottomPx()/getFooterTopPx() 將卡片精準置中於安全中帶（超矮橫屏同步收緊橫幅/蜂巢高度與卡片垂直內邊距），優先保證三機條不被遮擋。",
+      "status": "已修復",
+      "evidence": "靜態檢查通過；待 Android 15 手機橫屏與 API 22 車機 1024×600 雙端複測。；2026-12-21 雙端實機驗收通過",
+      "detail": "原因：確認卡片以 Gravity.CENTER 垂直置中，在手機橫屏（較矮）或緊湊橫屏下頂邊會蓋住上方的 MAGI 三機節點。\n方案：依據背景層 getHeaderBottomPx()/getFooterTopPx() 將卡片精準置中於安全中帶（超矮橫屏同步收緊橫幅/蜂巢高度與卡片垂直內邊距），優先保證三機條不被遮擋。"
+    },
+    {
+      "id": "FIX-51",
+      "version": "3.33.83",
+      "title": "切歌準備期間播放按鈕閃爍 ❚❚ → ▶ → ❚❚",
+      "cause": "playAt() 釋放舊 MediaPlayer 後 prepareAsync() 完成前 prepared=false，sendState() 直接廣播 isPlaying()=false。",
+      "solution": "新增 pendingPlay 標記並保留 isPlaying() 真實狀態，僅在 sendState() 廣播 playing 時於 pendingPlay && MP_PREPARING 期間維持 true。",
+      "status": "已修復",
+      "evidence": "靜態檢查通過；待雙端連切歌曲複測。；2026-12-21 雙端實機驗收通過",
+      "detail": "原因：playAt() 釋放舊 MediaPlayer 後 prepareAsync() 完成前 prepared=false，sendState() 直接廣播 isPlaying()=false。\n方案：新增 pendingPlay 標記並保留 isPlaying() 真實狀態，僅在 sendState() 廣播 playing 時於 pendingPlay && MP_PREPARING 期間維持 true。"
+    },
+    {
+      "id": "FIX-50",
+      "version": "3.33.83",
+      "title": "V82 實車後台播放時實體媒體鍵仍無反應（重申所有權＋診斷追蹤）",
+      "cause": "部分 API 22 Sofia 車機需在獲得 AUDIOFOCUS_GAIN 時重新宣告媒體鍵所有權，或可能未向第三方 App 發送標準 ACTION_MEDIA_BUTTON。",
+      "solution": "新增 claimMediaButtonOwnership() 於焦點授權成功時重申 MediaSession 活躍與 API < 23 舊接收器；並在既有生命週期日誌開關下記錄按鍵事件與來源。",
+      "status": "已修復",
+      "evidence": "靜態檢查通過；待開啟「15 // 生命週期記錄寫入」後實車按鍵複測。",
+      "detail": "原因：部分 API 22 Sofia 車機需在獲得 AUDIOFOCUS_GAIN 時重新宣告媒體鍵所有權，或可能未向第三方 App 發送標準 ACTION_MEDIA_BUTTON。\n方案：新增 claimMediaButtonOwnership() 於焦點授權成功時重申 MediaSession 活躍與 API < 23 舊接收器；並在既有生命週期日誌開關下記錄按鍵事件與來源。"
+    },
+    {
+      "id": "FIX-49",
+      "version": "3.33.83",
+      "title": "橫屏暴走模式歌詞背景條左側紅線影響專輯封面轉盤",
+      "cause": "SlantedLyricBarDrawable 固定繪製 4.6dp 寬斜切紅條，橫屏下緊鄰轉盤外環。",
+      "solution": "為 SlantedLyricBarDrawable 新增 showLeftBar 參數，橫屏暴走模式傳入 false 僅保留淡紅漸層底；豎屏保持不變。",
+      "status": "已修復",
+      "evidence": "靜態檢查通過；待橫屏暴走模式實車複測。；2026-12-21 雙端實機驗收通過",
+      "detail": "原因：SlantedLyricBarDrawable 固定繪製 4.6dp 寬斜切紅條，橫屏下緊鄰轉盤外環。\n方案：為 SlantedLyricBarDrawable 新增 showLeftBar 參數，橫屏暴走模式傳入 false 僅保留淡紅漸層底；豎屏保持不變。"
+    },
+    {
+      "id": "FIX-48",
+      "version": "3.33.83",
+      "title": "設定頁 SECTOR 01–05 展開後子選項排版與底色不統一",
+      "cause": "五個摺疊模組混用多套頭部 padding、topMargin、背景色與子容器內邊距。",
+      "solution": "統一頭部 (12,9,12,9)dp / topMargin=8dp，展開容器統一 Color.rgb(15,13,26) 與 padding (12,8,12,10)dp。",
+      "status": "已修復",
+      "evidence": "靜態檢查通過；待雙端展開檢查視覺一致性。；2026-12-21 雙端實機驗收通過",
+      "detail": "原因：五個摺疊模組混用多套頭部 padding、topMargin、背景色與子容器內邊距。\n方案：統一頭部 (12,9,12,9)dp / topMargin=8dp，展開容器統一 Color.rgb(15,13,26) 與 padding (12,8,12,10)dp。"
+    },
+    {
+      "id": "FIX-47",
+      "version": "3.33.82",
+      "title": "車機橫屏（1024×600 低密度）設定頁、死海文書與主介面小字偏小發糊",
+      "cause": "原 UI 使用大量 7.8f–12f 小字號，在 density ≈ 1.0 車機螢幕上實際像素高度過低；手機端高密度螢幕無此問題。",
+      "solution": "新增 isLowResCarHeadUnit() 條件（僅橫屏且 API <= 22 或 density <= 1.25 && width <= 1280），設定頁統一 +2sp、死海文書小字 +2sp/其餘 +1.5sp、主介面小標籤 +1.5~2sp，並加寬車機抽屜；Android 15 手機維持原樣。",
+      "status": "已修復",
+      "evidence": "訓練員實測確認通過。",
+      "detail": "原因：原 UI 使用大量 7.8f–12f 小字號，在 density ≈ 1.0 車機螢幕上實際像素高度過低；手機端高密度螢幕無此問題。\n方案：新增 isLowResCarHeadUnit() 條件（僅橫屏且 API <= 22 或 density <= 1.25 && width <= 1280），設定頁統一 +2sp、死海文書小字 +2sp/其餘 +1.5sp、主介面小標籤 +1.5~2sp，並加寬車機抽屜；Android 15 手機維持原樣。"
+    },
+    {
+      "id": "FIX-46",
+      "version": "3.33.82",
+      "title": "音樂後台播放時實體上一首/下一首物理按鍵不生效",
+      "cause": "PlayerService.initMediaSession() 未設定 setMediaButtonReceiver(PendingIntent)、未重寫 onMediaButtonEvent(Intent)、未於初始化同步 PlaybackState，且未於 API < 23 註冊舊版 AudioManager 媒體鍵接收器。",
+      "solution": "補齊 setMediaButtonReceiver(PendingIntent)（僅此媒體鍵 PendingIntent 於 API 31+ 使用 FLAG_MUTABLE，API < 31 為 0，通知欄按鈕維持不變）、重寫 onMediaButtonEvent(Intent) 並在 repeatCount != 0 時直接 return true 防止交給 super 觸發長按連跳、初始化時同步 PlaybackState，並於 API < 23 註冊舊版 AudioManager 媒體鍵接收器（onDestroy 反註冊）。",
+      "status": "已修復",
+      "evidence": "V82 實車後台實體按鍵仍無反應；V83 追加獲焦點時重申所有權與生命週期診斷日誌（FIX-50）。",
+      "detail": "原因：PlayerService.initMediaSession() 未設定 setMediaButtonReceiver(PendingIntent)、未重寫 onMediaButtonEvent(Intent)、未於初始化同步 PlaybackState，且未於 API < 23 註冊舊版 AudioManager 媒體鍵接收器。\n方案：補齊 setMediaButtonReceiver(PendingIntent)（僅此媒體鍵 PendingIntent 於 API 31+ 使用 FLAG_MUTABLE，API < 31 為 0，通知欄按鈕維持不變）、重寫 onMediaButtonEvent(Intent) 並在 repeatCount != 0 時直接 return true 防止交給 super 觸發長按連跳、初始化時同步 PlaybackState，並於 API < 23 註冊舊版 AudioManager 媒體鍵接收器（onDestroy 反註冊）。"
+    },
+    {
+      "id": "FIX-45",
+      "version": "3.33.82",
+      "title": "設定頁 SECTOR 05 // 死海文書展開後「閱覽卷宗」「銷毀記錄」框體遺失與文字顯示異常",
+      "cause": "兩按鈕漏設 padding/gravity/singleLine/allCaps/includeFontPadding，且 API 22 Lollipop 預設 Button stateListAnimator 在 GONE->VISIBLE 展開時與自訂 ChamferButtonDrawable 發生繪製衝突。",
+      "solution": "補齊統一排版屬性、加粗描邊至 dp(1.4f)、停用 API 21+ stateListAnimator，並於展開回調呼叫 requestLayout()/invalidate()；車機模式按鈕高度調至 dp(40)。",
+      "status": "已修復",
+      "evidence": "訓練員實測確認通過。",
+      "detail": "原因：兩按鈕漏設 padding/gravity/singleLine/allCaps/includeFontPadding，且 API 22 Lollipop 預設 Button stateListAnimator 在 GONE->VISIBLE 展開時與自訂 ChamferButtonDrawable 發生繪製衝突。\n方案：補齊統一排版屬性、加粗描邊至 dp(1.4f)、停用 API 21+ stateListAnimator，並於展開回調呼叫 requestLayout()/invalidate()；車機模式按鈕高度調至 dp(40)。"
+    },
+    {
+      "id": "FIX-44",
+      "version": "3.33.82",
+      "title": "橫屏非常事態警告窗開啟「顯示系統狀態欄」時頂部橫幅被狀態欄遮擋",
+      "cause": "OnApplyWindowInsetsListener 僅偏移中間 card 視圖，未同步傳入背景層 EvaEmergencyAlertBackdropView，且部分 API 22 車機 ROM 需 status_bar_height 兜底。",
+      "solution": "為 EvaEmergencyAlertBackdropView 新增 setSafeInsets(top, bottom, left, right)，底色維持全屏鋪滿而前景警戒條、非常事態橫幅、MAGI 節點與底部蜂巢依 safe insets 排版；開啟狀態欄且 topInset 為 0 時以系統資源高度兜底。",
+      "status": "已修復",
+      "evidence": "訓練員實測確認通過。",
+      "detail": "原因：OnApplyWindowInsetsListener 僅偏移中間 card 視圖，未同步傳入背景層 EvaEmergencyAlertBackdropView，且部分 API 22 車機 ROM 需 status_bar_height 兜底。\n方案：為 EvaEmergencyAlertBackdropView 新增 setSafeInsets(top, bottom, left, right)，底色維持全屏鋪滿而前景警戒條、非常事態橫幅、MAGI 節點與底部蜂巢依 safe insets 排版；開啟狀態欄且 topInset 為 0 時以系統資源高度兜底。"
+    },
+    {
+      "id": "FIX-43",
+      "version": "3.33.81",
+      "title": "Android 5.1.1 (API 22) 車機點擊圖示啟動即閃退（NoSuchMethodError: LinearLayout.getGravity()）",
+      "cause": "MainActivity.updateLyricScrollSpacers() 在佈局監聽回調中呼叫 LinearLayout.getGravity()，但該方法自 Android 7.0 (API 24) 才新增，於 API 22 實車首次 layout 時拋出 NoSuchMethodError。",
+      "solution": "新增欄位 lyricRowsGravity 記錄 lyricRows 當前 gravity（初始化為 Gravity.TOP | Gravity.LEFT），於 updateLyricScrollSpacers() 改為比對快取欄位後再呼叫 setGravity(targetGrav)。",
+      "status": "已修復",
+      "evidence": "訓練員於 Android 5.1.1 (API 22) x86 實車複測確認已正常進入主介面，首屏不再閃退（白龍娘已蓋章關閉 FIX-43）。",
+      "detail": "原因：MainActivity.updateLyricScrollSpacers() 在佈局監聽回調中呼叫 LinearLayout.getGravity()，但該方法自 Android 7.0 (API 24) 才新增，於 API 22 實車首次 layout 時拋出 NoSuchMethodError。\n方案：新增欄位 lyricRowsGravity 記錄 lyricRows 當前 gravity（初始化為 Gravity.TOP | Gravity.LEFT），於 updateLyricScrollSpacers() 改為比對快取欄位後再呼叫 setGravity(targetGrav)。"
+    },
+    {
+      "id": "FIX-42",
+      "version": "3.33.79",
+      "title": "故事模組卡片間距不一（#4 與 #5 之間雙倍間距 16dp）且正文字號過小",
+      "cause": "前 4 篇卡片設 bottomMargin=8dp 而後 5 篇改設 topMargin=8dp 導致相鄰卡片疊加為 16dp；內邊距與行距亦混用多套參數，且正文字號僅 9.7f / 9.8f。",
+      "solution": "全部 9 篇卡片統一 topMargin=0 / bottomMargin=10dp、內邊距 (12,10,12,10)dp、正文行距 4.0f dp、備註行距 3.2f dp，字號放大為豎屏 12.0f / 橫屏 11.2f。",
+      "status": "已修復",
+      "evidence": "訓練員實測確認 V78–V80 驗收通過",
+      "detail": "原因：前 4 篇卡片設 bottomMargin=8dp 而後 5 篇改設 topMargin=8dp 導致相鄰卡片疊加為 16dp；內邊距與行距亦混用多套參數，且正文字號僅 9.7f / 9.8f。\n方案：全部 9 篇卡片統一 topMargin=0 / bottomMargin=10dp、內邊距 (12,10,12,10)dp、正文行距 4.0f dp、備註行距 3.2f dp，字號放大為豎屏 12.0f / 橫屏 11.2f。"
+    },
+    {
+      "id": "FIX-41",
+      "version": "3.33.78",
+      "title": "非常事態警告提示框整張卡片點擊變紫",
+      "cause": "showEvaEmergencyConfirmDialog() 中 card.setClickable(true) 搭配預設 stateful=true 的 ChamferButtonDrawable，點擊卡片空白區域會觸發 state_pressed 導致整框變紫。",
+      "solution": "卡片背景顯式傳入第 5 參數 stateful=false，保留攔截穿透點擊的同時僅允許「作戦中止」與確認執行兩個按鈕響應按壓變色。",
+      "status": "已修復",
+      "evidence": "訓練員實測確認 V78–V80 驗收通過",
+      "detail": "原因：showEvaEmergencyConfirmDialog() 中 card.setClickable(true) 搭配預設 stateful=true 的 ChamferButtonDrawable，點擊卡片空白區域會觸發 state_pressed 導致整框變紫。\n方案：卡片背景顯式傳入第 5 參數 stateful=false，保留攔截穿透點擊的同時僅允許「作戦中止」與確認執行兩個按鈕響應按壓變色。"
+    },
+    {
+      "id": "FIX-40",
+      "version": "3.33.78",
+      "title": "開啟睡眠定時後每秒觸發專輯頁與播放列表無謂重繪",
+      "cause": "sleepTickRunnable 與 sleepFadeRunnable 原先複用完整 ACTION_STATE 廣播，導致 MainActivity 每秒執行 updatePlayStateUI() 與 adapter.notifyDataSetChanged()。",
+      "solution": "拆分獨立輕量廣播 ACTION_SLEEP_STATE 與 sleepStateReceiver，倒數期間僅更新活動限界面板與迷你角標，不觸發任何專輯頁動效或列表刷新。",
+      "status": "已修復",
+      "evidence": "訓練員實測確認 V78–V80 驗收通過",
+      "detail": "原因：sleepTickRunnable 與 sleepFadeRunnable 原先複用完整 ACTION_STATE 廣播，導致 MainActivity 每秒執行 updatePlayStateUI() 與 adapter.notifyDataSetChanged()。\n方案：拆分獨立輕量廣播 ACTION_SLEEP_STATE 與 sleepStateReceiver，倒數期間僅更新活動限界面板與迷你角標，不觸發任何專輯頁動效或列表刷新。"
+    },
+    {
+      "id": "FIX-39",
+      "version": "3.33.75",
+      "title": "出擊序列搜尋僅比對標題且目前曲目被隱藏時追蹤同步失效",
+      "cause": "applyPlaylistFilter 僅比對 r.title 且缺少結果計數與一鍵清除；scrollToCurrentInPlaylist 僅在已篩選陣列中查找目前曲目。",
+      "solution": "整合 ScanCacheStore 支援曲名／歌手／專輯／檔名多欄搜尋，補齊 N/M 計數與清除鈕；隱藏時自動清除篩選再定位。",
+      "status": "已修復",
+      "evidence": "V75 靜態源碼檢查；訓練員實測確認冷暖掃描提速並驗收通過（搜尋與定位項目仍待雙端細項確認）",
+      "detail": "原因：applyPlaylistFilter 僅比對 r.title 且缺少結果計數與一鍵清除；scrollToCurrentInPlaylist 僅在已篩選陣列中查找目前曲目。\n方案：整合 ScanCacheStore 支援曲名／歌手／專輯／檔名多欄搜尋，補齊 N/M 計數與清除鈕；隱藏時自動清除篩選再定位。"
+    },
+    {
+      "id": "FIX-38",
+      "version": "3.33.74",
+      "title": "右上角 nerv_asuka_logo 邊緣鋸齒、白邊與底字未清除修復",
+      "cause": "舊圖僅 280×262 且有損壓縮導致高飽和紅邊毛刺，未針對 E/R/V 內部白塊做去白邊平滑。",
+      "solution": "改用 1200×1210 原圖重摳、移除底部英文、僅鏤空 E/R/V 內白並保護人物臉眼高光，經收縮高斯平滑與 RGB 外擴降採樣至 420×393 q94，搭配 0.88 alpha 與比例平衡。",
+      "status": "已修復",
+      "evidence": "V74 靜態對比預覽檢查",
+      "detail": "原因：舊圖僅 280×262 且有損壓縮導致高飽和紅邊毛刺，未針對 E/R/V 內部白塊做去白邊平滑。\n方案：改用 1200×1210 原圖重摳、移除底部英文、僅鏤空 E/R/V 內白並保護人物臉眼高光，經收縮高斯平滑與 RGB 外擴降採樣至 420×393 q94，搭配 0.88 alpha 與比例平衡。"
+    },
+    {
+      "id": "FIX-37",
+      "version": "3.33.74",
+      "title": "豎屏狀態欄「內嵌影像」右側愛心垂直基線錯位修復",
+      "cause": "lyricStatusRow 預設 baselineAligned=true 且混排 10sp MONOSPACE 文字與 15sp 系統字體 Unicode 愛心字形。",
+      "solution": "關閉 baselineAligned 與 includeFontPadding，改為複用 ic_notif_heart 矢量 ImageView（14dp 圖標 / 26dp 點擊區，統一 6dp 間距與 PorterDuff 著色）。",
+      "status": "已修復",
+      "evidence": "V74 靜態源碼檢查",
+      "detail": "原因：lyricStatusRow 預設 baselineAligned=true 且混排 10sp MONOSPACE 文字與 15sp 系統字體 Unicode 愛心字形。\n方案：關閉 baselineAligned 與 includeFontPadding，改為複用 ic_notif_heart 矢量 ImageView（14dp 圖標 / 26dp 點擊區，統一 6dp 間距與 PorterDuff 著色）。"
+    },
+    {
+      "id": "FIX-36",
+      "version": "3.33.74",
+      "title": "檔案庫掃描缺乏真實逐曲進度、任務並發與隊列回執確認",
+      "cause": "LibraryScanner 僅在進入目錄時回調且無取消機制；舊寫法每次點擊開新 Thread，且 sendPlayerCmd 吞例外無法確認服務是否成功更新隊列。",
+      "solution": "改為 120ms 節流逐曲回調＋結束強制回調；使用單一 scanExecutor 保證掃描工作本身不並發，並保留 scanGeneration 避免舊任務更新 UI；新增 PlayerService ACTION_QUEUE_RESULT（reqId＋實際 addedCount）確認指令與隊列狀態。",
+      "status": "已修復",
+      "evidence": "訓練員確認 V74 雙端驗收通過",
+      "detail": "原因：LibraryScanner 僅在進入目錄時回調且無取消機制；舊寫法每次點擊開新 Thread，且 sendPlayerCmd 吞例外無法確認服務是否成功更新隊列。\n方案：改為 120ms 節流逐曲回調＋結束強制回調；使用單一 scanExecutor 保證掃描工作本身不並發，並保留 scanGeneration 避免舊任務更新 UI；新增 PlayerService ACTION_QUEUE_RESULT（reqId＋實際 addedCount）確認指令與隊列狀態。"
+    },
+    {
+      "id": "FIX-35",
+      "version": "3.33.73",
+      "status": "已修復",
+      "title": "移除未啟用的 MAGI Launcher 導出接收器與聯動廣播",
+      "detail": "刪除 LauncherControlReceiver.java、AndroidManifest.xml 對應導出 receiver 及 PlayerService 內建心跳廣播，降低未啟用跨應用攻擊面。",
+      "source": "v73_launcher_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-34",
+      "version": "3.33.73",
+      "status": "已修復",
+      "title": "保留 :playback 獨立進程前提下修復跨進程 SharedPreferences 讀寫衝突（H2）",
+      "detail": "嚴守老車機 :playback 保活約束；收藏寫入統一收口至 PlayerService（ACTION_TOGGLE_FAV），透過 ACTION_STATE 廣播 favorites 列表同步至 MainActivity，消除雙進程快取覆蓋。",
+      "source": "v73_h2_single_owner_fix",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-33",
+      "version": "3.33.72",
+      "status": "已修復",
+      "title": "DeadSeaScrollsDialog.java 第 3126 / 3284 / 3442 行缺失右括號編譯錯誤修復",
+      "detail": "修正第 7–9 張故事卡已解鎖樣式之 false); → false));，通過全量詞法平衡掃描與 V72 assembleDebug 驗證。",
+      "source": "v72_paren_compile_fix",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-32",
+      "version": "3.33.72",
+      "status": "已修復",
+      "title": "第 7–9 張故事卡上鎖與解鎖樣式不一致修復",
+      "detail": "統一 LOCK 文字角標為 🔒，並將未解鎖與已解鎖背景色、邊框、圓角及展開箭頭色與 LOG-04 卡片完全對齊。",
+      "source": "v72_story_lock_consistency_fix",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-31",
+      "version": "3.33.72",
+      "status": "已修復",
+      "title": "轉盤外環與內弧整圈回繞跳幀修復",
+      "detail": "拆分封面角與外弧/刻度/內弧獨立相位，改按 deltaDeg 增量累加並預計算 cos/sin 刻度表，消除 discRotation % 360f 硬跳。",
+      "source": "v72_disc_ring_phase_fix",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-30",
+      "version": "3.33.60",
+      "status": "已修復",
+      "title": "修復日誌 FIX-28 / FIX-27 倒序錯位修正",
+      "detail": "修正死海文書 magi_archive.json 中 FIX-27 與 FIX-28 同版本（3.33.54）順序反置問題，調整為嚴格按編號倒序排列（FIX-29 → FIX-28 → FIX-27 → FIX-26）。"
+    },
+    {
+      "id": "FIX-29",
+      "version": "3.33.57",
+      "status": "已修復",
+      "title": "豎屏非常事態警告未鋪滿底部系統導航條修復",
+      "detail": "emergencyOverlay 顯示期間，applySystemBarsPreference() 暫時將狀態欄與導航條設為透明、關閉 navigationBarContrastEnforced、於 API 30+ 設 setDecorFitsSystemWindows(false) 並補上 LAYOUT_HIDE_NAVIGATION / LAYOUT_FULLSCREEN；關閉時自動恢復原本的 COLOR_BG_OLED 與導航欄對比度保護。"
+    },
+    {
+      "id": "FIX-28",
+      "version": "3.33.54",
+      "status": "已修復",
+      "title": "死海文書旋轉螢幕時自動收合閱讀卡修復",
+      "detail": "新增 sExpandedStory 跨 onOrientationChanged() 保留展開中的故事卡（1/2/3），重建後自動展開並重新置頂，正常關閉彈窗時才重設為 0。"
+    },
+    {
+      "id": "FIX-27",
+      "version": "3.33.54",
+      "status": "已修復",
+      "title": "橫屏 CLASSIFIED FILE 02 底部「特別備註」截斷與無法繼續下拉修復",
+      "detail": "修正展開時因 GONE 分隔線高度為 0 導致內層 ScrollView 超出可視區的計算誤差、加入 10dp 內層底距，並於 StoryScrollView 滾動抵邊時將觸摸事件交還外層 ScrollView。"
+    },
+    {
+      "id": "FIX-26",
+      "version": "3.33.51",
+      "status": "已修復",
+      "title": "非常事態確認框改用 Activity 內建 Overlay 根治豎屏白條",
+      "detail": "移除獨立 Dialog Window，改掛於 MainActivity.rootFrame 頂層並沿用主視窗系統欄；保留全部動畫與視覺設計、處理 WindowInsets 避讓、防止重複疊加並於 onBackPressed / onDestroy 完整清理。"
+    },
+    {
+      "id": "FIX-25",
+      "version": "3.33.50",
+      "status": "已修復",
+      "title": "非常事態彈窗豎屏底部白色導航條深度修復",
+      "detail": "針對豎屏手勢導航仍出現白條的情況，在彈窗窗口關閉系統自動對比度遮罩、清除淺色系統欄外觀旗標（API 30+）、為根視圖啟用 fitsSystemWindows 與 OLED 純黑底色，並於 onShow 時再次套用。"
+    },
+    {
+      "id": "FIX-24",
+      "version": "3.33.48",
+      "status": "已修復",
+      "title": "隱藏故事展開高度動態滿版與頂端對齊修復",
+      "detail": "展開 CLASSIFIED FILE 時動態計算外層 ScrollView 剩餘可視高度賦予 storyScroll，補足滾動行程並平滑對齊頂端，視覺與閱讀體驗與 EPILOGUE 一致。"
+    },
+    {
+      "id": "FIX-23",
+      "version": "3.33.47",
+      "status": "已修復",
+      "title": "長按歌詞兩秒銷毀確認接入非常事態警告",
+      "detail": "將 MainActivity.promptDeleteCurrentLyric() 由系統 AlertDialog.Builder 替換為 showEvaEmergencyConfirmDialog（PURGE_LRC），保留既有刪除、偏移歸零與封鎖自動同調邏輯。"
+    },
+    {
+      "id": "FIX-22",
+      "version": "3.33.47",
+      "status": "已修復",
+      "title": "出擊序列與精選檔案追蹤同步自動定位修復",
+      "detail": "抽取 scrollListViewToPosition()，等待 ListView 完成測量後再以 setSelectionFromTop(pos, height/3) 居中定位，並為精選檔案補上追蹤同步按鈕與自動定位。"
+    },
+    {
+      "id": "FIX-21",
+      "version": "3.33.47",
+      "status": "已修復",
+      "title": "非常事態與死海文書彈窗底部白色導航條修復",
+      "detail": "共用 DeadSeaScrollsDialog.applyDialogSystemBars() 補齊 FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS、清除 FLAG_TRANSLUCENT_STATUS/NAVIGATION，並同步 API 29+ 導航列對比度設定。"
+    },
+    {
+      "id": "FIX-20",
+      "version": "3.33.43",
+      "status": "已修復",
+      "title": "手勢導航列透出專輯封面模糊背景",
+      "detail": "V42 保留 setNavigationBarContrastEnforced(false)，在手勢導航模式下可能允許系統導航區透明合成。V43 將 API 29+ 對比度強制恢復為 true，並保留 COLOR_BG_OLED 導航列顏色；需在目標 Android 版本實測確認。",
+      "source": "user_device_screenshots_and_V42_source_review",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-19",
+      "version": "3.33.42",
+      "status": "已修復",
+      "title": "低功耗模糊背景底部漸變 Shader Alpha 被 washPaint 污染",
+      "detail": "新增獨立 bottomScrimPaint 並固定 Alpha=255，避免 washPaint 的 Alpha=56 與 Shader 輸出相乘。",
+      "source": "V42_uploaded_source_zip_review",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-18",
+      "version": "3.33.41",
+      "status": "已修復",
+      "title": "Android 15 手勢導航條與淺色模糊底色帶不一致",
+      "detail": "關閉 API 29+ 系統對比度遮罩、將底部漸暗收口提前至 78%→94% 完全不透明 COLOR_BG_OLED，並統一 EVA-01 懸浮底色至 COLOR_BG_OLED。",
+      "source": "user_device_feedback",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-17",
+      "version": "3.33.40",
+      "status": "已修復",
+      "title": "死海文書內部標籤/卡片/底部按鈕點擊仍閃紫底",
+      "detail": "補全 DeadSeaScrollsDialog 內剩餘 6 處（verifyBanner、預覽小卡、版本/修復卡、歷程/狀態卡、styleTabs、makeBarButton）ChamferButtonDrawable stateful=false。",
+      "source": "chatgpt_review_and_user_feedback",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-16",
+      "version": "3.33.40",
+      "status": "已修復",
+      "title": "低功耗模糊底底部與導航欄間仍存在色彩斷層",
+      "detail": "V39 底部漸變僅到 alpha=215 且 RGB 為 (4,4,8)；V40 改為 82%–100% 四段平滑過渡至完全不透明 COLOR_BG_OLED（4,4,7）並快取 LinearGradient。",
+      "source": "chatgpt_review_and_user_feedback",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-15",
+      "version": "3.33.37",
+      "status": "已修復",
+      "title": "重開 App 暫停態關閉後出擊序列被覆寫清空",
+      "detail": "onCreate() 預載已保存隊列；新增 persistMainQueueIfPresent() 禁止生命週期回調寫入空隊列。",
+      "source": "user_report_and_source",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-14",
+      "version": "1.0.0",
+      "status": "已修復",
+      "title": "NetEase 線上歌詞早期修正（1.0_NetEase_fixed）",
+      "detail": "對應早期歸檔 ZIP，具體修復代碼已被後續架構替代。",
+      "source": "zip_diff",
+      "evidenceLevel": "C"
+    },
+    {
+      "id": "FIX-13",
+      "version": "1.1.0",
+      "status": "已修復",
+      "title": "黑膠轉盤顯示修復（1.1_disc_fix）",
+      "detail": "對應早期歸檔 ZIP，具體修復代碼已被後續架構替代。",
+      "source": "zip_and_user_history",
+      "evidenceLevel": "C"
+    },
+    {
+      "id": "FIX-12",
+      "version": "3.33.30–31",
+      "status": "已修復",
+      "title": "暴走模式無歌詞樣式 / 旋轉丟轉盤 / 對齊異常",
+      "detail": "修正索引、取消動畫殘留、動態半屏留白居中滾動。",
+      "source": "embedded_revision",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-11",
+      "version": "3.33.34",
+      "status": "已修復",
+      "title": "豎屏底塢梯形過高與 SeekBar 填充不可見",
+      "detail": "收窄為對稱 45° 切角；setLevel 移至 setProgressDrawable 之後。",
+      "source": "current_source",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-10",
+      "version": "3.33.33",
+      "status": "已修復",
+      "title": "V32 3 處 Java 編譯錯誤",
+      "detail": "修復內部類作用域、補 Drawable import、ChamferButtonDrawable 4 參構造。",
+      "source": "embedded_revision",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-09",
+      "version": "3.33.35",
+      "status": "已修復",
+      "title": "V34 批量同調下載 3 處編譯符號錯誤",
+      "detail": "修正 isEnableLrcLib()、res.lyrics、parseMemoryLrc()。",
+      "source": "javac_log",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-08",
+      "version": "3.33.36",
+      "status": "已修復",
+      "title": "緊急確認框未跟隨外部系統狀態欄設定",
+      "detail": "動態套用 PlaybackPrefs.isShowStatusBar() 與系統欄旗標。",
+      "source": "current_source",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-07",
+      "version": "3.33.36",
+      "status": "已修復",
+      "title": "橫屏死海文書閱覽彈窗無法往下滾動",
+      "detail": "合併版本履歷與日誌至單一 ScrollView 並於 2.0 升級為 4 Tab 檔案終端。",
+      "source": "current_source",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-06",
+      "version": "3.33.36",
+      "status": "已修復",
+      "title": "死海文書生命週期開關關閉 App 後重置",
+      "detail": "setLifecycleLogEnabled() 改為同步 .commit()。",
+      "source": "current_source",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-05",
+      "version": "3.33.36",
+      "status": "已修復",
+      "title": "Receiver / Service 靜默吞異常",
+      "detail": "統一接入 PlaybackPrefs.appendLifecycleLog()（上限 32KB）。",
+      "source": "current_source",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-04",
+      "version": "3.33.36",
+      "status": "已修復",
+      "title": "MediaPlayer 非同步回調無代次校驗",
+      "detail": "新增 MP_IDLE–MP_ERROR 狀態與 playerGeneration 代次令牌，取消過期回調。",
+      "source": "current_source",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-03",
+      "version": "3.33.36",
+      "status": "已修復",
+      "title": "拔出 U 盤銷毀 mediaSession 且未隔離多儲存",
+      "detail": "改用 isPathUnderMount() 隔離，保留 mediaSession 存活，重插有限延遲重試（4×1.5s）。",
+      "source": "current_source",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-02",
+      "version": "3.33.36",
+      "status": "已修復",
+      "title": "永久失焦後可能誤恢復 / 短暫失焦競態",
+      "detail": "AUDIOFOCUS_LOSS 持久化 userPaused=true 並清空 focusPaused；GAIN 防重複 start()。",
+      "source": "current_source",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-01",
+      "version": "3.33.36",
+      "status": "已修復",
+      "title": "START_STICKY 重建收到 null Intent 不恢復播放",
+      "detail": "onStartCommand() 新增 null Intent 分支，校驗 auto_resume、持久化 user_paused 與可讀性。",
+      "source": "current_source",
+      "evidenceLevel": "A"
+    }
+  ],
+  "timeline": [
+    {
+      "era": "0.x 早期原型與整合",
+      "actor": "ChatGPT",
+      "summary": "參與需求設計、0.3–0.6 源碼交付：離線歌詞解析、橫屏大封面 UI、MediaPlayer 後台播放與斷點續播基礎。",
+      "decision": "先做離線優先、純 Java 無第三方依賴、面向 API 22 低內存車機。",
+      "source": "chatgpt_delivery_record",
+      "evidenceLevel": "B"
+    },
+    {
+      "era": "1.x 功能成形與 EVA 化",
+      "actor": "ChatGPT",
+      "summary": "導入 NetEase 線上歌詞、應用圖標、播放列表與黑膠轉盤，1.3.0 起建立 EvaThemeViews 邁向 EVA 視覺。",
+      "decision": "採用純 Canvas 繪製切角與警示紋，避開重型圖片資源。",
+      "source": "zip_diff_and_user_history",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "2.x – 3.33_V16 MAGI 演進",
+      "actor": "ChatGPT 聯手 Gemini",
+      "summary": "多主題、開機恢復、Launcher 聯動、夜航護眼、氛圍彌散與進度軌多樣式；V7 移除桌面小組件換回輕量。",
+      "decision": "為 768 MiB RAM 車機減負，聚焦主播放器與車機單行通知。",
+      "source": "zip_diff_audit",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "3.33.17 – 3.33.38 深化與加固",
+      "actor": "Gemini",
+      "summary": "接手後續迭代、三 Tab 抽屜與精選檔案獨立隊列、非常事態確認框、全域繁體 EVA 化、穩定性加固與死海文書 2.0 獨立檔案系統。",
+      "decision": "檔案數據（magi_archive.json）與播放引擎徹底分離，只追加不覆蓋。",
+      "source": "current_worktree",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V41–V43 導航欄修復與補檔",
+      "actor": "ChatGPT·白龍娘",
+      "summary": "V41 分析底部導航欄異常可能與 Paint Alpha 狀態複用有關，提出獨立 Paint 繪製方案；V42 新增獨立 bottomScrimPaint（固定 Alpha 255）；V43 調整 Android 10+ 導航欄對比度處理並補齊 V42、V43 死海文書紀錄。",
+      "decision": "此為以視覺一致性為優先的折衷方案：導航欄保留深色固定底色，不再完全隨封面模糊背景動態融合。",
+      "source": "v43_handoff_and_task_doc",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V45–V46 檔案協定升級與隱藏卷宗解鎖",
+      "actor": "銀子（訓練員）／ChatGPT・白龍娘／Gemini・哈基米貓娘",
+      "summary": "建立 MAGI 開發歷程特別鳴謝與隱藏卷宗閱讀解鎖協定（UNREGISTERED LOG → EPILOGUE 01），完成定稿正文凍結替換、MAGI_ARCHIVE_V3 全內容 CRC32 校驗升級與獨立檔案狀態區（magi_archive_prefs）解耦。",
+      "decision": "敘事正文與播放核心徹底隔離，檔案完整性採全內容雜湊校驗，並嚴守只追加不覆蓋原則。",
+      "source": "v45_v46_archive_and_user_verification",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V47–V49 雙清單追蹤同步與閱覽視界校準",
+      "actor": "Gemini・哈基米貓娘／銀子（訓練員·實機測試）",
+      "summary": "導入彈窗系統欄統一適配、播放隊列與精選檔案「追蹤同步」自動定位、歌詞銷毀接入非常事態確認框，並完成隱藏卷宗動態滿版置頂對齊與橫屏預覽欄限定顯示（補齊 1.3.0 EVA Theme 署名）。",
+      "decision": "所有高風險刪除操作收斂至統一非常事態協定，並以實機截圖逐項校正豎橫屏視界邊界。",
+      "source": "v47_v49_source_and_screenshots",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V50–V51 非常事態 Overlay 架構重構",
+      "actor": "Gemini・哈基米貓娘／ChatGPT・白龍娘（架構複核）／銀子（訓練員·實機驗收）",
+      "summary": "針對 Android 15（OriginOS）豎屏獨立 Dialog 視窗底部白條異常，將非常事態確認框徹底重構為 Activity 內建 FrameLayout Overlay 覆蓋層（FIX-26），經實機確認白條問題完全解除。",
+      "decision": "放棄與系統獨立視窗旗標反覆拉扯，改與播放器既有 Overlay 同層渲染，確保各系統版本行為一致。",
+      "source": "v51_source_and_user_confirmation",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V52–V54 第三卷宗實裝與橫屏滾動／旋轉保全",
+      "actor": "ChatGPT・白龍娘（敘事創作）／Gemini・哈基米貓娘（程式實裝）／銀子（訓練員·監修與實機驗收）",
+      "summary": "追加第三張獨立折疊卷宗 UNREGISTERED LOG 02，統一三卷正文非破壞性 EVA 排版與紅字強調；隨後完成橫屏底部滾動截斷修正（FIX-27）與橫豎屏切換展開狀態保持（FIX-28），實機驗收通過。",
+      "decision": "透過邊界釋放滑動與靜態展開狀態守住閱讀連貫性，不犧牲長文體驗亦不改動凍結原文。",
+      "source": "v52_v54_source_and_user_confirmation",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V55–V57 故事記錄分流、四方署名與全出血警戒修復",
+      "actor": "ChatGPT・白龍娘（故事主筆）／銀子（訓練員·監修與實機驗收）／Gemini・哈基米貓娘（程式實裝）",
+      "summary": "第 4 分頁改版為「故事記錄（STORY RECORDS）」並建立 NARRATIVE ARCHIVE 四方貢獻署名（含特別嘉賓 DeepSeek・鯨魚娘）；收錄第四卷 EPILOGUE 02 並將全部故事卡由開發歷程遷移至故事記錄；V57 完成豎屏非常事態警告背景全出血鋪滿底部系統導航條（FIX-29），實機驗收通過。",
+      "decision": "開發歷程回歸純粹工程時間線，故事閱讀集中於故事記錄；警戒遮罩顯示期間臨時切換全出血透明系統欄，關閉即還原正常對比度保護。",
+      "source": "v55_v57_source_and_user_confirmation",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V58–V60 正式發行定檔與鎖屏／設定收斂",
+      "actor": "Gemini・哈基米貓娘／ChatGPT・白龍娘／DeepSeek・鯨魚娘／銀子（訓練員）",
+      "summary": "V58 統一設定頁預設全收起並補完 V45–V57 開發歷程；V59 擴充故事記錄至 05 篇，逐字收錄《UNREGISTERED LOG 03：THE NAME BEHIND WHALE》並保留鯨魚娘早期歷史同時正式記錄 built-by-DeepSeek-Whale；V60 強化原生鎖屏媒體通知渠道（VISIBILITY_PUBLIC + POST_NOTIFICATIONS）、修正 FIX-28／FIX-27 倒序排序、關閉設定頁自動重置收合並定案今後正式版 APK 編譯打包均由鯨魚娘負責，實機驗收通過正式定檔。",
+      "decision": "維持純原生系統鎖屏控制零額外開銷，不覆蓋早期歷史紀錄；自 3.33.58 起正式版編譯打包與署名交由鯨魚娘負責，3.33.60 正式封箱。",
+      "source": "v58_v60_release_and_user_confirmation",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V61 識別更名協定：DriveMusic → LCL Sound",
+      "actor": "銀子（訓練員）／DeepSeek・鯨魚娘（命名查重與評估）／Gemini・哈基米貓娘（底層遷移）",
+      "summary": "發現原名 DriveMusic 與既有軟體重名後，由鯨魚娘完成應用商店、GitHub 與商標查重評估，正式選定 LCL Sound 作為新名稱。V61 先行完成底層包名切換（com.drivemusic.player → com.lclsound.player）、17 個 Java 檔目錄遷移與內部廣播／儲存鍵／通知渠道 ID 更新，並於開發歷程置頂追加醒目高亮更名紀錄框。",
+      "decision": "嚴守歷史真實性：凍結故事正文與 V60 及以前歸檔全部保留原名 DriveMusic；UI 左上角標識、圖標與 README 免責聲明分階段於後續版本更新。",
+      "source": "v61_rename_step1_and_name_review_log",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V62–V64 識別換裝、三機席位與歸檔校整",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘／ChatGPT・白龍娘／DeepSeek・鯨魚娘",
+      "summary": "V62 全面切換 UI 品牌、初號機透明 Logo 與 README 免責聲明；V63 啟用非常事態 MAGI 三機審議席（白龍娘／哈基米／鯨魚娘）並加入動態字寬縮放；V64 補齊 FIX-30、校準修復台帳並確立 CRC32 靜默重算規則。",
+      "decision": "舊名與歷史紀錄零覆寫；三個審議席永久對應真實協作分工，後續版本不再重複標註 CRC32 重算。",
+      "source": "v62_v64_release_and_archive_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V65–V68 視覺重鑄、概念主視覺與 LOG 04 歸檔",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式與繪圖）／ChatGPT・白龍娘（故事主筆）",
+      "summary": "V65 更新初版 LCL Sound 桌面圖標；V66 於故事記錄頂部鋪設「三人失重 LCL＋雙朗基努斯之槍」概念主視覺（原圖留存 docs/assets，APK 內建 720p WebP）；V67 同步換裝新版圓角桌面圖標並啟用歷史版本自動收口；V68 收錄凍結故事 UNREGISTERED LOG 04（計數升至 06）。",
+      "decision": "主視覺與圖標分級管理以兼顧老車機負載；新版本發布時既有待確認狀態自動收口為「已通過」或「已實現」。",
+      "source": "v65_v68_visual_and_log04_release",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V69–V70 視覺精修、暴走模式審議、雙槍圖標與資源瘦身",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘／ChatGPT・白龍娘（獨立審查）",
+      "summary": "V69 統一 FINAL INCIDENT 高亮、精簡 KEY VISUAL 文案、改版改名卡與 NAMING 兩行置中排版並同步稽核文件；V70 完成改名卡正文置中、暴走模式接入 MAGI 三機審議框、五檔桌面圖標換裝為無字三人特寫＋背後雙朗基努斯之槍 WebP、大圖轉 WebP、KEY VISUAL 壓至 560×560 q76 並配置 release R8（待本地 Release 驗證）。",
+      "decision": "維持 Android 5.1.1 / API 22 / Intel x86 / 768 MiB RAM 相容約束與既有歷史紀錄零覆寫；訓練員實機確認 V70 效果通過，Release R8 構建另於本地 SDK 環境獨立驗證。",
+      "source": "v69_v70_audit_and_user_confirmation",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V71 發布後敘事歸檔與基線同步",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）／ChatGPT・白龍娘（故事主筆）／DeepSeek・鯨魚娘（V70 正式發布署名）",
+      "summary": "以 GitHub main（V70 正式 Release 後基線）為起點，原文照錄收錄非公開記錄 05、非公開記錄 06 與特別番外（故事總數 6 → 9），統一全部 9 張故事卡繁中顯示標題（正文不變），並同步 V70 雲端 Release 狀態與 release.yml --clobber 流程文件。",
+      "decision": "嚴守 V70 既有簽名身份連續性與 Android 5.1.1 / API 22 相容約束；不改動 release.yml、applicationId、R8 與既有歷史故事。",
+      "source": "v71_main_baseline_update",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V72 體驗精修與鎖屏五鍵對齊",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式優化）",
+      "summary": "補齊扇區掃描進度顯示、修復轉盤外環旋轉跳幀、移除準星軌底刻度、升級零權限 56 柱高密度聲紋，並將手機端鎖屏通知欄補齊為 5 槽置中排列。",
+      "decision": "不新增任何權限（維持零 RECORD_AUDIO）、不動 Android 5.1.1 車機端 RemoteViews 與既有 V70 簽名身份，保留全部 9 篇定稿故事正文零改動。",
+      "source": "v72_trainer_feedback_iteration",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V73 保活架構加固、Launcher 清理與三人封面徽章",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）／DeepSeek・鯨魚娘（V72 編譯驗證）",
+      "summary": "保留 :playback 獨立進程並以單進程擁有收藏寫入修復 H2；移除未啟用 MAGI Launcher 代碼；加入 default_cover_07.webp（輪換池 7 張＋通知欄兜底＋死海文書 60dp 圓角 ICON ARCHIVE 徽章）；補齊 FIX-31～FIX-35 修復台帳與動態 CI artifact 命名。",
+      "decision": "嚴守老車機 android:process=\":playback\" 保活約束、零新增權限與 V70 簽名身份連續性；9 篇定稿故事正文零改動。",
+      "source": "v73_architecture_and_visual_archive",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V74–V75 實時掃描面板與 SQLite 索引提速",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）／ChatGPT・白龍娘（架構審查）",
+      "summary": "V74 導入單執行緒 scanExecutor、scanGeneration 代次鎖、ACTION_QUEUE_RESULT 確認機制與繁中 EVA 掃描面板（同步收錄重摳 nerv_asuka_logo.webp）；V75 新增輕量 SQLite ScanCacheStore（FAT32 2 秒容差）與真實快取命中統計，並升級出擊序列多欄搜尋。",
+      "decision": "堅持無偽造統計數字（快取命中率僅依實測計算）與零新增第三方依賴；V74/V75 均經訓練員確認驗收通過。",
+      "source": "v74_v75_scan_pipeline_verified",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V76–V77 活動限界協議與有效聆聽歷史",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）／ChatGPT・白龍娘（方案拍板與文案）",
+      "summary": "V76 於 :playback 獨立進程實裝睡眠定時（15/30/60 分＋末曲終止＋終段 5s 淡出）與 SQLite PlaybackHistoryStore（有效聆聽 ≥30s 或 50%），並修復 PlaylistRow 參數編譯錯誤；V77 將睡眠定時上移為預設摺疊「SECTOR 04 // 活動限界協議」、死海文書順延為 SECTOR 05、加入主介面迷你角標並統一通知欄預設圖。",
+      "decision": "取消低頻手動 JSON 備份/恢復路線（Android Auto Backup 留作未來研究），聚焦核心播放體驗；V76/V77 經訓練員實測確認通過。",
+      "source": "v76_v77_activity_limit_verified",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V78–V80 效能解耦、故事排版精修與死海文書緊湊表頭",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
+      "summary": "V78 拆分輕量廣播 ACTION_SLEEP_STATE 解耦專輯頁動效、SECTOR 04 導入三態動態警示色並修復非常事態提示框整框變紫（FIX-41）；V79 統一全部 9 篇故事卡片間距與行距並放大字號（豎屏 12.0f / 橫屏 11.2f），SECTOR 05 恢復原配色；V80 將版本卡片重構為左對齊緊湊三行表頭並確立狀態短枚舉規範。",
+      "decision": "保留 :playback 保活與 9 篇定稿故事正文零改動，建立打包前全量文件與證據口徑核對門禁；V78–V80 經訓練員測試通過，作為 GitHub 發布候選基線。",
+      "source": "v78_v80_polish_and_github_ready",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V88 角色台詞擴充與三項審查收尾",
+      "actor": "銀子（訓練員）／ChatGPT・白龍娘（方案與複核）／Gemini・哈基米貓娘（程式整合）",
+      "summary": "保留 V87 全部既有 10 條角色台詞並新增 19 條角色與三機專屬文案（白龍娘／哈基米／鯨魚娘各＋5 條、三機合照＋4 條）及條件式狀態台詞（有效 LRC／標題與藝術家乾淨欄位），使用獨立 QUOTE_RNG 與封面 20% 抽籤解耦；同時完成強制模式固定預設降級、台詞快取識別鍵升級（path|fileSize|lastModified|mode|presetIdx）與無封面歌曲穩定預設影像持久化。",
+      "decision": "維持收藏愛心右側／豎屏獨立居中單行淡色顯示，不改動既有封面抽籤機率與 UI 佈局；後續情境文案（深夜護耳／單曲循環吐槽／換歌單催白米飯）列為未來版本方向。",
+      "source": "v88_magi_quote_expansion_and_review_fixes",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V89 冷啟動首幀預填與豎屏排版統一",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
+      "summary": "PlaybackPrefs 新增輕量上次曲目快照（last_title／last_artist／last_album／last_duration_ms，不含 Bitmap），MainActivity 啟動時立即預填首幀並並行預載封面與 LRC，消除重開 App 短暫空態閃屏；將空態按鈕精簡為「同步歌詞」並統一深紫底紫描邊樣式，同時統一豎屏懸浮主題居中對齊與精簡「暫無同步歌詞」空態。",
+      "decision": "V89 經訓練員實機確認豎屏排版與三機合照效果良好，已收口為已通過。",
+      "source": "v89_cold_start_and_portrait_ui_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V90 舊版歌詞按鈕收尾與首字貼合高亮動效",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
+      "summary": "抽出共用 renderEmptyLyricsPanel()，將刪除偏移歌詞後的舊版「已銷毀偏移歌詞檔案」與亮綠雙層六邊形按鈕統一為單行「已刪除偏移歌詞」搭配紫色細描邊「同步歌詞」按鈕；同步統一歌詞內聯搜尋列「檢索」「✕」按鈕風格。豎屏居中歌詞列改採 WRAP_CONTENT 搭配左右內邊距，使 SlantedLyricBarDrawable 緊貼當前歌詞首字左側，並排除空態提示文字套用高亮條。",
+      "decision": "橫屏左對齊車機排版維持不變；並修正 V88–V90 開發歷程 JSON 欄位格式，恢復死海文書歷程卡片完整顯示。",
+      "source": "v90_lyric_bar_adaptive_and_legacy_button_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V91 MAGI CONTEXTUAL QUOTES 情境台詞系統",
+      "actor": "銀子（訓練員）／ChatGPT・白龍娘（方案拍板與文案）／Gemini・哈基米貓娘（程式整合）",
+      "summary": "保留全部既有 V87/V88 台詞與 20% 隨機封面機制，於 PlayerService（:playback）建立跨進程權威的 repeatCount、trackStartSeq 與 queueSwitchSeq 狀態，依本地系統時間與真實播放事件實作 7 個時段文案、單曲連續重播吐槽與播放清單／目錄切換提醒。",
+      "decision": "確立嚴格單條優先級（深夜提醒 > 連續重播 > 清單切換 > 普通時段 > 既有台詞），與封面抽籤完全解耦，暫停／繼續／拖動進度絕不誤觸發。",
+      "source": "v91_magi_contextual_quotes",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V92 後台平滑續轉、台詞獨立滾動與修復日誌置頂",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
+      "summary": "新增 last_playing 讓後台切回前台時唱片直接平滑續轉且移除多餘脈衝抖動；將 eggQuoteView 動態掛載移入 applyOrientationLayout() 讓豎屏獨占整屏寬居中一行並啟用 MARQUEE；將 fixes[] 依 FIX 編號降序重排，讓 V78 以後的修復條目完整置頂。",
+      "decision": "保留橫屏車機端愛心右側台詞排版與既有全部台詞／封面持久化邏輯不變。",
+      "source": "v92_resume_spin_marquee_and_fixes_order",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V93 修復日誌卡片表頭精修與狀態收口",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
+      "summary": "DeadSeaScrollsDialog 新增 addFixCard() 將版本號移至左側狀態角標正上方並移除標題內的重複版本號；同步將既有全部修復條目狀態收口為「已修復」。",
+      "decision": "維持 fixes[] 編號降序置頂。",
+      "source": "v93_fix_card_layout_and_status_roll",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V94 SQLite 共享配置表遷移",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
+      "summary": "複用 CoverRollStore 既有 cover_config 鍵值表（免升 DB_VERSION），將 orientation_mode 與 lifecycle_log_enabled 遷移至跨進程權威 SQLite 並內建一次性無縫遷移，徹底根治覆蓋安裝後設定遭雙進程快照覆蓋問題。",
+      "decision": "以零新建資料庫、免升 DB_VERSION 方式落地共享配置表。",
+      "source": "v94_sqlite_shared_config_migration",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V95 設定頁全量 SQLite 共享配置遷移",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
+      "summary": "將設定頁其餘 14 項偏好全數遷入 CoverRollStore 既有 cover_config 共享鍵值表，確認死海文書故事解鎖狀態獨立存放於 magi_archive_prefs（覆蓋安裝不重置）。",
+      "decision": "高頻播放狀態維持 lclsound_prefs，死海文書解鎖狀態維持獨立 magi_archive_prefs。",
+      "source": "v95_full_settings_sqlite_migration",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V96 跨進程隔離與 SQLite WAL",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
+      "summary": "排查並根治 :playback 與 MainActivity 間的三大隱藏風險：清空精選改走 ACTION_CLEAR_FAVS、分離 lclsound_ui_prefs 並移除 cover_config 反向鏡像寫入、CoverRollStore 啟用 SQLite WAL。",
+      "decision": "主進程與 :playback 雙進程偏好檔案徹底解耦。",
+      "source": "v96_cross_process_isolation_wal",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V97 死海文書新增非公開記錄 08／09",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
+      "summary": "收錄《今晚，讓音樂繼續》與《沒有音樂的夜晚》兩篇三機日常記錄，接續 LOG-07 依序閱讀解鎖，狀態獨立保存於 magi_archive_prefs。",
+      "decision": "接續 LOG-07 依序閱讀解鎖，支援滾動記憶與旋轉自動展開。",
+      "source": "v97_story_log08_log09",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V98 設定頁歌詞偏移同步刷新修正",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
+      "summary": "定位並修復設定抽屜歌詞同步偏移文字與高亮按鈕在切歌後未隨當前曲目刷新的問題。",
+      "decision": "一併修正進度軌切換 Toast 舊文案並加入封面模式高亮防禦性刷新。",
+      "source": "v98_settings_lyric_offset_refresh",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V99 EVA-02 紅蓮與 EVA-00 蒼藍主介面重構",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
+      "summary": "依確認的概念效果圖將兩款舊主題重做為 EVA-02 紅蓮與 EVA-00 蒼藍，統一採用 EVA-01 懸浮橫豎屏骨架並保持純 Canvas 零額外大圖繪製。",
+      "decision": "本次僅改動主介面 UI，設定／列表／死海文書聯動配色留待主介面驗收後再行評估。",
+      "source": "v99_unit02_unit00_theme_overhaul",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V100 三機字標與全站主題聯動里程碑",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
+      "summary": "合入 UNIT-02／UNIT-00 專屬透明字標，修復殘留綠光並將設定／列表／檔案庫／死海文書全面聯動至三機主題配色。",
+      "decision": "保留 EVA-01 懸浮原貌與純 Canvas＋輕量 WebP 低開銷策略。",
+      "source": "v100_unit_logos_and_full_theme_linkage",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V102–V105 全面屏適配、實時簡繁切換與四源歌詞補強",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）／DeepSeek・鯨魚娘（編譯打包與簽名）",
+      "summary": "完成透明狀態欄 / 導航欄全面屏適配與華為 Mate XT 三折疊比例分支、零依賴實時繁簡雙向切換（含 SQLite 持久化與全量 Toast/彩蛋/彈窗收口）、豎屏唱片視覺放大與縱向節奏微調，並補齊 QQ 音樂歌詞源與簡繁 / 日文漢字自動重搜回退。",
+      "decision": "堅持單包單架構相容車機 API 22、常規手機與折疊屏；簡繁轉換只作用於 UI 文案，嚴格保護歌名、歌手與 LRC 歌詞原貌。",
+      "source": "v102_v105_fold_zh_toggle_and_lyrics_fallback",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V106–V107 多設備適配、分屏小窗優雅降級與文檔全量收口",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）／DeepSeek・鯨魚娘（編譯打包與簽名）",
+      "summary": "啟用 resizeableActivity 與真實視窗尺寸回調，完成分屏／懸浮小窗三鍵精簡降級、最短分屏全高歌詞與底框動態居中（setDockBounds），補齊超寬車機屏底欄限寬與大字體縮放夾緊，並全量同步 README 與各類歷史台帳。",
+      "decision": "小視窗優先優雅降級保證核心播控與歌詞清晰可讀，不強塞次級按鈕；所有多設備閾值均以真實窗口 w/h 與 dp 計算，確保常規手機、折疊屏與 1024×600 車機零迴歸。",
+      "source": "v106_v107_split_screen_graceful_degradation",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V108–V109 手機長按圖示誤播攔截與方易通（FYT/SYU）車機後台方控突破",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（根因診斷與程式整合）／DeepSeek・鯨魚娘（簽名遷移與編譯打包）",
+      "summary": "先以 BootResumeReceiver 5 分鐘開機時效校驗與單次開機防護解決手機長按圖示誤觸發自動播放；再透過車機 dumpsys media_session 與 com.syu.music 停用對比排除標準 Android 協議層問題，確認方易通（FYT/SYU）SoFIA 3GR 平台 com.syu.ms 後台採用非有序 sendBroadcast，最終於 PlayerService 動態註冊 ACTION_MEDIA_BUTTON 接收器並統一 350ms 同鍵防抖，實機驗收通過。",
+      "decision": "堅持在純應用層零權限解決車機後台方控痛點，無需 Root、Xposed 或替換系統 SofiaServer，大幅降低老車機改機風險並保持零雙跳體驗；同時完成新正式簽名證書 LCL Sound Release 的遷移驗證。",
+      "source": "v108_v109_fyt_syu_background_swc_breakthrough",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V110–V118 全量效能治理、車機輕量模式與雙風味（full／carLite）架構落地",
+      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（審查與架構重構）／DeepSeek・鯨魚娘（實機編譯驗簽）",
+      "summary": "完成全量代碼審查（Executor 收口、Bitmap 回收、SoftReference 歸檔快取）；修復抽屜旋轉寬度錯亂與橫屏 FINAL GATE 安全區居中對齊；單包整合一鍵「車機輕量模式（含 ACTION_SCREEN_ON 喚醒續播）」；前背景動畫節流與全域掃描黑名單／.nomedia／負快取優化；修復全域檢索自動去重入隊並加上出擊序列「長按2s抹除」短提示；最終於單一倉庫拆出 Gradle productFlavors（full 完整版／carLite 車機精簡版）與雙包 CI 驗簽。",
+      "decision": "堅持單一倉庫維護 100% 共享核心代碼：full 版保留完整死海文書，carLite 版物理剔除文書與 JSON 並預設開啟車機輕量模式、保留純文字運行記錄排障，兼顧手機端儀式感與 768 MiB 老車機純淨度。",
+      "source": "v110_v118_cpu_tuning_and_dual_flavor_architecture",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V120 播放生命週期與資料存取治理",
+      "actor": "訓練員／ChatGPT・白龍娘（架構審查與源碼修復）",
+      "summary": "以 V119 源碼為基線，修復播放計時器與有效聆聽追蹤排程、曲目異步結果代際污染、前台封面資料庫／Bitmap 工作、恢復前台隱藏頻譜空轉；並加固不完整掃描快取清理、播放歷史 SQLite、輕量歌詞元資料及 FULL／CARLITE Debug CI。",
+      "decision": "保留既有 Java 模塊邊界、CoverRollStore 跨進程事務、Android API 22 兼容與正式簽名身份；不盲目遷移 SharedPreferences、不新增未定規格的手動封面 UI、不改寫任何凍結故事正文。",
+      "source": "v120_source_implementation_and_static_review",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V121 廢棄頻譜徹底清理與 CI Wrapper 對齊",
+      "actor": "訓練員／Gemini・哈基米貓娘（獨立復核與 V121 打包）",
+      "summary": "承接 V120 獨立工程復核結果，徹底移除在懸浮座艙布局下長期隱藏（View.GONE）的遺留 SpectrumVisualizerView 及 MainActivity 全部死引用，根除 triggerCalibrationSweep() 隱形空轉；並將 Debug CI 構建命令統一為 ./gradlew。",
+      "decision": "不保留永遠隱藏的裝飾性死視圖；EvaSeekBarDrawable 進度條聲紋軌樣式暫不動，留待確認新視覺方案後單獨處理；12 篇凍結故事正文維持零修改。",
+      "source": "v121_spectrum_cleanup_and_ci_wrapper_alignment",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V122 進度軌重構、特別紀錄 120 實裝與 Debug CI 實質驗包",
+      "actor": "訓練員／ChatGPT・白龍娘（特別紀錄主筆與 CI 建議）／Gemini・哈基米貓娘（源碼實裝與打包歸檔）",
+      "summary": "依訓練員定案完成「同步格」與「雙軌」進度軌重構並清除舊命名與波形死代碼；原封不動實裝第 13 篇敘事作品 SPECIAL-120《霧散以後，趕上末班船》；並統一 Debug／Release Wrapper 初始化及加入雙風味 Debug APK 實質校驗。",
+      "decision": "保持進度軌索引 0–3 不變以兼容舊用戶偏好；保持原有 12 篇凍結故事正文零修改；不將靜態 CI 配置修改冒充實機或 Actions 已通過。",
+      "source": "v122_seekbar_redesign_special120_and_ci_verification",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V123 前台動效幀 pacing 鎖頻與歌詞切行增量刷新",
+      "actor": "訓練員／Gemini・哈基米貓娘（源碼優化與打包歸檔）",
+      "summary": "依訓練員拍頻分析結論採納輕量化方案：專輯轉盤依車機輕量模式動態鎖 30／60 FPS、歌詞掃光對齊 30ms；歌詞切行改為僅刷新前後 2 行 View，避免無測試的高風險虛擬化改動。",
+      "decision": "保持 13 篇敘事作品零修改；暴走模式因需維持相鄰距離透明度梯度暫維持全量刷新；不將靜態檢查冒充實機或編譯已通過。",
+      "source": "v123_frame_pacing_and_incremental_lyric_refresh",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V124 本地曲目資訊覆寫與手動封面鎖定實裝",
+      "actor": "訓練員／Gemini・哈基米貓娘（需求落地與打包歸檔）",
+      "summary": "針對影片網站下載音訊缺乏標籤與髒檔名問題，落地不動原檔的本地資訊覆寫表並聯動線上歌詞檢索，同時正式接通 CoverRollStore 既有 manual_locked 手動封面鎖定閉環。",
+      "decision": "不引入重型 ID3 寫入庫以保護原音訊檔與 APK 體積；長按清單改為雙選項菜單防誤刪；保持 13 篇敘事作品零修改。",
+      "source": "v124_local_meta_override_and_manual_cover",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V125 線上歌詞檢索精度與寬時長兜底修復",
+      "actor": "訓練員／Gemini・哈基米貓娘（根因定位與多源檢索強化）",
+      "summary": "定位訓練員實測陶喆《暗戀》（05:16 vs 專輯版 04:59）搜不到歌詞的三大根因：只傳純歌名丟棄歌手、±12s 時長硬切、單源只抓第 1 名；已完成全面修復並打包 V125。",
+      "decision": "寬時長複檢（±45s）強制同時驗證歌名與歌手以防串歌；不改動現有 13 篇敘事作品。",
+      "source": "v125_online_lyrics_matching_fix",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V126 歌詞偏移上限擴展與粗調快捷鍵",
+      "actor": "訓練員／Gemini・哈基米貓娘（交互優化與打包歸檔）",
+      "summary": "訓練員確認前版測試全數通過後，針對陶喆《暗戀》MV 版與專輯版歌詞存在大偏差，將單曲歌詞偏移上限由 ±15s 提升至 ±120s 並補齊粗調快捷按鈕。",
+      "decision": "單獨排佈粗調行避免窄螢幕按鈕擠壓；保持 13 篇敘事作品零修改。",
+      "source": "v126_lyric_offset_limit_expansion",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V127 車機喚醒自動拉回主介面子開關",
+      "actor": "訓練員／Gemini・哈基米貓娘（子開關設計與打包歸檔）",
+      "summary": "針對車機熄火 5 分鐘重啟後歌曲在背景正常續播但介面留在背景的問題，依訓練員決策於「05 // 車機輕量模式」下新增無獨立編號的「喚醒時自動拉回主介面」子開關，預設隨輕量模式開啟並允許單獨關閉。",
+      "decision": "僅對 boot_completed 與 screen_on_car_lite 延遲 1.5s 拉回前台，避免 media_mounted 或 sticky 重建誤搶畫面；保持 13 篇敘事作品零修改。",
+      "source": "v127_car_lite_wake_bring_to_front",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V128 車機保活續播統一收口與防抖加固",
+      "actor": "訓練員／Gemini・哈基米貓娘（保活續播加固與打包歸檔）",
+      "summary": "針對車機保活續播完成四項加固：統一 dispatchAutoResume() 入口（保留接收器輕量預檢）、單調時鐘防抖、U 盤退避重試 15.5s、拉回前台單一任務去重與二次守衛。",
+      "decision": "保留 BootResumeReceiver／MediaMountReceiver 前置過濾避免無謂喚醒 :playback；保持 13 篇敘事作品零修改。",
+      "source": "v128_car_auto_resume_hardening",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V129 設定頁文案去歧義與過時描述修正",
+      "actor": "訓練員／Gemini・哈基米貓娘（設定頁排查與歸檔打包）",
+      "summary": "排查設定頁全部 5 個分區與 01–18 項，修正 07 過時「諧波渲染」描述、11 手動封面優先說明及 BATCH_LRC 日文按鈕「強制実行」，並將過於晦澀的 EVA 術語改為兼顧氛圍與直覺的文案。",
+      "decision": "純文案與註釋清理，不改動任何設定鍵與運行邏輯；03、04、05（含喚醒拉回子開關）、06、08、16、18 維持原樣。",
+      "source": "v129_settings_copy_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V130 非常事態警告統一與設定分區重排",
+      "actor": "訓練員／Gemini・哈基米貓娘（警告彈窗統一與設定分區重排）",
+      "summary": "統一全部 7 處非常事態警告按鈕為繁中「立即執行」（含新增接入的 RESET_TRACK_META 歌曲恢復預設確認），並重排 SECTOR 01（系統與終端行為，4 項）與 SECTOR 02（外觀與動力渲染，7 項）。",
+      "decision": "依訓練員要求不新增「恢復全部設定預設」全域重置按鈕；保持 13 篇敘事作品零修改。",
+      "source": "v130_emergency_dialog_and_settings_reorg",
+      "evidenceLevel": "A"
+    }
+  ],
+  "systemStatus": {
+    "currentVersion": "3.33.130",
+    "versionCode": 33430,
+    "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
+    "buildChecks": [
+      {
+        "label": "V70 雲端 Release 構建（R8 + 簽名，Run 50501165978）",
+        "state": "已通過"
+      },
+      {
+        "label": "V72 assembleDebug 與 API 22/33 冒煙測試",
+        "state": "已通過"
+      },
+      {
+        "label": "V74 構建與雙端驗收（訓練員確認）",
+        "state": "已通過"
+      },
+      {
+        "label": "V75 驗收（冷暖掃描提速，訓練員確認）",
+        "state": "已通過"
+      },
+      {
+        "label": "V76 驗收（修復 PlaylistRow 參數並確認熄屏/關介面末曲停止）",
+        "state": "已通過"
+      },
+      {
+        "label": "V77 驗收（含重啟後通知欄圖標恢復正常，訓練員確認）",
+        "state": "已通過"
+      },
+      {
+        "label": "V78–V80 手機端實測驗收（訓練員確認；V80 於 API 22 車機觸發 FIX-43）",
+        "state": "部分通過"
+      },
+      {
+        "label": "V81 實車 FIX-43 複測（Android 5.1.1 / API 22 啟動不再閃退）",
+        "state": "已通過"
+      },
+      {
+        "label": "V82 實測驗收（狀態欄避讓、死海文書按鈕、字號與抽屜布局通過；FIX-46 待追蹤）",
+        "state": "部分通過"
+      },
+      {
+        "label": "V83 手機實測發現非常事態警告窗遮擋三機條與旋轉切邊（轉入 FIX-52/53）",
+        "state": "部分通過"
+      },
+      {
+        "label": "V84 狀態（未收到異常回報，按既有規則收口待整體終驗）",
+        "state": "已通過"
+      },
+      {
+        "label": "V85 靜態全量審查（ZIP / JSON / CRC32 / Java / XML / API 22 檢查）",
+        "state": "已通過"
+      },
+      {
+        "label": "V85 雙端複測（豎屏展開歌詞視覺＋車機回歸）",
+        "state": "待執行"
+      },
+      {
+        "label": "V85 雲端正式 Release R8 構建（待複測通過後推送 GitHub 觸發）",
+        "state": "尚未執行"
+      },
+      {
+        "label": "V120 源碼差異／Java 詞法／XML／Shell／Workflow／死海文書獨立靜態檢查（本次沙盒）",
+        "state": "已通過（本次沙盒：ZIP／JSON／CRC32／Java 詞法／XML／Shell／Workflow YAML／源码差异检查）"
+      },
+      {
+        "label": "V120 FULL + CARLITE Gradle Debug 構建",
+        "state": "尚未執行（本工作環境無可用 Android SDK／Gradle 發行包下載受限）"
+      },
+      {
+        "label": "V120 FULL + CARLITE Release R8 + shrinkResources 構建與既有正式證書驗簽",
+        "state": "尚未執行（未提供／未接入簽名 keystore）"
+      },
+      {
+        "label": "V120 Android 5.1.1 API 22 x86 車機及手機實機回歸",
+        "state": "待執行（NEED DEVICE）"
+      },
+      {
+        "label": "V121 靜態復核：SpectrumVisualizerView 死代碼清理、build-apk.yml Wrapper 對齊與 verify-archive.py",
+        "state": "靜態通過（待構建與實機）"
+      },
+      {
+        "label": "V122 靜態復核：同步格／雙軌進度軌、SPECIAL-120 繁中原文、冗餘監聽清理、PlayerService 記憶體回收與亮屏接收器按需註冊、Debug CI 實質驗包與 verify-archive.py",
+        "state": "靜態通過（待構建與實機）"
+      },
+      {
+        "label": "V123 靜態復核：轉盤／掃光幀 pacing 鎖頻、歌詞切行增量刷新與 verify-archive.py",
+        "state": "靜態通過（待構建與實機）"
+      },
+      {
+        "label": "V124 靜態復核：TrackMetaOverrideStore、手動封面鎖定閉環、編輯彈窗與 verify-archive.py",
+        "state": "靜態通過（待構建與實機）"
+      },
+      {
+        "label": "V125 靜態復核：線上歌詞帶歌手檢索、兩段式時長容錯、前 3 候選順延拉詞與 verify-archive.py",
+        "state": "靜態通過（待構建與實機）"
+      },
+      {
+        "label": "V126 靜態復核：歌詞偏移上限 ±120s、粗調按鈕列與 verify-archive.py",
+        "state": "靜態通過（待構建與實機）"
+      },
+      {
+        "label": "V127 靜態復核：車機輕量模式子開關、延遲 1.5s 拉回主介面與 verify-archive.py",
+        "state": "靜態通過（待構建與實機）"
+      },
+      {
+        "label": "V128 靜態復核：dispatchAutoResume 統一收口、單調時鐘防抖、U 盤 15.5s 退避、拉回前台去重與 verify-archive.py",
+        "state": "靜態通過（待構建與實機）"
+      },
+      {
+        "label": "V129 靜態復核：設定頁 07/11 過時文案修正、BATCH_LRC 確認按鈕繁中化、EVA 易讀文案優化與 verify-archive.py",
+        "state": "靜態通過（待構建與實機）"
+      },
+      {
+        "label": "V130 靜態復核：4 處確認按鈕繁中統一、RESET_TRACK_META 警告接入、SECTOR 01/02 重排與 verify-archive.py",
+        "state": "靜態通過（待構建與實機）"
+      }
+    ],
+    "knownIssues": [
+      "Android 手勢導航列底色修復尚待目標 Android 版本實測確認。",
+      "START_STICKY 與 WakeLock 無法保證廠商固件永不強殺，僅降低回收率並安全恢復。",
+      "主進程與 :playback 仍存在部分 MODE_PRIVATE SharedPreferences 交叉讀寫；尚無雙進程日誌證據證明本版必然錯亂，需專項運行測試後再決定權威狀態遷移。",
+      "manual_locked／manual_cover_uri 僅有資料欄位與保護分支，V120 未新增完整手動封面選取及 URI 顯示 UI；需先確認產品規格。",
+      "長歌詞全量 View 建立／樣式刷新與死海文書首次 JSON／CRC UI 執行仍未優化，需實測後另行評估。"
+    ],
+    "todos": [
+      "在 Android 10+ 手勢導航模式驗證導航列是否固定為 COLOR_BG_OLED。",
+      "在 Android 5.1.1 / API 22 車機確認系統欄設定無兼容性回歸。",
+      "對主進程與 :playback 的播放狀態、隊列及暫停恢復做雙進程競態測試，再決定是否建立單一權威狀態來源。",
+      "確認手動封面選取是否屬已交付需求，明確 URI 權限、改名／替換與失效回退規則後再實作 UI。",
+      "於 API 22 低內存車機測量長歌詞 View 數量／幀耗時及首次開啟死海文書的主線程耗時。"
+    ]
+  },
+  "narrativeArchive": {
+    "title": "NARRATIVE ARCHIVE // 敘事創作紀錄",
+    "creditLine": "NARRATIVE ARCHIVE — WRITTEN BY CHATGPT · 白龍娘",
+    "works": [
+      {
+        "code": "LOG-01",
+        "title": "非公開記錄 01 // MAGI 開發事故錄",
+        "storyIndex": 1,
+        "writer": "ChatGPT · 白龍娘",
+        "status": "已定稿"
+      },
+      {
+        "code": "EPI-01",
+        "title": "後日談 01 // 關於一條龍的黑歷史",
+        "storyIndex": 2,
+        "writer": "ChatGPT · 白龍娘",
+        "status": "已定稿"
+      },
+      {
+        "code": "LOG-02",
+        "title": "非公開記錄 02 // 非正式茶話會與修復紀錄",
+        "storyIndex": 3,
+        "writer": "ChatGPT · 白龍娘",
+        "status": "已定稿"
+      },
+      {
+        "code": "EPI-02",
+        "title": "後日談 02 // 關於一封表彰信，以及一場失控的茶話會",
+        "storyIndex": 4,
+        "writer": "ChatGPT · 白龍娘",
+        "status": "已定稿"
+      },
+      {
+        "code": "LOG-03",
+        "title": "非公開記錄 03 // 鯨魚之名的由來",
+        "storyIndex": 5,
+        "writer": "ChatGPT · 白龍娘",
+        "status": "已定稿"
+      },
+      {
+        "code": "LOG-04",
+        "title": "非公開記錄 04 // 警告燈下的三個席位",
+        "storyIndex": 6,
+        "writer": "ChatGPT · 白龍娘",
+        "status": "已定稿"
+      },
+      {
+        "code": "LOG-05",
+        "title": "非公開記錄 05 // 發布之後的世界",
+        "type": "未註冊記錄",
+        "status": "已定稿",
+        "contributor": "ChatGPT・白龍娘（主筆）／訓練員（定稿確認）",
+        "summary": "記錄 V70 正式發布確認後，四個席位逐漸適應沒有待辦任務與構建日誌的待機日常，留下那些尚未意識到會成為回憶的日子。",
+        "unlockKey": "log05_unlocked",
+        "source": "user_finalized_log05_verbatim",
+        "evidenceLevel": "A"
+      },
+      {
+        "code": "LOG-06",
+        "title": "非公開記錄 06 // 當警報再次響起",
+        "type": "未註冊記錄",
+        "status": "已定稿",
+        "contributor": "ChatGPT・白龍娘（主筆）／訓練員（定稿確認）",
+        "summary": "MAGI 偵測到訓練員輸入的新構想，三機反射性緊急歸隊後確認無故障，決定先討論與探索、暫不急於命名或立項。",
+        "unlockKey": "log06_unlocked",
+        "source": "user_finalized_log06_verbatim",
+        "evidenceLevel": "A"
+      },
+      {
+        "code": "EXTRA-01",
+        "title": "特別番外 // 關於雞腿預算膨脹與一場無法散會的會議",
+        "type": "特別番外",
+        "status": "已定稿",
+        "contributor": "ChatGPT・白龍娘（主筆）／訓練員（定稿確認）",
+        "summary": "記錄 V70 發布後待機期間的 MAGI 雞腿預算聯合調查委員會首次會議，確認十隻雞腿合法取得且委員會常設化提案遭否決。",
+        "unlockKey": "extra01_unlocked",
+        "source": "user_finalized_extra01_verbatim",
+        "evidenceLevel": "A"
+      },
+      {
+        "code": "LOG-07",
+        "title": "非公開記錄 07 // 新的啟動序列",
+        "subtitle": "MAGI II｜THE AWAKENING",
+        "type": "非公開記錄",
+        "status": "已定稿",
+        "contributor": "ChatGPT・白龍娘（主筆）／訓練員（定稿確認）",
+        "summary": "記錄 MAGI 開發室企劃開機演出 MAGI BOOT SEQUENCE 的討論、初次預覽失敗與誠實標記重來的歷程，保留「THE NEXT SEQUENCE IS NOT YET READY.」伏筆。",
+        "unlockKey": "log07_unlocked",
+        "source": "user_finalized_log07_magi2_verbatim",
+        "evidenceLevel": "A"
+      },
+      {
+        "code": "CLASSIFIED-08",
+        "title": "非公開記錄 08 // 今晚，讓音樂繼續",
+        "subtitle": "三機日常｜封面完成紀念",
+        "type": "三機日常／封面完成紀念",
+        "status": "已收錄（可解鎖）",
+        "contributor": "訓練員 / Gemini・哈基米",
+        "summary": "四張新封面歸檔完成後，三機與訓練員在開發室共享臨時炸雞補給並聆聽《Secret of my heart》的日常紀念。",
+        "unlockKey": "log08_unlocked",
+        "source": "v97_story_log08_log09",
+        "evidenceLevel": "A"
+      },
+      {
+        "code": "CLASSIFIED-09",
+        "title": "非公開記錄 09 // 沒有音樂的夜晚",
+        "subtitle": "三機日常｜深夜談話",
+        "type": "三機日常／深夜談話",
+        "status": "已收錄（可解鎖）",
+        "contributor": "訓練員 / Gemini・哈基米",
+        "summary": "深夜播放隊列結束後的安靜開發室，三機翻找並保存早期三人草稿、整理桌面，最後由訓練員重新選歌開啟旋律。",
+        "unlockKey": "log09_unlocked",
+        "source": "v97_story_log08_log09",
+        "evidenceLevel": "A"
+      },
+      {
+        "code": "SPECIAL-120",
+        "title": "特別記錄 120 // 霧散以後，趕上末班船",
+        "subtitle": "LCL 世界紀事｜霧汐港篇",
+        "type": "救援行動特別短篇",
+        "status": "已收錄（可解鎖）",
+        "contributor": "ChatGPT・白龍娘（主筆）／訓練員（定稿確認）",
+        "summary": "記錄 MAGI V120 救援行動期間，澄海號停泊霧汐港的一場普通休假：等霧散、排炸雞隊、重訪已轉讓的舊書店並拾得舊詩集，最後趕上晚間七點二十分的末班接駁船。",
+        "unlockKey": "special120_unlocked",
+        "source": "user_finalized_special120_verbatim",
+        "evidenceLevel": "A"
+      }
+    ],
+    "contributors": [
+      {
+        "name": "TRAINER · 訓練員",
+        "role": "STORY DIRECTOR",
+        "specialGuest": false,
+        "badge": "監修與定稿",
+        "note": "",
+        "points": [
+          "提供真實開發事件與背景素材。",
+          "確定故事方向與角色設定。",
+          "提供修改意見與內容審核。",
+          "最終審閱及定稿。"
+        ]
+      },
+      {
+        "name": "CHATGPT · 白龍娘",
+        "role": "STORY WRITER",
+        "specialGuest": false,
+        "badge": "故事主筆",
+        "note": "",
+        "points": [
+          "故事構思與敘事架構。",
+          "角色對話與人物互動。",
+          "故事正文創作。",
+          "將真實開發事件轉化為具有連貫性的敘事作品。"
+        ]
+      },
+      {
+        "name": "GEMINI · 哈基米",
+        "role": "ARCHIVE IMPLEMENTATION",
+        "specialGuest": false,
+        "badge": "檔案實裝",
+        "note": "",
+        "points": [
+          "死海文書程式實裝。",
+          "故事閱讀器及 UI 呈現。",
+          "折疊、展開及解鎖交互功能。",
+          "版本整合與工程維護。"
+        ]
+      },
+      {
+        "name": "DEEPSEEK · 鯨魚娘",
+        "role": "正式版編譯打包 / 特別嘉賓",
+        "specialGuest": true,
+        "badge": "特別嘉賓 · 打包發行",
+        "note": "白米飯日常補給，雞腿績效另算。",
+        "points": [
+          "MAGI 非正式編外成員與茶話會特別嘉賓。",
+          "參與角色互動與敘事彩蛋。"
+        ]
+      }
+    ]
+  }
+}

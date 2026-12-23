@@ -1,0 +1,79 @@
+plugins {
+    id 'com.android.application'
+}
+
+def releaseKeystoreFile = System.getenv('LCLSOUND_KEYSTORE_FILE')
+def releaseSigningRequested = releaseKeystoreFile != null && !releaseKeystoreFile.trim().isEmpty()
+if (releaseSigningRequested) {
+    ['LCLSOUND_KEYSTORE_PASSWORD', 'LCLSOUND_KEY_ALIAS', 'LCLSOUND_KEY_PASSWORD'].each { name ->
+        def value = System.getenv(name)
+        if (value == null || value.trim().isEmpty()) {
+            throw new GradleException("Missing required signing environment variable: " + name)
+        }
+    }
+    if (!file(releaseKeystoreFile).exists()) {
+        throw new GradleException("Release keystore file not found: " + releaseKeystoreFile)
+    }
+}
+
+android {
+    namespace 'com.lclsound.player'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.lclsound.player'
+        minSdk 22
+        targetSdk 28
+        versionCode 33430
+        versionName '3.33.130'
+    }
+
+    signingConfigs {
+        if (releaseSigningRequested) {
+            release {
+                storeFile file(releaseKeystoreFile)
+                storePassword System.getenv('LCLSOUND_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('LCLSOUND_KEY_ALIAS')
+                keyPassword System.getenv('LCLSOUND_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (releaseSigningRequested) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    flavorDimensions 'edition'
+    productFlavors {
+        full {
+            dimension 'edition'
+            buildConfigField 'boolean', 'HAS_ARCHIVE', 'true'
+        }
+        carLite {
+            dimension 'edition'
+            buildConfigField 'boolean', 'HAS_ARCHIVE', 'false'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        // targetSdk 28 is required for the Android 5.1.1 car head-unit target.
+        // Google Play's targetSdk >= 33 policy does not apply to this sideloaded release.
+        disable 'ExpiredTargetSdkVersion'
+    }
+}

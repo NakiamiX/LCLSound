@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+**/build/
+
+# Local Android SDK path (machine-specific)
+local.properties
+
+# IDE / editor state
+.idea/
+*.iml
+
+# Signing material: never commit private keys or signing passwords
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+keystore.properties
+
+# OS metadata
+.DS_Store
+Thumbs.db

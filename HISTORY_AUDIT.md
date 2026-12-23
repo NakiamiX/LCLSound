@@ -1,0 +1,174 @@
+# HISTORY_AUDIT — 历史版本与修复整合审计报告
+
+## 资料来源
+1. **本地已核实归档 ZIP（97 份）**：位于工作区 `output/` 目录，元数据索引见 `archive/ARCHIVE_INDEX.md`（未将 97 份原始 ZIP 嵌套打包进本源码包；原始文件未修改、未覆盖）。
+2. **ChatGPT 历史交付记录（用户已核实）**：补充了 `0.3`、`0.4 Lyrics`、`0.5 UI`、`0.6 Integrated` 四个早期源码交付节点，以及 `1.0`–`1.6` 阶段的演进脉络。
+3. **当前源码内嵌履历与构建日志**：涵盖 `3.33.17`–`3.33.38` 的详细变更与编译修复记录。
+
+## 补充前后历史完整度对比
+- **补充前（V36 初版文档）**：`0.4`–`3.33.16` 几乎合并为单一「待核实」区间，未记录 `0.3`、`0.5`、`0.6` 与 ChatGPT 早期协作历史。
+- **补充后（本版 V36 文档）**：
+  - **资料完整（明确功能/修复记录 + 可追溯证据）**：`0.4 Lyrics`、`0.5 UI`、`0.6 Integrated`（注：0.5/0.6 为对话记录完整、原 ZIP 缺失）、`3.33.17`–`3.33.38`。
+  - **部分完整（有归档 ZIP 与阶段说明，逐小版本细节待核实）**：`1.0.0`、`1.1.0`、`1.2.2`、`1.3.0`、`1.3.1`–`1.3.5`、`1.5.2`–`1.6.0`。
+  - **仅交付记录可追溯（原 ZIP 与内部功能均待核实）**：`0.3`。
+  - **仅归档 ZIP 元数据（细粒度变更待核实）**：`2.0.0`–`2.2.5`、`3.0.0`–`3.33_V16`。
+
+## 证据分级说明
+- **A 级（当前源码 / 实检 ZIP 内容）**：`0.4_Lyrics_github.zip` 与 `1.0`–`1.6` ZIP 文件结构、`3.33.17`–`3.33.38` 当前源码。
+- **B 级（用户核实的 ChatGPT 历史交付记录）**：`0.3`（无原 ZIP）、`0.4`–`0.6`（其中 `0.5`/`0.6` 无原 ZIP）、早期 AI 协作归属。
+- **C 级（待核实）**：`0.3` 具体功能、`1.0`–`1.6` 逐小版本 diff、`2.0.0`–`3.33_V16` 细粒度文字说明、`FIX-13` / `FIX-14` 具体代码改动。
+
+## 真实性核查声明
+- 未把任何源码 ZIP 交付写成 APK 构建成功。
+- 未把静态代码检查写成 Gradle 编译通过。
+- 未把模拟器测试写成 Android 5.1.1 实机测试。
+- `archive/ARCHIVE_INDEX.md` 仅为索引，未声称 97 份原始 ZIP 已打包进本源码包。
+- 本次补充**未修改**任何 Java/XML 源码、播放引擎或 UI。
+
+## 归档与修复统计
+- **已核实历史 ZIP**：97 份（索引于 `archive/ARCHIVE_INDEX.md`）。
+- **已核实补充早期记录**：4 个（`0.3`、`0.4 Lyrics`、`0.5 UI`、`0.6 Integrated`）。
+- **已整理修复台账**：15 项（`FIX-01`–`FIX-15`，其中 `FIX-01`–`FIX-12` 及 `FIX-15` 已确认在当前 `3.33.38` 源码中，`FIX-13`–`FIX-14` 标注待核实/已被后续实现替代）。
+- **已整理功能演进**：22 项核心模块（含首次引入版本待核实标注）。
+
+
+## V42 / V43 补充审计（2026-12-18）
+- 收到并检查 `DriveMusic_3.33_MAGI_V42_white_dragon_fix.zip`：ZIP 完整性通过；源码版本为 3.33.42 / 33342。
+- 确认 V42 已修改 `EvaThemeViews.MagiHudBackgroundView`，新增独立 `bottomScrimPaint`，避免复用 Alpha=56 的 `washPaint`。
+- 发现 V42 的 `app/src/main/assets/magi_archive.json` 仍停留在 3.33.41 / 33341，版本数、FIX 台账与 CRC32 均未包含 V42；这是 V42 归档遗漏，本次 V43 已补录。
+- V43 针对用户四张实机截图呈现的手势导航栏透底现象，将 API 29+ `setNavigationBarContrastEnforced(false)` 改为 `true`。这是基于截图与 V42 源码的高概率修复假设，仍待 Android 10+ 目标设备验证。
+- 同步将死海文书 Gradle / 模拟器 / Android 5.1.1 实机状态修正为「未执行」，避免把「已实现」误作「已测试通过」。
+- V43 未执行 Gradle 构建、模拟器或实机测试；不得视为已构建或已验收。
+
+## V61–V69 阶段审计（2026-12-19）
+- **品牌更名边界审计**：活跃源码与清单已全面迁移至 `com.lclsound.player` / `LCL Sound`；仅凍結故事正文（`LOG-02`、`LOG-03`、`LOG-04`）与 `V61` 更名横幅、既有历史归档保留原名 `DriveMusic`。
+- **源码与资源清点**：`17` 个 Java 文件、`2` 个核心 XML（`AndroidManifest.xml` 与 `notification_player_car.xml`）及 `15` 个 `res/` 资源均处于在用引用状态，旧版 `logo_drivemusic_unit01.png` 已于 `V62` 移除。
+- **文件同步修复（`V69`）**：修正 `README.md` 版本号与源码文件清点描述、同步 `.github/workflows/build-apk.yml` 产物名称、更新 `docs/VERSION_HISTORY.md` 标题、补齐 `docs/FEATURE_HISTORY.md` 第 5/6 篇故事及视觉台账，并保留原有 `V36/V42/V43` 审计记录不覆盖。
+- **验证边界声明**：本沙盒无 Android SDK / Gradle / `javac`，源码审查以文件清点、词法括号配对、JSON/CRC32 校验与 ZIP 解压校验为准；实际编译与真机验收需在本地 SDK 环境确认。
+
+## V70 独立审查修正审计（2026-12-19）
+- **审查来源**：ChatGPT・白龍娘对 `LCL Sound V70`（`3.33.70` / `33370`）完成独立静态源码审查，结论为核心代码与资源静态检查通过，无需回滚当前功能。
+- **文档与归档一致性修正**：
+  - 修正 `README.md` 中的错误 `applicationId`（`com.drivemusic.player` → `com.lclsound.player`）。
+  - 同步 `magi_archive.json` 的 `systemStatus.currentVersion` / `versionCode` 由 `3.33.46` / `33346` 至 `3.33.70` / `33370`。
+  - 依据训练员实机反馈将 `3.33.70` 状态更新为 `已通過`，同步 `docs/VERSION_HISTORY.md` 與 `docs/FEATURE_HISTORY.md`。
+  - 追加 `V69–V70` 开发时间线节点（`T=14 → 15`），记录视觉精修、暴走模式三机审议、双枪图标、`KEY VISUAL` 壓縮（`720×720` → `560×560` q76）、`ic_launcher`/`logo` 由 PNG 轉 WebP 及 `release` R8 配置。
+  - 重新按 `MAGI_ARCHIVE_V3` 完整规范化内容算法计算 `CRC32`：`7BCA0578` → `98336282`。
+- **兼容与验证边界声明**：继续保留 `Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600` 兼容约束；不修改 `applicationId` 与包结构；不删除任何历史故事与历史版本记录；本沙盒无 Android SDK / Gradle / `javac`，不将静态审查或 Debug 测试误写成 Release R8 已验证。
+
+## V70 GitHub 发布前准备（2026-12-19）
+- **本地构建环境补齐**：加入可运行的 Gradle Wrapper 8.9（`gradlew` / `gradlew.bat` / `gradle-wrapper.jar` / `gradle-wrapper.properties`）；新增 `.gitignore` 忽略构建目录、`local.properties`、IDE 文件与 `*.jks` / `*.keystore` 等签名材料，未忽略源码、资源、死海文书与项目历史。
+- **开源与发布文档**：加入官方 GPL-3.0 `LICENSE`，README 修正为 `applicationId com.lclsound.player`、当前仓库地址 `NakiamiX/LCLSound` 与 GPL-3.0 声明；移除“非商用”限制；新增第三方依赖/素材/商标说明、本地 keystore 与 GitHub Actions Secrets 配置说明。
+- **Release 工作流**：新增 Tag `v*` 触发的 `.github/workflows/release.yml`，原 `.github/workflows/build-apk.yml` 保留；workflow 使用 JDK 17 与 Gradle Wrapper 8.9，签名材料仅从 Repository Secrets 读取，构建后校验签名/非 debuggable/包名/版本号，生成 SHA256、源码 ZIP 与构建脚本并创建 GitHub Release。
+- **本地实际验证**：`./gradlew assembleDebug` 与带本地既有 release 密钥的 `./gradlew assembleRelease` 均实际构建成功，Release 的 `minifyReleaseWithR8` 与 `shrinkReleaseRes` 实际执行；完成 APK 签名、包名/版本、ZIP 对齐、JSON/CRC32 独立复算、XML 与项目文件检查。详细记录见 `docs/release/` 报告。
+- **边界**：未向 GitHub 上传、未创建 Tag 或 Release，未在本阶段重新执行模拟器/Android 5.1.1 实机运行验收；GitHub Actions 的远端实际运行仍需训练员配置 Secrets 并批准触发。
+
+## V71 基线接管与叙事档案扩充审计（2026-12-20）
+- **开发基线**：以 GitHub `main` 最新源码包（`https://github.com/NakiamiX/LCLSound/archive/refs/heads/main.zip`，SHA-256 `67b2fc07f9b477e922701ec87a5d72f340ac327a1f7d2831e6be4e2b6e470572`）为唯一开发起点；未回滚 `.github/workflows/release.yml` 中的 `workflow_dispatch` 与 `gh release upload --clobber` 修复逻辑。
+- **叙事档案新增**：经训练员提供完整定稿原文并确认，按原顺序追加 `LOG-05`（`未註冊記錄 05 // 發布之後的世界`）、`LOG-06`（`未註冊記錄 06 // 當警報再次響起`）及 `EXTRA-01`（`特別番外 // 關於雞腿預算膨脹與一場無法散會的會議`），`STORY RECORDS` 收录数 `6 → 9`。
+- **档案校验**：`versions=50`、`fixes=30`、`timeline=16`、`narrative_works=9`、`MAGI_ARCHIVE_V3` `CRC32=3F0A6C9F`（已通过 `scripts/verify-archive.py` 源码模式校验）。
+- **验证与安全边界**：未改动 `applicationId`、签名配置、Keystore、`release.yml`、R8 配置或历史故事正文；V70 云端 Release R8（Run `50501165978`）已如实区分记录；本轮 V71 未在沙盒内执行 Gradle 编译或实机回归。
+
+## V72 体验精修与锁屏五键对齐（2026-12-20）
+- **改动范围**：基于 `V71` 树完成 5 项体验修复/优化（扫描进度实时显示、转盘外环增量相位与 `cos/sin` 预计算、移除准星轨底刻度、零权限 56 柱高密度仿真声纹、Android 6.0+ 锁屏 `MediaStyle` 5 槽居中排列）。
+- **档案校验**：`versions=51`、`fixes=30`、`timeline=17`、`narrative_works=9`、`MAGI_ARCHIVE_V3` `CRC32=4981F2F6`。
+- **边界声明**：零新增权限（无 `RECORD_AUDIO`），未改动 Android 5.1.1 车机端 `RemoteViews`、`release.yml`、签名身份及全部 9 篇故事正文；本沙盒无 Android SDK，编译与真机回归待本地/CI 验证。
+
+## V73 保活架构加固、Launcher 清理与三人封面徽章（2026-12-20）
+- **核心架构守则**：严格保留 `PlayerService` 的 `android:process=":playback"`（768 MiB RAM 老车机后台保活硬约束），以单进程拥有写入解决跨进程收藏 `SharedPreferences` 冲突（`H2`）。
+- **改动范围**：移除未启用的 `LauncherControlReceiver` 与联动广播；新增 `default_cover_07.webp`（`400×400` q80）用于默认封面轮换、通知栏无封面兜底与设置页 `MAGI AUDIO SYSTEM` 下方居中 `60dp` 圆角 `ICON ARCHIVE` 徽章；补齐 `FIX-31`～`FIX-35`；`build-apk.yml` 改为动态读取 `versionName`。
+- **档案校验**：`versions=52`、`fixes=35`、`timeline=18`、`narrative_works=9`、`MAGI_ARCHIVE_V3` `CRC32=51E7192D`。
+- **验证边界**：V72 已完成 `assembleDebug` + API 22/33 冒烟测试；本沙盒无 Android SDK，V73 待本地/CI 编译与实机回归确认。
+
+### V74 增量变更记录（2026-12-20）
+- **改动范围**：`LibraryScanner` 升级为 `120ms` 节流逐曲真实计数、强制终值回调与取消检查；`MainActivity` 升级繁中 EVA/MAGI 实时扫描面板、`ValueAnimator` 固定宽度数字滚动、扫描代次锁与生命周期防护；整合竖屏矢量爱心垂直居中与 `nerv_asuka_logo.webp`（`420×393` q94）高清重抠。
+- **档案同步**：`3.33.73 → 已通過`，追加 `3.33.74`（含 `contributor`）与 `FIX-36`～`FIX-38`。
+- **边界**：当前环境无 Android SDK / `javac`，已完成 Java 词法平衡、ZIP 完整性与 `verify-archive.py` 校验；`assembleDebug` 编译与 Android 5.1.1 / Android 15 真机回归待确认。
+
+#### V74 独立审查修订（2026-12-20）
+- **P0 修订**：`MainActivity` 扫描改用单一 `scanExecutor` 串行化工作线程（杜绝多 `MediaMetadataRetriever` 并发）并保留 `scanGeneration` 防过期 UI 回调；`onDestroy()` 非阻塞取消并 `shutdownNow()`；`PlayerService` 新增 `ACTION_QUEUE_RESULT`（`reqId`、`ok`、`addedCount`、`queueSize`），区分扫描完成、指令送出与实际队列确认。
+- **P1 修订**：修正 `README.md` 过时 V70 提示、Launcher 版本号（`3.33.73`）与 V73/V74 标题；同步 `magi_archive.json` `systemStatus.buildChecks`、`FIX-36` 描述与 `MAGI_ARCHIVE_V3` CRC32。
+
+### V75 增量变更记录（2026-12-20）
+- **改动范围**：新增 `ScanCacheStore.java`（SQLite 持久化曲目索引）；`LibraryScanner.java` 接入缓存与真实 `ScanStats` 命中率统计；`MainActivity.java` 升级现有出击序列多栏搜索（曲名/歌手/专辑/文件名）、结果计数、一键清除及隐藏时自动清筛选定位。
+- **档案同步**：`3.33.74 → 已通過`、`FIX-36 → 已修復`；追加 `3.33.75`（含 `contributor`）与 `FIX-39`。
+- **边界**：沙盒无 Android SDK / `javac`，已完成 Java 词法平衡、XML 解析、ZIP 完整性与 `verify-archive.py` 校验；`assembleDebug` 编译与冷/暖缓存实机测速待验证。
+
+### V76 增量变更记录（2026-12-20）
+- **改动范围**：`PlayerService.java` 新增独立睡眠定时（`ACTION_SET_SLEEP_TIMER`、`15/30/60` 分钟 + 播完此曲 + 5 秒淡出）与有效聆听追踪（≥30s 或 ≥50%）；新增 `PlaybackHistoryStore.java`（SQLite）；`MainActivity.java` 设置页加入睡眠定时控制、精選檔案顶栏加入「最近 / 常聽」快捷入口。
+- **档案同步**：`3.33.75 → 已通過`、`FIX-39 → 已修復`；追加 `3.33.76`（含 `contributor`）。
+- **边界**：沙盒无 Android SDK / `javac`，已完成 Java 词法平衡、XML 解析、ZIP 完整性与 `verify-archive.py` 校验；`assembleDebug` 编译与熄屏定时淡出/最近常听实机验证待确认。
+
+### V77–V80 阶段汇总与发布前全量审查（2026-12-20）
+- **改动范围**：
+  - `V77`：睡眠定时上移为默认折叠 `SECTOR 04 // 活動限界協議`，死海文書顺延 `SECTOR 05`，新增主界面迷你倒数角标，统一 `notification_player_car.xml` 默认封面与终段 5s 淡出每秒刷新。
+  - `V78`：拆分轻量广播 `ACTION_SLEEP_STATE` 解耦专辑页动效（`FIX-40`），`SECTOR 04` 三态动态色（待机暗紫灰／倒数琥珀／终段警红），修复非常事态提示框整框变紫（`FIX-41`）。
+  - `V79`：统一 9 篇故事卡片间距（消除 `#4`/`#5` 之间 `16dp` 叠加缝隙）与行距，放大正文字号（竖屏 `12.0f` / 横屏 `11.2f`，`FIX-42`），`SECTOR 05` 恢复原配色。
+  - `V80`：死海文書版本卡片重构为左对齐紧凑三行表头，确立 `versions[].status` 短枚举规则（清理历史括号长说明）。
+- **验证与状态**：训练员已确认 `V74`–`V80` 全部通过测试；`magi_archive.json` 已同步更新 `timeline` 节点（`18 → 21`），`V=59 / F=42 / T=21 / WORKS=9`。
+- **发布边界**：当前沙盒无 Android SDK / Gradle / 签名证书，本地正式 `Release R8` 构建将在推送 GitHub 后由 GitHub Actions 使用既有 V70 证书签名完成。
+
+### V81 API 22 车机启动闪退热修（2026-12-20）
+- **根因定位（`FIX-43`）**：通过测试用诊断包在实车（`Rockchip Full AOSP on Sofia` / `Android 5.1.1 (API 22)` / `x86`）抓取到 `LCLSound_crash.log`，明确异常为 `java.lang.NoSuchMethodError: No virtual method getGravity()I in class Landroid/widget/LinearLayout;`，调用栈位于 `MainActivity.updateLyricScrollSpacers()`（`LinearLayout.getGravity()` 为 API 24 新增方法）。
+- **修复与排除项**：以 `lyricRowsGravity` 缓存字段替换 `getGravity()` 调用；静态扫描确认全仓 18 个 Java 文件无其余 `getGravity()` 调用。已实测排除 `.webp` 为闪退原因，故 `V81` 保留原始 `.webp` 资源，且**不包含**测试专用的 `CarCrashDumper.java`。
+- **验证边界**：沙盒无 Android SDK / Gradle / 车机硬件；已完成静态检查与档案一致性校验，待训练员在 Android 5.1.1 实车复测通过后推送 GitHub 触发 Release R8 构建。
+
+### V82 实车细节修复与车机横屏可读性优化（2026-12-20）
+- **`FIX-43` 正式关闭**：训练员已于 Android 5.1.1 (API 22) x86 实车复测确认不再启动闪退；按独立审查建议，`3.33.81` 整体验收记为 `部分通過`。
+- **本次 4 项修复**：`FIX-44`（横屏非常事态警告窗开启状态栏时背景层接入 safe insets）、`FIX-45`（`SECTOR 05` 展开按钮框体与文字异常修复）、`FIX-46`（后台实体上一首/下一首物理按键三层注册补齐）、`FIX-47`（仅车机横屏低密度生效的设置页/死海文書/主界面小字清晰化，Android 15 手机零改动）。
+- **验证边界**：沙盒无 Android SDK / 车机硬件；已完成静态检查与档案一致性校验，待实车与手机回归。
+
+### V83 设定排版统一、暴走视觉精修与播放体验修复（2026-12-20）
+- **V82 复测结果**：`FIX-44`（状态栏避让）、`FIX-45`（死海文書按钮）、`FIX-47`（车机字体与抽屉布局）实测通过；`FIX-46` 后台物理媒体键仍无反应，故 `3.33.82` 收口为 `部分通過`。
+- **本次 4 项改动**：`FIX-48`（统一 `SECTOR 01–05` 展开样式）、`FIX-49`（横屏暴走模式隐藏歌词左侧红条）、`FIX-50`（获焦点时重申媒体键所有权并复用既有生命周期日志追踪按键来源）、`FIX-51`（切歌准备期间播放按钮防闪烁）。
+- **验证边界**：沙盒无 Android SDK / 车机硬件；已完成静态检查与档案一致性校验。
+
+
+## V120 獨立源碼修復審計（2026-12-22）
+- **基線與版本**：以使用者提供的 `LCLSound_3.33.119_MAGI_V119.zip` 為唯一輸入，升版為 `3.33.120` / `33420`；未修改 `applicationId`、minSdk／targetSdk／compileSdk、AGP／Gradle／Java 配置及簽名身份。
+- **播放與 UI**：統一 `PlayerService` 兩類播放期計時任務啟停；補齊自動播放、手動／焦點恢復與單曲循環啟動；為曲目／封面異步結果增加 path/generation 防護；封面解析與 Service override 寫入分別移至現有 `ioExecutor`／`metaExecutor`；`onResume()` 與一般播放更新共用頻譜可見性保護。
+- **資料與掃描**：不完整掃描不執行 stale-cache prune；批量歌詞檢索只讀 title／artist／duration；播放歷史查詢與 upsert 收入 SQLite 事務；`PlaybackHistoryStore`、`ScanCacheStore` 不再以 DROP TABLE 方式升級；既有 `manual_locked` 記錄在自動失效判斷中優先保護。
+- **CI／腳本**：Debug CI 改為分別構建及上傳 FULL／CARLITE；Release 校驗腳本預設檢查兩個 flavor，保留 workflow 顯式傳入 APK 路徑，並強制比對既有正式證書 SHA-256 指紋（未接觸 keystore）。
+- **保留與延期**：未遷移跨進程 `PlaybackPrefs`（需雙進程運行證據與狀態權威方案）；未新增手動封面選取 UI（現有僅有保留欄位，缺少產品交互規格）；長歌詞虛擬化、死海文書異步首次載入延期，避免無測試的高風險 UI 行為變更。
+- **死海文書**：追加 V120 版本、FIX 與時間線資料，修正 V119 `stage` 錯標；12 篇故事正文逐字保留。最終版本數、FIX 數、timeline 數與 CRC32 以獨立校驗器實跑結果為準。
+- **驗證邊界**：本工作環境未安裝可用 Android SDK／Gradle 發行包且無既有 keystore；因此不宣稱 Gradle Debug／Release、R8、簽名、Actions、模擬器或實機通過。這些項目均保持 `NOT TESTED` / `NEED DEVICE`。
+
+## V121（3.33.121 / 33421）增量审计（2026-12-22）
+- **范围**：承接 V120 独立工程复核，彻底删除 `EvaThemeViews.SpectrumVisualizerView`（171 行）与 `MainActivity` 全部 9 处死引用（`FIX-108`），并将 `.github/workflows/build-apk.yml:36` 统一为 `./gradlew`（`FIX-109`）。
+- **状态**：源码与死海文书已完成静态校验（`versions=100` / `fixes=109` / `timeline=40` / `12` 篇冻结故事零修改）；Android Gradle 双包编译、R8、正式签名与实车验收仍待执行。
+
+## V122（3.33.122 / 33422）增量审计（2026-12-22）
+- **范围**：进度轨重构为「同步格」（`SEEK_SYNC_CELL_GRID`）与「雙軌」（`SEEK_DUAL_FIBER`）（`FIX-110`）；死海文书逐字新增第 13 篇《雾散以后，赶上末班船》（`SPECIAL-120`）；Debug CI 统一 Gradle Wrapper 8.9 并补齐双包实质校验（`FIX-111`）。
+- **状态**：源码与死海文书已完成静态校验（`versions=101` / `fixes=111` / `timeline=41` / `narrative_works=13`，原有 12 篇冻结故事零修改）；Android 双包编译、R8、正式签名与实车验收仍待执行。
+
+## V123（3.33.123 / 33423）增量审计（2026-12-22）
+- **范围**：专辑转盘与歌词扫光消除 `33ms` 拍频抖动，车机轻量模式锁 `30 FPS`（`30ms`）、一般模式锁 `60 FPS`（`15ms`）（`FIX-112`）；歌词切行改为轻量级增量刷新，仅更新前后 2 行 View（`FIX-113`）。
+- **状态**：源码与死海文书已完成静态校验（`versions=102` / `fixes=113` / `timeline=42` / `narrative_works=13` / `CRC32=DABCAA7A`，13 篇叙事作品零修改）；Android 双包编译、R8、正式签名与实机验收仍待执行。
+
+## V124（3.33.124 / 33424）增量审计（2026-12-23）
+- **范围**：新增不动原档的本地 SQLite 曲目覆写表 `TrackMetaOverrideStore` 并支持影片杂词清洗、互换歌名/歌手与联动重搜歌词（`FIX-114`）；正式接通 `CoverRollStore` 既有的 `manual_locked` / `manual_cover_uri` 手动封面选取与 `RGB_565` 降采样显示闭环（`FIX-115`）。
+- **状态**：源码与死海文书已完成静态校验（`versions=103` / `fixes=115` / `timeline=43` / `narrative_works=13` / `CRC32=48397676`，13 篇叙事作品零修改）；Android 双包编译、R8、正式签名与实机验收仍待执行。
+
+## V125（3.33.125 / 33425）增量审计（2026-12-23）
+- **范围**：修复在线歌词自动搜索与预填搜索框丢弃歌手名问题、引入强制歌名+歌手双匹配的 `±45s` 两段式宽时长复检（`FIX-116`），并将 NetEase/Kugou/QQ 音乐改为按分数降序顺延尝试前 3 个候选拉词（`FIX-117`）。
+- **状态**：源码与死海文书已完成静态校验（`versions=104` / `fixes=117` / `timeline=44` / `narrative_works=13` / `CRC32=B890061E`，13 篇叙事作品零修改）；Android 双包编译、R8、正式签名与陶喆《暗恋》实机搜词验收仍待执行。
+
+## V126（3.33.126 / 33426）增量审计（2026-12-23）
+- **范围**：歌词偏移上限由 `±15s` 提升至 `±120s`（抽离 `PlaybackPrefs.MAX_LYRIC_OFFSET_MS`），并在设置抽屉新增 `-15s/-5s/+5s/+15s` 粗调快捷按钮行（`FIX-118`）。
+- **状态**：源码与死海文书已完成静态校验（`versions=105` / `fixes=118` / `timeline=45` / `narrative_works=13` / `CRC32=5CD3BD8C`，13 篇叙事作品零修改）；Android 双包编译、R8、正式签名与实机验收仍待执行。
+
+## V127（3.33.127 / 33427）增量审计（2026-12-23）
+- **范围**：于「`05 // 車機輕量模式`」下新增无独立编号的缩排子开关「`↳ 喚醒時自動拉回主介面（熄火重啟）`」（默认随轻量模式开启并允许单独关闭），并在 `PlayerService` 中于 `boot_completed`/`screen_on_car_lite` 自动续播成功后延迟 `1.5s` 拉回 `MainActivity`（`FIX-119`）。
+- **状态**：源码与死海文书已完成静态校验（`versions=106` / `fixes=119` / `timeline=46` / `narrative_works=13` / `CRC32=3924DFB5`，13 篇叙事作品零修改）；Android 双包编译、R8、正式签名与实车熄火重启验收仍待执行。
+
+## V128（3.33.128 / 33428）增量审计（2026-12-23）
+- **范围**：新增 `PlayerService.dispatchAutoResume()` 统一收口四条服务内续播入口（保留接收器端轻量预检）、全面改用 `SystemClock.elapsedRealtime()` 单调时钟防抖（`FIX-120`）、U 盘挂载重试改为 `{1.5s, 2s, 3s, 4s, 5s}` 共 `15.5s` 递增退避（`FIX-121`），以及拉回前台单一 `bringFrontRunnable` 去重与到期二次守卫（`FIX-122`）。
+- **状态**：源码与死海文书已完成静态校验（`versions=107` / `fixes=122` / `timeline=47` / `narrative_works=13` / `CRC32=E4018238`，13 篇叙事作品零修改）；Android 双包编译、R8、正式签名与实车验收仍待执行。
+
+### V129 (`3.33.129` / `33429`) · 2026-12-23
+- 歸檔統計：`versions=108`、`fixes=124`、`timeline=48`、`narrative_works=13`、`canonicalBytes=159259`、`CRC32=CBCF0AD9`。
+- 變更摘要：修正 `07` 過時「諧波渲染」與 `11` 手動封面優先說明、`BATCH_LRC` 按鈕改繁中「立即執行」、清理過時註釋，並優化多處設定標籤易讀性（純文案更新）。
+
+### V130 (`3.33.130` / `33430`) · 2026-12-23
+- 歸檔統計：`versions=109`、`fixes=126`、`timeline=49`、`narrative_works=13`、`canonicalBytes=161606`、`CRC32=FE929BF7`。
+- 變更摘要：統一 4 處「強制実行」為「立即執行」、歌曲「恢復預設」接入 `RESET_TRACK_META` 警告、重排 `SECTOR 01`（4 項）與 `SECTOR 02`（7 項）；不新增全域重置按鈕。

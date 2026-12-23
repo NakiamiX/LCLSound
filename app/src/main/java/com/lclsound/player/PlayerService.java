@@ -1,0 +1,1964 @@
+package com.lclsound.player;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Bitmap;
+import android.media.AudioManager;
+import android.media.MediaMetadata;
+import android.media.MediaPlayer;
+import android.media.RemoteControlClient;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
+import android.os.Binder;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.PowerManager;
+import android.view.KeyEvent;
+import android.os.Process;
+import android.widget.RemoteViews;
+import android.util.Log;
+import java.io.FileWriter;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+
+public class PlayerService extends Service implements AudioManager.OnAudioFocusChangeListener {
+    public static final String ACTION_PLAY = "com.lclsound.player.PLAY";
+    public static final String ACTION_TOGGLE = "com.lclsound.player.TOGGLE";
+    public static final String ACTION_NEXT = "com.lclsound.player.NEXT";
+    public static final String ACTION_PREV = "com.lclsound.player.PREV";
+    public static final String ACTION_PLAY_ONLY = "com.lclsound.player.PLAY_ONLY";
+    public static final String ACTION_PAUSE_ONLY = "com.lclsound.player.PAUSE_ONLY";
+    public static final String ACTION_AUTO_RESUME = "com.lclsound.player.AUTO_RESUME";
+    public static final String ACTION_SEEK = "com.lclsound.player.SEEK";
+    public static final String ACTION_CYCLE_MODE = "com.lclsound.player.CYCLE_MODE";
+    public static final String ACTION_SLEEP_STATE = "com.lclsound.player.ACTION_SLEEP_STATE";
+    public static final String ACTION_APPEND_QUEUE = "com.lclsound.player.APPEND_QUEUE";
+    public static final String ACTION_PLAY_QUEUE_INDEX = "com.lclsound.player.PLAY_QUEUE_INDEX";
+    public static final String ACTION_PLAY_TEMP_LIST = "com.lclsound.player.PLAY_TEMP_LIST";
+    public static final String ACTION_REMOVE_QUEUE_INDEX = "com.lclsound.player.REMOVE_QUEUE_INDEX";
+    public static final String ACTION_CLEAR_QUEUE = "com.lclsound.player.CLEAR_QUEUE";
+    public static final String ACTION_TOGGLE_FAV = "com.lclsound.player.TOGGLE_FAV";
+    public static final String ACTION_CLEAR_FAVS = "com.lclsound.player.CLEAR_FAVS";
+    public static final String ACTION_STOP_EXIT = "com.lclsound.player.STOP_EXIT";
+    public static final String ACTION_REQUEST_STATE = "com.lclsound.player.REQUEST_STATE";
+    public static final String ACTION_SET_SLEEP_TIMER = "com.lclsound.player.SET_SLEEP_TIMER";
+    public static final String ACTION_SET_COVER_OVERRIDE = "com.lclsound.player.SET_COVER_OVERRIDE";
+    public static final String EXTRA_COVER_PATH = "cover_path";
+    public static final String EXTRA_COVER_MODE = "cover_mode";
+    public static final String EXTRA_COVER_PRESET_IDX = "cover_preset_idx";
+    public static final int SLEEP_OFF = 0;
+    public static final int SLEEP_15M = 1;
+    public static final int SLEEP_30M = 2;
+    public static final int SLEEP_60M = 3;
+    public static final int SLEEP_END_OF_TRACK = 4;
+    public static final String ACTION_STATE = "com.lclsound.player.STATE";
+    public static final String ACTION_QUEUE_RESULT = "com.lclsound.player.ACTION_QUEUE_RESULT";
+    public static final String ACTION_TRACK_ERROR = "com.lclsound.player.TRACK_ERROR";
+
+    public static final int MODE_LOOP_ALL = 0;
+    public static final int MODE_SHUFFLE = 1;
+    public static final int MODE_REPEAT_ONE = 2;
+
+    private final IBinder binder = new LocalBinder();
+    private final Random random = new Random();
+    private final Handler saveHandler = new Handler(android.os.Looper.getMainLooper());
+    private final java.util.concurrent.ExecutorService metaExecutor =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "lcl-svc-meta");
+                t.setPriority(Thread.MIN_PRIORITY + 1);
+                return t;
+            });
+    private final java.util.concurrent.atomic.AtomicInteger metaLoadSeq =
+            new java.util.concurrent.atomic.AtomicInteger(0);
+    private PlaybackHistoryStore historyStore;
+    private int sleepMode = SLEEP_OFF;
+    private long sleepDeadlineElapsedMs = 0L;
+    private boolean sleepFadeActive = false;
+    private int sleepFadeStep = 0;
+    private static final int SLEEP_FADE_STEPS = 20;
+    private static final long SLEEP_FADE_INTERVAL_MS = 250L; // 20 * 250ms = 5s
+    private String listenTrackedPath = "";
+    private long listenAccumulatedMs = 0L;
+    private long listenLastTickElapsedMs = 0L;
+    private boolean listenRecordedForCurrent = false;
+    private boolean playbackTickersActive = false;
+
+    private final Runnable sleepTickRunnable = new Runnable() {
+        @Override public void run() {
+            if (sleepMode == SLEEP_OFF || sleepMode == SLEEP_END_OF_TRACK || sleepFadeActive) return;
+            long rem = sleepDeadlineElapsedMs - android.os.SystemClock.elapsedRealtime();
+            if (rem <= 5000L) {
+                beginSleepShutdownFade();
+                return;
+            }
+            sendSleepState();
+            saveHandler.postDelayed(this, Math.min(1000L, Math.max(200L, rem - 5000L)));
+        }
+    };
+
+    private final Runnable sleepFadeRunnable = new Runnable() {
+        @Override public void run() {
+            if (!sleepFadeActive) return;
+            sleepFadeStep++;
+            float frac = Math.max(0f, 1f - (sleepFadeStep / (float) SLEEP_FADE_STEPS));
+            if (player != null) {
+                try { player.setVolume(frac, frac); } catch (Throwable ignored) {}
+            }
+            if (sleepFadeStep >= SLEEP_FADE_STEPS) {
+                executeSleepShutdown();
+                return;
+            }
+            if (sleepFadeStep == 1 || (sleepFadeStep % 4) == 0) {
+                sendSleepState();
+            }
+            saveHandler.postDelayed(this, SLEEP_FADE_INTERVAL_MS);
+        }
+    };
+
+    private final Runnable listenTrackerRunnable = new Runnable() {
+        @Override public void run() {
+            if (player != null && prepared && player.isPlaying()) {
+                checkQualifiedListen();
+                saveHandler.postDelayed(this, 2000L);
+            }
+        }
+    };
+
+    private MediaPlayer player;
+    private ArrayList<String> paths = new ArrayList<>();
+    private String lastStartedPath = "";
+    private int trackRepeatCount = 0;
+    private int trackStartSeq = 0;
+    private int queueSwitchSeq = 0;
+    private int lastQueueSignature = 0;
+    private ArrayList<String> savedMainQueue = new ArrayList<>();
+    private int savedMainQueueIndex = 0;
+    private boolean playingTempList = false;
+    private int index = -1;
+    private int playMode = MODE_LOOP_ALL;
+    private int pendingSeekMs = 0;
+    private int consecutiveErrors = 0;
+    private float curVolume = 1.0f;
+    private float fadeTargetVol = 1.0f;
+    private Runnable fadeEndAction = null;
+    private final Runnable fadeStepRunnable = new Runnable() {
+        @Override public void run() {
+            if (player == null) {
+                fadeEndAction = null;
+                return;
+            }
+            float diff = fadeTargetVol - curVolume;
+            if (Math.abs(diff) <= 0.14f) {
+                curVolume = fadeTargetVol;
+                try { player.setVolume(curVolume, curVolume); } catch (Exception ignored) {}
+                Runnable end = fadeEndAction;
+                fadeEndAction = null;
+                if (end != null) end.run();
+            } else {
+                curVolume += diff > 0 ? 0.16f : -0.16f;
+                curVolume = Math.max(0f, Math.min(1f, curVolume));
+                try { player.setVolume(curVolume, curVolume); } catch (Exception ignored) {}
+                saveHandler.postDelayed(this, 32);
+            }
+        }
+    };
+    private static final int MP_IDLE = 0;
+    private static final int MP_PREPARING = 1;
+    private static final int MP_PREPARED = 2;
+    private static final int MP_STARTED = 3;
+    private static final int MP_PAUSED = 4;
+    private static final int MP_ERROR = 5;
+
+    private static final long[] MOUNT_RETRY_DELAYS_MS = {1500L, 2000L, 3000L, 4000L, 5000L}; // 15.5s total
+    private static final long AUTO_RESUME_COOLDOWN_MS = 5000L;
+    private static final long BRING_FRONT_COOLDOWN_MS = 5000L;
+    private static final long BRING_FRONT_DELAY_MS = 1500L;
+
+    private int mpState = MP_IDLE;
+    private int playerGeneration = 0;
+    private boolean userPaused = false;
+    private boolean focusPaused = false;
+    private boolean prepared = false;
+    private boolean resuming = false;
+    private int mountRetryCount = 0;
+    private Runnable errorSkipRunnable = null;
+    private Runnable mountRetryRunnable = null;
+    private AudioManager audioManager;
+    private String currentTitle = "待命 · 無信號";
+    private String currentArtist = "LCL Sound";
+    private String currentAlbum = "";
+    private String currentPath = "";
+    private Bitmap currentCover = null;
+    private Bitmap defaultCoverFallback = null;
+    private String loadedMetaPath = "";
+    private String lastStatusText = "STANDBY";
+    private static final String TAG = "LCLSoundSvc";
+    private static final long MAX_LOG_BYTES = 32L * 1024L;
+    private BroadcastReceiver storageReceiver;
+    private BroadcastReceiver dynamicMediaButtonReceiver;
+    private BroadcastReceiver screenWakeReceiver;
+    private long lastAutoResumeElapsedMs = -AUTO_RESUME_COOLDOWN_MS;
+    private long lastBringFrontElapsedMs = -BRING_FRONT_COOLDOWN_MS;
+    private Runnable bringFrontRunnable = null;
+    private long lastMediaKeyTimeMs = 0L;
+    private int lastMediaKeyCode = -1;
+    private MediaSession mediaSession;
+    @SuppressWarnings("deprecation")
+    private RemoteControlClient legacyRcc;
+    private ComponentName mediaButtonComponent;
+    private boolean pendingPlay = false;
+    private PowerManager.WakeLock wakeLock;
+
+    private final Runnable progressSaver = new Runnable() {
+        @Override public void run() {
+            if (player != null && prepared && player.isPlaying()) {
+                if (!currentPath.isEmpty()) {
+                    PlaybackPrefs.savePlayback(PlayerService.this, currentPath, getCurrentPosition());
+                }
+                saveHandler.postDelayed(this, 3000);
+            }
+        }
+    };
+
+    /** Starts the two playback-only periodic tasks exactly once per active playback interval. */
+    private void startPlaybackTickers() {
+        if (player == null || !prepared || !player.isPlaying()) {
+            stopPlaybackTickers();
+            return;
+        }
+        saveHandler.removeCallbacks(progressSaver);
+        saveHandler.removeCallbacks(listenTrackerRunnable);
+        if (!playbackTickersActive) {
+            // Exclude paused/idle wall time from the qualified-listen accumulator.
+            listenLastTickElapsedMs = android.os.SystemClock.elapsedRealtime();
+        }
+        playbackTickersActive = true;
+        saveHandler.postDelayed(progressSaver, 3000L);
+        saveHandler.postDelayed(listenTrackerRunnable, 2000L);
+    }
+
+    /** Stops playback-only periodic work and resets the listen timer baseline. */
+    private void stopPlaybackTickers() {
+        saveHandler.removeCallbacks(progressSaver);
+        saveHandler.removeCallbacks(listenTrackerRunnable);
+        playbackTickersActive = false;
+        listenLastTickElapsedMs = android.os.SystemClock.elapsedRealtime();
+    }
+
+
+    public class LocalBinder extends Binder {
+        public PlayerService getService() { return PlayerService.this; }
+    }
+
+    @Override public void onCreate() {
+        super.onCreate();
+        historyStore = new PlaybackHistoryStore(this);
+        // 1. Immediately promote to foreground before any heavy init
+        createNotification("MAGI 引擎啟動中");
+        logEvent("onCreate pid=" + Process.myPid());
+
+        audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        if (pm != null) {
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "LCLSound:PlaybackWakeLock");
+            wakeLock.setReferenceCounted(false);
+        }
+        playMode = PlaybackPrefs.getPlayMode(this);
+        if (playMode < MODE_LOOP_ALL || playMode > MODE_REPEAT_ONE) playMode = MODE_LOOP_ALL;
+        userPaused = PlaybackPrefs.isUserPaused(this);
+        ArrayList<String> initialQueue = PlaybackPrefs.getSavedQueue(this);
+        if (!initialQueue.isEmpty()) {
+            paths = new ArrayList<>(initialQueue);
+            int savedIdx = PlaybackPrefs.getSavedQueueIndex(this);
+            index = Math.max(0, Math.min(savedIdx, paths.size() - 1));
+            String lastP = PlaybackPrefs.getLastPath(this);
+            if (lastP != null && !lastP.isEmpty()) {
+                int match = paths.indexOf(lastP);
+                if (match >= 0) index = match;
+                currentPath = lastP;
+            }
+        }
+
+        storageReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context context, Intent intent) {
+                if (intent == null) return;
+                String event = intent.getStringExtra("event");
+                String mountPath = intent.getStringExtra("path");
+                logEvent("storageReceiver event=" + event + " mountPath=" + mountPath + " currentPath=" + currentPath);
+                if (Intent.ACTION_MEDIA_REMOVED.equals(event)
+                        || Intent.ACTION_MEDIA_UNMOUNTED.equals(event)) {
+                    cancelMountRetry();
+                    boolean affected = !currentPath.isEmpty()
+                            && (PlaybackPrefs.isPathUnderMount(currentPath, mountPath)
+                            || !new File(currentPath).isFile());
+                    if (affected) {
+                        PlaybackPrefs.savePlaybackSync(PlayerService.this, currentPath, getCurrentPosition());
+                        persistMainQueueIfPresent();
+                        releasePlayer();
+                        // Keep mediaSession alive so buttons continue working after USB re-insert
+                        update("外部儲存斷開 · 路徑失效");
+                    } else {
+                        sendState();
+                    }
+                } else if (Intent.ACTION_MEDIA_MOUNTED.equals(event)) {
+                    scheduleMountResume(mountPath);
+                }
+            }
+        };
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(storageReceiver,
+                        new IntentFilter(MediaMountReceiver.ACTION_STORAGE_CHANGED),
+                        Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(storageReceiver,
+                        new IntentFilter(MediaMountReceiver.ACTION_STORAGE_CHANGED));
+            }
+        } catch (Exception e) {
+            logEvent("registerReceiver failed err=" + e.getClass().getSimpleName() + " msg=" + e.getMessage());
+        }
+        registerDynamicMediaButtonReceiver();
+        syncScreenWakeReceiverRegistration();
+        initMediaSession();
+        createNotification("MAGI 系統就緒");
+        logEvent("onCreate complete pid=" + Process.myPid());
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        String actionName = (intent != null && intent.getAction() != null) ? intent.getAction() : "null";
+        logEvent("onStartCommand action=" + actionName + " flags=" + flags + " startId=" + startId + " pid=" + Process.myPid());
+        if (intent == null) {
+            boolean autoResume = PlaybackPrefs.isAutoResume(this);
+            boolean paused = PlaybackPrefs.isUserPaused(this);
+            logEvent("START_STICKY null intent autoResume=" + autoResume + " userPaused=" + paused + " mpState=" + mpState);
+            if (autoResume && !paused && player == null && !resuming) {
+                dispatchAutoResume("sticky_null_intent", false, true);
+            } else {
+                sendState(true);
+            }
+            return START_STICKY;
+        }
+        {
+            String action = intent.getAction();
+            syncScreenWakeReceiverRegistration();
+            if (ACTION_SET_COVER_OVERRIDE.equals(action)) {
+                final String ovPath = intent.getStringExtra(EXTRA_COVER_PATH);
+                final boolean hasOvMode = intent.hasExtra(EXTRA_COVER_MODE);
+                final int requestedOvMode = intent.getIntExtra(
+                        EXTRA_COVER_MODE, PlaybackPrefs.COVER_MODE_EGG);
+                final int ovIdx = intent.getIntExtra(EXTRA_COVER_PRESET_IDX, -1);
+                try {
+                    metaExecutor.execute(() -> {
+                        // If older callers omit the mode, keep the SQLite read off the service main thread.
+                        final int ovMode = hasOvMode ? requestedOvMode
+                                : PlaybackPrefs.getCoverDisplayMode(PlayerService.this);
+                        PlaybackPrefs.setCoverDisplayMode(PlayerService.this, ovMode);
+                        final boolean changed = MetadataHelper.applySessionPresetOverride(
+                                PlayerService.this, ovPath, ovMode, ovIdx);
+                        if (changed && ovPath != null) {
+                            saveHandler.post(() -> {
+                                if (ovPath.equals(currentPath)) {
+                                    loadedMetaPath = "";
+                                    loadTrackMetaAsync(ovPath);
+                                }
+                            });
+                        }
+                    });
+                } catch (java.util.concurrent.RejectedExecutionException e) {
+                    logEvent("cover override rejected after service shutdown");
+                }
+            } else if (ACTION_PLAY.equals(action)) {
+                ArrayList<String> list = intent.getStringArrayListExtra("paths");
+                int selected = intent.getIntExtra("index", 0);
+                long reqId = intent.getLongExtra("reqId", 0L);
+                if (list != null && !list.isEmpty()) {
+                    playList(list, selected);
+                    if (reqId > 0L) {
+                        sendQueueResult(reqId, "play", paths != null && !paths.isEmpty(),
+                                paths != null ? paths.size() : 0,
+                                paths != null ? paths.size() : 0,
+                                "");
+                    }
+                } else if (reqId > 0L) {
+                    sendQueueResult(reqId, "play", false, 0, paths != null ? paths.size() : 0, "空序列");
+                }
+            } else if (ACTION_TOGGLE.equals(action)) {
+                String src = intent.getStringExtra("source");
+                if ("mbr".equals(src) && shouldSkipDuplicateMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, src)) {
+                    return START_STICKY;
+                }
+                toggle();
+            } else if (ACTION_NEXT.equals(action)) {
+                String src = intent.getStringExtra("source");
+                if (src != null) logEvent("mediaKey NEXT src=" + src);
+                if ("mbr".equals(src) && shouldSkipDuplicateMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT, src)) {
+                    return START_STICKY;
+                }
+                next();
+            } else if (ACTION_PREV.equals(action)) {
+                String src = intent.getStringExtra("source");
+                if (src != null) logEvent("mediaKey PREV src=" + src);
+                if ("mbr".equals(src) && shouldSkipDuplicateMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS, src)) {
+                    return START_STICKY;
+                }
+                previous();
+            } else if (ACTION_TOGGLE_FAV.equals(action)) {
+                String targetPath = intent.getStringExtra("path");
+                if (targetPath == null || targetPath.isEmpty()) targetPath = currentPath;
+                if (targetPath != null && !targetPath.isEmpty()) {
+                    PlaybackPrefs.toggleFavorite(this, targetPath);
+                    if (targetPath.equals(currentPath)) {
+                        createNotification(isPlaying() ? "同調輸出中" : "輸出掛起");
+                    }
+                    sendState(true);
+                }
+            } else if (ACTION_CLEAR_FAVS.equals(action)) {
+                PlaybackPrefs.clearFavorites(this);
+                if (currentPath != null && !currentPath.isEmpty()) {
+                    createNotification(isPlaying() ? "同調輸出中" : "輸出掛起");
+                }
+                sendState(true);
+            } else if (ACTION_STOP_EXIT.equals(action)) {
+                cancelSleepTimer(false);
+                pendingPlay = false;
+                userPaused = true;
+                focusPaused = false;
+                PlaybackPrefs.setUserPaused(this, true);
+                cancelFade();
+                if (player != null) {
+                    try {
+                        PlaybackPrefs.savePlaybackSync(this, currentPath, getCurrentPosition());
+                        if (player.isPlaying()) player.pause();
+                    } catch (Throwable ignored) {}
+                }
+                stopPlaybackTickers();
+                releaseWakeLock();
+                mpState = MP_PAUSED;
+                sendState(true);
+                stopForeground(true);
+                stopSelf();
+            } else if (ACTION_PLAY_ONLY.equals(action)) {
+                String src = intent.getStringExtra("source");
+                if ("mbr".equals(src) && shouldSkipDuplicateMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY, src)) {
+                    return START_STICKY;
+                }
+                if (player == null || !prepared) {
+                    attemptAutoResume(true, "action_play_only");
+                } else if (!isPlaying()) {
+                    requestFocusAndStart();
+                }
+            } else if (ACTION_PAUSE_ONLY.equals(action)) {
+                String src = intent.getStringExtra("source");
+                if ("mbr".equals(src) && shouldSkipDuplicateMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE, src)) {
+                    return START_STICKY;
+                }
+                pendingPlay = false;
+                if (player != null && prepared && isPlaying()) {
+                    userPaused = true;
+                    focusPaused = false;
+                    PlaybackPrefs.setUserPaused(this, true);
+                    cancelFade();
+                    try {
+                        player.pause();
+                        mpState = MP_PAUSED;
+                        stopPlaybackTickers();
+                    } catch (IllegalStateException e) {
+                        logEvent("ACTION_PAUSE_ONLY pause err=" + e.getMessage());
+                    }
+                    releaseWakeLock();
+                    PlaybackPrefs.savePlaybackSync(this, currentPath, getCurrentPosition());
+                    update("輸出掛起");
+                } else {
+                    stopPlaybackTickers();
+                }
+            } else if (ACTION_AUTO_RESUME.equals(action)) {
+                String reason = intent.getStringExtra("resumeReason");
+                if (reason == null || reason.isEmpty()) reason = "action_auto_resume";
+                boolean autoResume = PlaybackPrefs.isAutoResume(this);
+                boolean persistedPaused = PlaybackPrefs.isUserPaused(this);
+                if (autoResume && !persistedPaused && !userPaused && player == null) {
+                    if ("media_mounted".equals(reason)) {
+                        scheduleMountResume(intent.getStringExtra("mountPath"));
+                    } else {
+                        dispatchAutoResume(reason, "boot_completed".equals(reason), true);
+                    }
+                } else {
+                    logEvent("skip ACTION_AUTO_RESUME reason=" + reason
+                            + " autoResume=" + autoResume + " userPaused=" + (userPaused || persistedPaused)
+                            + " hasPlayer=" + (player != null));
+                    sendState(true);
+                }
+            } else if (ACTION_SEEK.equals(action)) {
+                seekTo(intent.getIntExtra("posMs", 0));
+            } else if (ACTION_CYCLE_MODE.equals(action)) {
+                cyclePlayMode();
+            } else if (ACTION_APPEND_QUEUE.equals(action)) {
+                ArrayList<String> extra = intent.getStringArrayListExtra("paths");
+                long reqId = intent.getLongExtra("reqId", 0L);
+                restoreMainQueueIfNeeded();
+                int added = appendToQueue(extra);
+                sendState(true);
+                if (reqId > 0L) {
+                    sendQueueResult(reqId, "append", true, added,
+                            paths != null ? paths.size() : 0, "");
+                }
+            } else if (ACTION_PLAY_TEMP_LIST.equals(action)) {
+                ArrayList<String> list = intent.getStringArrayListExtra("paths");
+                int selected = intent.getIntExtra("index", 0);
+                if (list != null && !list.isEmpty()) {
+                    playTempList(list, selected);
+                }
+            } else if (ACTION_PLAY_QUEUE_INDEX.equals(action)) {
+                restoreMainQueueIfNeeded();
+                playAtQueueIndex(intent.getIntExtra("index", -1));
+            } else if (ACTION_REMOVE_QUEUE_INDEX.equals(action)) {
+                restoreMainQueueIfNeeded();
+                removeFromQueue(intent.getIntExtra("index", -1));
+                sendState(true);
+            } else if (ACTION_CLEAR_QUEUE.equals(action)) {
+                restoreMainQueueIfNeeded();
+                clearQueue();
+                sendState(true);
+            } else if (ACTION_SET_SLEEP_TIMER.equals(action)) {
+                int mode = intent.getIntExtra("mode", SLEEP_OFF);
+                setSleepTimerMode(mode);
+            } else if (ACTION_REQUEST_STATE.equals(action)) {
+                boolean wantQueue = intent.getBooleanExtra("includeQueue", false);
+                sendState(wantQueue);
+            }
+        }
+        return START_STICKY;
+    }
+
+    private void sendQueueResult(long reqId, String op, boolean ok, int addedCount,
+                                 int queueSize, String message) {
+        try {
+            Intent r = new Intent(ACTION_QUEUE_RESULT);
+            r.setPackage(getPackageName());
+            r.putExtra("reqId", reqId);
+            r.putExtra("op", op == null ? "" : op);
+            r.putExtra("ok", ok);
+            r.putExtra("addedCount", Math.max(0, addedCount));
+            r.putExtra("queueSize", Math.max(0, queueSize));
+            r.putExtra("message", message == null ? "" : message);
+            sendBroadcast(r);
+        } catch (Throwable ignored) {}
+    }
+
+    private void setSleepTimerMode(int mode) {
+        cancelSleepTimer(false);
+        sleepMode = mode;
+        if (mode == SLEEP_15M) {
+            sleepDeadlineElapsedMs = android.os.SystemClock.elapsedRealtime() + 15L * 60_000L;
+            saveHandler.post(sleepTickRunnable);
+        } else if (mode == SLEEP_30M) {
+            sleepDeadlineElapsedMs = android.os.SystemClock.elapsedRealtime() + 30L * 60_000L;
+            saveHandler.post(sleepTickRunnable);
+        } else if (mode == SLEEP_60M) {
+            sleepDeadlineElapsedMs = android.os.SystemClock.elapsedRealtime() + 60L * 60_000L;
+            saveHandler.post(sleepTickRunnable);
+        } else if (mode == SLEEP_END_OF_TRACK) {
+            sleepDeadlineElapsedMs = 0L;
+        } else {
+            sleepMode = SLEEP_OFF;
+            sleepDeadlineElapsedMs = 0L;
+        }
+        sendState(false);
+    }
+
+    private void cancelSleepTimer(boolean restoreVolume) {
+        saveHandler.removeCallbacks(sleepTickRunnable);
+        saveHandler.removeCallbacks(sleepFadeRunnable);
+        boolean wasFading = sleepFadeActive;
+        sleepFadeActive = false;
+        sleepFadeStep = 0;
+        sleepMode = SLEEP_OFF;
+        sleepDeadlineElapsedMs = 0L;
+        if ((restoreVolume || wasFading) && player != null) {
+            try { player.setVolume(1f, 1f); } catch (Throwable ignored) {}
+        }
+    }
+
+    private void beginSleepShutdownFade() {
+        if (sleepFadeActive) return;
+        cancelFade();
+        sleepFadeActive = true;
+        sleepFadeStep = 0;
+        saveHandler.removeCallbacks(sleepTickRunnable);
+        saveHandler.removeCallbacks(sleepFadeRunnable);
+        saveHandler.post(sleepFadeRunnable);
+    }
+
+    private void executeSleepShutdown() {
+        sleepFadeActive = false;
+        sleepMode = SLEEP_OFF;
+        sleepDeadlineElapsedMs = 0L;
+        userPaused = true;
+        focusPaused = false;
+        PlaybackPrefs.setUserPaused(this, true);
+        if (player != null) {
+            try {
+                PlaybackPrefs.savePlaybackSync(this, currentPath, getCurrentPosition());
+                if (player.isPlaying()) player.pause();
+                stopPlaybackTickers();
+                player.setVolume(1f, 1f);
+            } catch (Throwable ignored) {}
+        }
+        releaseWakeLock();
+        mpState = MP_PAUSED;
+        sendState(false);
+        stopForeground(true);
+        stopSelf();
+    }
+
+    private long getSleepRemainingMs() {
+        if (sleepMode == SLEEP_OFF || sleepMode == SLEEP_END_OF_TRACK) return 0L;
+        return Math.max(0L, sleepDeadlineElapsedMs - android.os.SystemClock.elapsedRealtime());
+    }
+
+    private void checkQualifiedListen() {
+        String p = currentPath == null ? "" : currentPath;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (!p.equals(listenTrackedPath)) {
+            listenTrackedPath = p;
+            listenAccumulatedMs = 0L;
+            listenLastTickElapsedMs = now;
+            listenRecordedForCurrent = false;
+            return;
+        }
+        if (p.isEmpty() || listenRecordedForCurrent) {
+            listenLastTickElapsedMs = now;
+            return;
+        }
+        if (isPlaying()) {
+            long delta = Math.max(0L, Math.min(5000L, now - listenLastTickElapsedMs));
+            listenAccumulatedMs += delta;
+            int dur = getDuration();
+            boolean hitTime = listenAccumulatedMs >= 30_000L;
+            boolean hitRatio = (dur > 0 && listenAccumulatedMs >= (dur / 2L) && listenAccumulatedMs >= 5000L);
+            if (hitTime || hitRatio) {
+                listenRecordedForCurrent = true;
+                if (historyStore != null) {
+                    historyStore.recordListen(p);
+                }
+            }
+        }
+        listenLastTickElapsedMs = now;
+    }
+
+    private void persistMainQueueIfPresent() {
+        ArrayList<String> q = playingTempList ? savedMainQueue : paths;
+        int idx = playingTempList ? savedMainQueueIndex : index;
+        if (q != null && !q.isEmpty()) {
+            PlaybackPrefs.saveQueue(this, q, Math.max(0, Math.min(idx, q.size() - 1)));
+        }
+    }
+
+    private void restoreMainQueueIfNeeded() {
+        if (playingTempList) {
+            paths = new ArrayList<>(savedMainQueue);
+            index = Math.max(0, Math.min(savedMainQueueIndex, Math.max(0, paths.size() - 1)));
+            playingTempList = false;
+        }
+    }
+
+    public void playTempList(ArrayList<String> list, int selected) {
+        if (list == null || list.isEmpty()) return;
+        if (!playingTempList) {
+            savedMainQueue = new ArrayList<>(paths);
+            savedMainQueueIndex = index;
+        }
+        playingTempList = true;
+        paths = new ArrayList<>(list);
+        int qSig = paths.hashCode();
+        if (qSig != lastQueueSignature && lastQueueSignature != 0) {
+            queueSwitchSeq++;
+        }
+        lastQueueSignature = qSig;
+        int target = Math.max(0, Math.min(selected, paths.size() - 1));
+        playAt(target, 0, true);
+    }
+
+    public void playList(ArrayList<String> list, int selected) {
+        if (list == null || list.isEmpty()) return;
+        playingTempList = false;
+        paths = new ArrayList<>(list);
+        int qSig = paths.hashCode();
+        if (qSig != lastQueueSignature && lastQueueSignature != 0) {
+            queueSwitchSeq++;
+        }
+        lastQueueSignature = qSig;
+        int target = Math.max(0, Math.min(selected, paths.size() - 1));
+        PlaybackPrefs.saveQueue(this, paths, target);
+        playAt(target, 0, true);
+    }
+
+    public int appendToQueue(List<String> extraPaths) {
+        if (extraPaths == null || extraPaths.isEmpty()) return 0;
+        Set<String> existing = new LinkedHashSet<>(paths);
+        int added = 0;
+        for (String p : extraPaths) {
+            if (p != null && !p.isEmpty() && !existing.contains(p)) {
+                existing.add(p);
+                paths.add(p);
+                added++;
+            }
+        }
+        PlaybackPrefs.saveQueue(this, paths, Math.max(0, index));
+        sendState();
+        return added;
+    }
+
+    public void playAtQueueIndex(int target) {
+        if (target < 0 || target >= paths.size()) return;
+        playAt(target, 0, true);
+    }
+
+    public void removeFromQueue(int removeIdx) {
+        if (removeIdx < 0 || removeIdx >= paths.size()) return;
+        boolean removingCurrent = (removeIdx == index);
+        paths.remove(removeIdx);
+        if (paths.isEmpty()) {
+            index = -1;
+            currentPath = "";
+            currentTitle = "待命 · 無信號";
+            userPaused = false;
+            focusPaused = false;
+            PlaybackPrefs.setUserPaused(this, false);
+            releasePlayer();
+            PlaybackPrefs.saveQueue(this, paths, 0);
+            PlaybackPrefs.savePlaybackSync(this, "", 0);
+            update("出擊序列已解除");
+            return;
+        }
+        if (removeIdx < index) {
+            index--;
+            if (!playingTempList) PlaybackPrefs.saveQueue(this, paths, index);
+            sendState();
+        } else if (removingCurrent) {
+            int nextIdx = Math.min(removeIdx, paths.size() - 1);
+            boolean wasPlaying = isPlaying();
+            playAt(nextIdx, 0, wasPlaying);
+        } else {
+            if (!playingTempList) PlaybackPrefs.saveQueue(this, paths, Math.max(0, index));
+            sendState();
+        }
+    }
+
+    public void clearQueue() {
+        paths.clear();
+        index = -1;
+        currentPath = "";
+        currentTitle = "待命 · 無信號";
+        userPaused = false;
+        focusPaused = false;
+        PlaybackPrefs.setUserPaused(this, false);
+        cancelMountRetry();
+        releasePlayer();
+        PlaybackPrefs.saveQueue(this, paths, 0);
+        PlaybackPrefs.savePlaybackSync(this, "", 0);
+        update("出擊序列已解除");
+    }
+
+    public ArrayList<String> getQueue() {
+        return new ArrayList<>(paths);
+    }
+
+    public int getCurrentIndex() {
+        return index;
+    }
+
+    private void cancelMountRetry() {
+        if (mountRetryRunnable != null) {
+            saveHandler.removeCallbacks(mountRetryRunnable);
+            mountRetryRunnable = null;
+        }
+        mountRetryCount = 0;
+    }
+
+    private void scheduleMountResume(final String mountPath) {
+        if (player != null && (mpState == MP_PREPARING || mpState == MP_STARTED)) {
+            return;
+        }
+        if (!PlaybackPrefs.isAutoResume(this) || PlaybackPrefs.isUserPaused(this) || userPaused) {
+            logEvent("scheduleMountResume skipped autoResume=" + PlaybackPrefs.isAutoResume(this)
+                    + " userPaused=" + (userPaused || PlaybackPrefs.isUserPaused(this)));
+            return;
+        }
+        cancelMountRetry();
+        final String targetMount = mountPath == null ? "" : mountPath;
+        mountRetryRunnable = new Runnable() {
+            @Override public void run() {
+                if (player != null && (mpState == MP_PREPARING || mpState == MP_STARTED)) {
+                    cancelMountRetry();
+                    return;
+                }
+                if (!PlaybackPrefs.isAutoResume(PlayerService.this)
+                        || PlaybackPrefs.isUserPaused(PlayerService.this) || userPaused) {
+                    cancelMountRetry();
+                    return;
+                }
+                String lastPath = PlaybackPrefs.getLastPath(PlayerService.this);
+                boolean targetReadable = false;
+                if (lastPath != null && !lastPath.isEmpty()) {
+                    File f = new File(lastPath);
+                    targetReadable = f.isFile() && f.canRead();
+                }
+                if (!targetReadable && !targetMount.isEmpty()) {
+                    ArrayList<String> saved = PlaybackPrefs.getSavedQueue(PlayerService.this);
+                    for (String p : saved) {
+                        if (PlaybackPrefs.isPathUnderMount(p, targetMount)) {
+                            File sf = new File(p);
+                            if (sf.isFile() && sf.canRead()) {
+                                targetReadable = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (targetReadable) {
+                    logEvent("mount retry readable attempt=" + (mountRetryCount + 1) + " mount=" + targetMount);
+                    cancelMountRetry();
+                    dispatchAutoResume("media_mounted_retry", false, true);
+                    return;
+                }
+                mountRetryCount++;
+                if (mountRetryCount < MOUNT_RETRY_DELAYS_MS.length) {
+                    long nextDelay = MOUNT_RETRY_DELAYS_MS[mountRetryCount];
+                    logEvent("mount retry waiting attempt=" + mountRetryCount + "/" + MOUNT_RETRY_DELAYS_MS.length
+                            + " delayMs=" + nextDelay + " path=" + lastPath);
+                    saveHandler.postDelayed(this, nextDelay);
+                } else {
+                    logEvent("mount retry exhausted max=" + MOUNT_RETRY_DELAYS_MS.length + " path=" + lastPath);
+                    cancelMountRetry();
+                }
+            }
+        };
+        saveHandler.postDelayed(mountRetryRunnable, MOUNT_RETRY_DELAYS_MS[0]);
+    }
+
+    public boolean attemptAutoResume(boolean autoStart) {
+        return attemptAutoResume(autoStart, "direct_call");
+    }
+
+    public boolean attemptAutoResume(boolean autoStart, String reason) {
+        boolean autoPref = PlaybackPrefs.isAutoResume(this);
+        boolean persistedPaused = PlaybackPrefs.isUserPaused(this);
+        String lastPath = PlaybackPrefs.getLastPath(this);
+        int lastPos = PlaybackPrefs.getLastPosition(this);
+        boolean lastExists = lastPath != null && !lastPath.isEmpty()
+                && new File(lastPath).isFile() && new File(lastPath).canRead();
+
+        logEvent("attemptAutoResume reason=" + reason
+                + " autoStart=" + autoStart
+                + " autoResumePref=" + autoPref
+                + " userPaused=" + (userPaused || persistedPaused)
+                + " savedPath=" + lastPath
+                + " savedPos=" + lastPos
+                + " fileReadable=" + lastExists
+                + " mpState=" + mpState);
+
+        if (resuming) {
+            logEvent("attemptAutoResume skipped: already resuming");
+            return false;
+        }
+        if (player != null && (prepared || mpState == MP_PREPARING)) {
+            logEvent("attemptAutoResume skipped: active player state=" + mpState);
+            return true;
+        }
+        if (autoStart && (userPaused || persistedPaused)) {
+            logEvent("attemptAutoResume aborted: userPaused=true");
+            return false;
+        }
+
+        resuming = true;
+        try {
+            ArrayList<String> savedQueue = PlaybackPrefs.getSavedQueue(this);
+            if (!savedQueue.isEmpty()) {
+                ArrayList<String> validQueue = new ArrayList<>();
+                for (String p : savedQueue) {
+                    if (p != null && !p.isEmpty()) {
+                        File qf = new File(p);
+                        if (qf.isFile() && qf.canRead()) validQueue.add(p);
+                    }
+                }
+                if (!validQueue.isEmpty()) {
+                    int targetIdx = 0;
+                    int resumePos = lastPos;
+                    if (lastPath != null && !lastPath.isEmpty()) {
+                        int found = validQueue.indexOf(lastPath);
+                        if (found >= 0) {
+                            targetIdx = found;
+                        } else {
+                            resumePos = 0;
+                            logEvent("attemptAutoResume fallback: saved lastPath missing, using queue head");
+                        }
+                    } else {
+                        targetIdx = Math.min(Math.max(0, PlaybackPrefs.getSavedQueueIndex(this)), validQueue.size() - 1);
+                    }
+                    paths = validQueue;
+                    playAt(Math.max(0, targetIdx), resumePos, autoStart);
+                    return true;
+                }
+            }
+
+            if (lastPath == null || lastPath.isEmpty() || !lastExists) {
+                logEvent("attemptAutoResume aborted: no readable saved track");
+                return false;
+            }
+            File file = new File(lastPath);
+            File parent = file.getParentFile();
+            ArrayList<String> folderPaths = new ArrayList<>();
+            int foundIdx = 0;
+            if (parent != null) {
+                List<BrowserItem> items = LibraryScanner.listFolder(parent);
+                for (BrowserItem item : items) {
+                    if (!item.isFolder && item.track != null) {
+                        if (item.track.path.equals(lastPath)) {
+                            foundIdx = folderPaths.size();
+                        }
+                        folderPaths.add(item.track.path);
+                    }
+                }
+            }
+            if (folderPaths.isEmpty()) {
+                folderPaths.add(lastPath);
+                foundIdx = 0;
+            }
+            paths = folderPaths;
+            PlaybackPrefs.saveQueue(this, paths, foundIdx);
+            playAt(foundIdx, lastPos, autoStart);
+            return true;
+        } finally {
+            resuming = false;
+        }
+    }
+
+    public int getCurrentPosition() {
+        try { return (player != null && prepared) ? player.getCurrentPosition() : pendingSeekMs; }
+        catch (IllegalStateException e) { return 0; }
+    }
+
+    public int getDuration() {
+        try { return (player != null && prepared) ? player.getDuration() : 0; }
+        catch (IllegalStateException e) { return 0; }
+    }
+
+    public boolean isPlaying() {
+        try { return player != null && prepared && player.isPlaying(); }
+        catch (IllegalStateException e) { return false; }
+    }
+
+    public String getCurrentPath() { return currentPath; }
+    public String getCurrentTitle() { return currentTitle; }
+    public int getPlayMode() { return playMode; }
+
+    public int cyclePlayMode() {
+        playMode = (playMode + 1) % 3;
+        PlaybackPrefs.savePlayMode(this, playMode);
+        sendState();
+        return playMode;
+    }
+
+    public void seekTo(int posMs) {
+        if (player != null && prepared) {
+            try {
+                int dur = player.getDuration();
+                int target = Math.max(0, dur > 0 ? Math.min(posMs, dur) : posMs);
+                player.seekTo(target);
+                PlaybackPrefs.savePlayback(this, currentPath, target);
+                sendState();
+            } catch (IllegalStateException ignored) {}
+        }
+    }
+
+    private void cancelFade() {
+        saveHandler.removeCallbacks(fadeStepRunnable);
+        fadeEndAction = null;
+    }
+
+    private void fadeTo(float target, Runnable onEnd) {
+        saveHandler.removeCallbacks(fadeStepRunnable);
+        fadeTargetVol = Math.max(0f, Math.min(1f, target));
+        fadeEndAction = onEnd;
+        saveHandler.post(fadeStepRunnable);
+    }
+
+    public void toggle() {
+        if (player == null || !prepared) {
+            if (!paths.isEmpty()) {
+                playAt(Math.max(0, index), pendingSeekMs, true);
+            } else {
+                attemptAutoResume(true, "toggle_empty");
+            }
+        } else if (isPlaying()) {
+            userPaused = true;
+            focusPaused = false;
+            PlaybackPrefs.setUserPaused(this, true);
+            final int gen = playerGeneration;
+            fadeTo(0f, () -> {
+                if (gen == playerGeneration && player != null && prepared && userPaused) {
+                    try {
+                        player.pause();
+                        mpState = MP_PAUSED;
+                        stopPlaybackTickers();
+                    } catch (IllegalStateException e) {
+                        logEvent("toggle pause err=" + e.getMessage());
+                    }
+                    curVolume = 1.0f;
+                    try { player.setVolume(1.0f, 1.0f); } catch (Exception e) {
+                        logEvent("toggle restore vol err=" + e.getClass().getSimpleName());
+                    }
+                    releaseWakeLock();
+                    PlaybackPrefs.savePlaybackSync(PlayerService.this, currentPath, getCurrentPosition());
+                    update("輸出掛起");
+                }
+            });
+        } else {
+            requestFocusAndStart();
+        }
+    }
+
+    public void next() {
+        if (paths.isEmpty()) return;
+        int target;
+        if (playMode == MODE_SHUFFLE && paths.size() > 1) {
+            target = index;
+            while (target == index) target = random.nextInt(paths.size());
+        } else {
+            target = (index + 1) % paths.size();
+        }
+        playAt(target, 0, true);
+    }
+
+    public void previous() {
+        if (paths.isEmpty()) return;
+        if (player != null && prepared && getCurrentPosition() > 3000) {
+            seekTo(0);
+        } else {
+            int target;
+            if (playMode == MODE_SHUFFLE && paths.size() > 1) {
+                target = index;
+                while (target == index) target = random.nextInt(paths.size());
+            } else {
+                target = (index - 1 + paths.size()) % paths.size();
+            }
+            playAt(target, 0, true);
+        }
+    }
+
+    private void playAt(int target, int resumeMs, final boolean autoStart) {
+        if (paths.isEmpty() || target < 0 || target >= paths.size()) return;
+        index = target;
+        if (!playingTempList) {
+            PlaybackPrefs.saveQueue(this, paths, index);
+        }
+        String path = paths.get(index);
+        File file = new File(path);
+        if (!file.isFile() || !file.canRead()) {
+            releasePlayer();
+            currentPath = "";
+            update("檔案遺失或儲存斷開");
+            return;
+        }
+
+        releasePlayer();
+        currentPath = path;
+        if (path.equals(lastStartedPath)) {
+            trackRepeatCount++;
+        } else {
+            lastStartedPath = path;
+            trackRepeatCount = 1;
+        }
+        trackStartSeq++;
+        currentTitle = LibraryScanner.stripExt(file.getName());
+        currentArtist = "LCL Sound";
+        currentAlbum = "";
+        pendingSeekMs = Math.max(0, resumeMs);
+        loadTrackMetaAsync(path);
+
+        pendingPlay = autoStart;
+        if (autoStart) {
+            int focus = audioManager.requestAudioFocus(this, AudioManager.STREAM_MUSIC,
+                    AudioManager.AUDIOFOCUS_GAIN);
+            if (focus != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                pendingPlay = false;
+                update("等待音訊通道授權");
+                return;
+            }
+            claimMediaButtonOwnership();
+        }
+
+        final int gen = ++playerGeneration;
+        try {
+            final MediaPlayer mpNew = new MediaPlayer();
+            player = mpNew;
+            mpState = MP_PREPARING;
+            curVolume = 1.0f;
+            mpNew.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
+            mpNew.setAudioStreamType(AudioManager.STREAM_MUSIC);
+            mpNew.setDataSource(path);
+            mpNew.setOnPreparedListener(mp -> {
+                if (gen != playerGeneration || mp != player) {
+                    logEvent("stale onPrepared ignored gen=" + gen + " curGen=" + playerGeneration);
+                    return;
+                }
+                prepared = true;
+                mpState = MP_PREPARED;
+                if (pendingSeekMs > 0) {
+                    try {
+                        int dur = mp.getDuration();
+                        if (dur > 0 && pendingSeekMs < dur) mp.seekTo(pendingSeekMs);
+                    } catch (IllegalStateException e) {
+                        logEvent("pendingSeek err=" + e.getMessage());
+                    }
+                    pendingSeekMs = 0;
+                }
+                consecutiveErrors = 0;
+                if (autoStart) {
+                    userPaused = false;
+                    focusPaused = false;
+                    PlaybackPrefs.setUserPaused(PlayerService.this, false);
+                    acquireWakeLock();
+                    try {
+                        mp.setVolume(1.0f, 1.0f);
+                        mp.start();
+                        mpState = MP_STARTED;
+                        pendingPlay = false;
+                        startPlaybackTickers();
+                        update("同調輸出中");
+                    } catch (IllegalStateException e) {
+                        pendingPlay = false;
+                        mpState = MP_ERROR;
+                        logEvent("onPrepared start err=" + e.getMessage());
+                        update("解碼接入失敗");
+                    }
+                } else {
+                    pendingPlay = false;
+                    userPaused = true;
+                    mpState = MP_PAUSED;
+                    PlaybackPrefs.setUserPaused(PlayerService.this, true);
+                    update("已接駁上次進度");
+                }
+                PlaybackPrefs.savePlayback(PlayerService.this, currentPath, getCurrentPosition());
+            });
+            mpNew.setOnCompletionListener(mp -> {
+                if (gen != playerGeneration || mp != player || !prepared) {
+                    return;
+                }
+                if (sleepMode == SLEEP_END_OF_TRACK) {
+                    executeSleepShutdown();
+                    return;
+                }
+                if (playMode == MODE_REPEAT_ONE) {
+                    try {
+                        mp.seekTo(0);
+                        mp.start();
+                        mpState = MP_STARTED;
+                        startPlaybackTickers();
+                        sendState();
+                    } catch (IllegalStateException e) {
+                        logEvent("repeatOne restart err=" + e.getMessage());
+                    }
+                } else {
+                    next();
+                }
+            });
+            mpNew.setOnErrorListener((mp, what, extra) -> {
+                if (gen != playerGeneration || mp != player) {
+                    return true;
+                }
+                pendingPlay = false;
+                prepared = false;
+                stopPlaybackTickers();
+                mpState = MP_ERROR;
+                logEvent("MediaPlayer error what=" + what + " extra=" + extra + " path=" + currentPath);
+                String badName = currentTitle.isEmpty() ? currentPath : currentTitle;
+                Intent errIntent = new Intent(ACTION_TRACK_ERROR);
+                errIntent.setPackage(getPackageName());
+                errIntent.putExtra("name", badName);
+                sendBroadcast(errIntent);
+                consecutiveErrors++;
+                if (paths.size() > 1 && consecutiveErrors < Math.min(paths.size(), 5)) {
+                    update("檔案損毀 · 自動跳過");
+                    if (errorSkipRunnable != null) saveHandler.removeCallbacks(errorSkipRunnable);
+                    final int errGen = gen;
+                    errorSkipRunnable = () -> {
+                        if (errGen == playerGeneration) next();
+                    };
+                    saveHandler.postDelayed(errorSkipRunnable, 350);
+                } else {
+                    releasePlayer();
+                    update("檔案損毀 · 無法輸出");
+                }
+                return true;
+            });
+            mpNew.prepareAsync();
+            update("載入中");
+        } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException e) {
+            logEvent("playAt prepare failed err=" + e.getClass().getSimpleName() + " msg=" + e.getMessage() + " path=" + path);
+            releasePlayer();
+            update("解碼接入失敗");
+        }
+    }
+
+    private void requestFocusAndStart() {
+        if (player == null || !prepared) {
+            if (!paths.isEmpty()) playAt(Math.max(0, index), pendingSeekMs, true);
+            return;
+        }
+        int result = audioManager.requestAudioFocus(this, AudioManager.STREAM_MUSIC,
+                AudioManager.AUDIOFOCUS_GAIN);
+        if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            claimMediaButtonOwnership();
+            cancelFade();
+            userPaused = false;
+            focusPaused = false;
+            PlaybackPrefs.setUserPaused(this, false);
+            acquireWakeLock();
+            try {
+                curVolume = 1.0f;
+                player.setVolume(1.0f, 1.0f);
+                if (!player.isPlaying()) player.start();
+                startPlaybackTickers();
+                mpState = MP_STARTED;
+                update("同調輸出中");
+            } catch (IllegalStateException e) {
+                mpState = MP_ERROR;
+                logEvent("requestFocusAndStart start err=" + e.getMessage());
+            }
+        } else {
+            logEvent("requestAudioFocus denied result=" + result);
+        }
+    }
+
+    private void acquireWakeLock() {
+        try {
+            if (wakeLock != null && !wakeLock.isHeld()) {
+                wakeLock.acquire();
+                logEvent("wakeLock acquired");
+            }
+        } catch (Exception e) {
+            logEvent("wakeLock acquire failed: " + e.getMessage());
+        }
+    }
+
+    private void releaseWakeLock() {
+        try {
+            if (wakeLock != null && wakeLock.isHeld()) {
+                wakeLock.release();
+                logEvent("wakeLock released");
+            }
+        } catch (Exception e) {
+            logEvent("wakeLock release failed: " + e.getMessage());
+        }
+    }
+
+    private void logEvent(String msg) {
+        PlaybackPrefs.appendLifecycleLog(this, TAG, msg);
+    }
+
+    private void releasePlayer() {
+        stopPlaybackTickers();
+        playerGeneration++;
+        cancelFade();
+        if (errorSkipRunnable != null) {
+            saveHandler.removeCallbacks(errorSkipRunnable);
+            errorSkipRunnable = null;
+        }
+        prepared = false;
+        mpState = MP_IDLE;
+        releaseWakeLock();
+        MediaPlayer old = player;
+        player = null;
+        if (old != null) {
+            try { old.reset(); } catch (Exception e) {
+                logEvent("releasePlayer reset err=" + e.getClass().getSimpleName());
+            }
+            try { old.release(); } catch (Exception e) {
+                logEvent("releasePlayer release err=" + e.getClass().getSimpleName());
+            }
+        }
+    }
+
+    private boolean isHandledMediaKeyCode(int kc) {
+        return kc == KeyEvent.KEYCODE_MEDIA_NEXT
+                || kc == KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                || kc == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                || kc == KeyEvent.KEYCODE_HEADSETHOOK
+                || kc == KeyEvent.KEYCODE_MEDIA_PLAY
+                || kc == KeyEvent.KEYCODE_MEDIA_PAUSE
+                || kc == KeyEvent.KEYCODE_MEDIA_STOP;
+    }
+
+    private void handleMediaKeyCode(int kc, String source) {
+        if (shouldSkipDuplicateMediaKey(kc, source)) return;
+        if (kc == KeyEvent.KEYCODE_MEDIA_NEXT) next();
+        else if (kc == KeyEvent.KEYCODE_MEDIA_PREVIOUS) previous();
+        else if (kc == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || kc == KeyEvent.KEYCODE_HEADSETHOOK) toggle();
+        else if (kc == KeyEvent.KEYCODE_MEDIA_PLAY) { if (!isPlaying()) toggle(); }
+        else if (kc == KeyEvent.KEYCODE_MEDIA_PAUSE || kc == KeyEvent.KEYCODE_MEDIA_STOP) { if (isPlaying()) toggle(); }
+    }
+
+    private boolean shouldSkipDuplicateMediaKey(int keyCode, String source) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        int normalized = (keyCode == KeyEvent.KEYCODE_HEADSETHOOK) ? KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE : keyCode;
+        if (normalized == lastMediaKeyCode && (now - lastMediaKeyTimeMs) >= 0L && (now - lastMediaKeyTimeMs) < 250L) {
+            logEvent("mediaKey dedup skip key=" + keyCode + " src=" + source);
+            return true;
+        }
+        lastMediaKeyCode = normalized;
+        lastMediaKeyTimeMs = now;
+        return false;
+    }
+
+    private boolean dispatchAutoResume(String reason, boolean allowBringToFront, boolean requireNullPlayer) {
+        long nowElapsed = android.os.SystemClock.elapsedRealtime();
+        boolean autoResume = PlaybackPrefs.isAutoResume(this);
+        boolean persistedPaused = PlaybackPrefs.isUserPaused(this);
+        if (!autoResume || persistedPaused || userPaused || resuming) {
+            logEvent("[AutoResume] skip reason=" + reason + " autoResume=" + autoResume
+                    + " userPaused=" + (userPaused || persistedPaused) + " resuming=" + resuming);
+            return false;
+        }
+        if (requireNullPlayer ? (player != null) : isPlaying()) {
+            logEvent("[AutoResume] skip reason=" + reason + " alreadyActive=true");
+            return false;
+        }
+        if (nowElapsed - lastAutoResumeElapsedMs < AUTO_RESUME_COOLDOWN_MS) {
+            logEvent("[AutoResume] skip reason=" + reason + " cooldownMs="
+                    + (nowElapsed - lastAutoResumeElapsedMs));
+            return false;
+        }
+        boolean hasSaved = !PlaybackPrefs.getLastPath(this).isEmpty()
+                || !PlaybackPrefs.getSavedQueue(this).isEmpty();
+        if (!hasSaved) {
+            logEvent("[AutoResume] skip reason=" + reason + " noSavedTrack=true");
+            return false;
+        }
+        lastAutoResumeElapsedMs = nowElapsed;
+        logEvent("[AutoResume] dispatch reason=" + reason + " allowBringToFront=" + allowBringToFront);
+        boolean resumed = attemptAutoResume(true, reason);
+        if (resumed && allowBringToFront) {
+            scheduleBringMainActivityToFront(reason);
+        }
+        return resumed;
+    }
+
+    private void cancelBringFront() {
+        if (bringFrontRunnable != null) {
+            saveHandler.removeCallbacks(bringFrontRunnable);
+            bringFrontRunnable = null;
+        }
+    }
+
+    private void scheduleBringMainActivityToFront(final String reason) {
+        if (!PlaybackPrefs.isCarLiteMode(this) || !PlaybackPrefs.isWakeBringToFront(this)) return;
+        long nowElapsed = android.os.SystemClock.elapsedRealtime();
+        if (nowElapsed - lastBringFrontElapsedMs < BRING_FRONT_COOLDOWN_MS) {
+            logEvent("[WakeResume] bringToFront cooldown reason=" + reason);
+            return;
+        }
+        cancelBringFront();
+        bringFrontRunnable = () -> {
+            bringFrontRunnable = null;
+            if (!PlaybackPrefs.isCarLiteMode(PlayerService.this)
+                    || !PlaybackPrefs.isWakeBringToFront(PlayerService.this)
+                    || userPaused
+                    || PlaybackPrefs.isUserPaused(PlayerService.this)) {
+                logEvent("[WakeResume] bringToFront aborted by guard reason=" + reason);
+                return;
+            }
+            try {
+                lastBringFrontElapsedMs = android.os.SystemClock.elapsedRealtime();
+                Intent ui = new Intent(PlayerService.this, MainActivity.class);
+                ui.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                startActivity(ui);
+                logEvent("[WakeResume] brought MainActivity to front reason=" + reason);
+            } catch (Throwable t) {
+                logEvent("[WakeResume] bringToFront skipped reason=" + reason
+                        + " err=" + t.getClass().getSimpleName());
+            }
+        };
+        saveHandler.postDelayed(bringFrontRunnable, BRING_FRONT_DELAY_MS);
+    }
+
+    private void syncScreenWakeReceiverRegistration() {
+        if (PlaybackPrefs.isCarLiteMode(this)) {
+            registerScreenWakeReceiver();
+        } else {
+            unregisterScreenWakeReceiver();
+        }
+    }
+
+    private void unregisterScreenWakeReceiver() {
+        if (screenWakeReceiver == null) return;
+        try {
+            unregisterReceiver(screenWakeReceiver);
+            logEvent("[WakeResume] screenWakeReceiver unregistered");
+        } catch (Exception e) {
+            logEvent("[WakeResume] unregister err=" + e.getClass().getSimpleName());
+        } finally {
+            screenWakeReceiver = null;
+        }
+    }
+
+    private void registerScreenWakeReceiver() {
+        if (screenWakeReceiver != null) return;
+        screenWakeReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context context, Intent intent) {
+                if (intent == null || !Intent.ACTION_SCREEN_ON.equals(intent.getAction())) return;
+                if (!PlaybackPrefs.isCarLiteMode(PlayerService.this)) return;
+                dispatchAutoResume("screen_on_car_lite", true, false);
+            }
+        };
+        try {
+            IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(screenWakeReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(screenWakeReceiver, filter);
+            }
+            logEvent("[WakeResume] screenWakeReceiver registered");
+        } catch (Exception e) {
+            logEvent("[WakeResume] register failed err=" + e.getClass().getSimpleName() + " msg=" + e.getMessage());
+            screenWakeReceiver = null;
+        }
+    }
+
+    private void registerDynamicMediaButtonReceiver() {
+        if (dynamicMediaButtonReceiver != null) return;
+        dynamicMediaButtonReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context context, Intent intent) {
+                if (intent == null || !Intent.ACTION_MEDIA_BUTTON.equals(intent.getAction())) return;
+                KeyEvent event = intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+                if (event == null) {
+                    logEvent("[DynMBR] onReceive null KeyEvent");
+                    return;
+                }
+                logEvent("[DynMBR] onReceive key=" + event.getKeyCode()
+                        + " act=" + event.getAction() + " rep=" + event.getRepeatCount()
+                        + " ordered=" + isOrderedBroadcast());
+                if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() != 0) return;
+                if (!isHandledMediaKeyCode(event.getKeyCode())) return;
+                handleMediaKeyCode(event.getKeyCode(), "dynmbr");
+                try {
+                    if (isOrderedBroadcast()) abortBroadcast();
+                } catch (Exception e) {
+                    logEvent("[DynMBR] abortBroadcast err=" + e.getClass().getSimpleName());
+                }
+            }
+        };
+        try {
+            IntentFilter filter = new IntentFilter(Intent.ACTION_MEDIA_BUTTON);
+            filter.setPriority(999);
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(dynamicMediaButtonReceiver, filter, Context.RECEIVER_EXPORTED);
+            } else {
+                registerReceiver(dynamicMediaButtonReceiver, filter);
+            }
+            logEvent("[DynMBR] register ok sdk=" + Build.VERSION.SDK_INT);
+        } catch (Exception e) {
+            logEvent("[DynMBR] register failed err=" + e.getClass().getSimpleName() + " msg=" + e.getMessage());
+            dynamicMediaButtonReceiver = null;
+        }
+    }
+
+    private void initMediaSession() {
+        mediaButtonComponent = new ComponentName(this, MediaButtonReceiver.class);
+        if (Build.VERSION.SDK_INT >= 21) {
+            mediaSession = new MediaSession(this, "LCLSoundSession");
+            mediaSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS
+                    | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
+            Intent mbIntent = new Intent(Intent.ACTION_MEDIA_BUTTON);
+            mbIntent.setComponent(mediaButtonComponent);
+            int piFlags = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
+            mediaSession.setMediaButtonReceiver(PendingIntent.getBroadcast(this, 0, mbIntent, piFlags));
+            mediaSession.setCallback(new MediaSession.Callback() {
+                @Override public boolean onMediaButtonEvent(Intent mediaButtonIntent) {
+                    if (mediaButtonIntent != null && Intent.ACTION_MEDIA_BUTTON.equals(mediaButtonIntent.getAction())) {
+                        KeyEvent ke = mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+                        if (ke != null) {
+                            logEvent("onMediaButtonEvent key=" + ke.getKeyCode() + " act=" + ke.getAction() + " rep=" + ke.getRepeatCount());
+                        }
+                        if (ke != null && ke.getAction() == KeyEvent.ACTION_DOWN) {
+                            int kc = ke.getKeyCode();
+                            if (isHandledMediaKeyCode(kc)) {
+                                if (ke.getRepeatCount() != 0) return true;
+                                handleMediaKeyCode(kc, "ms");
+                                return true;
+                            }
+                        }
+                    }
+                    return super.onMediaButtonEvent(mediaButtonIntent);
+                }
+                @Override public void onPlay() {
+                    if (!isPlaying()) toggle();
+                }
+                @Override public void onPause() {
+                    if (isPlaying()) toggle();
+                }
+                @Override public void onSkipToNext() {
+                    logEvent("mediaSession onSkipToNext");
+                    next();
+                }
+                @Override public void onSkipToPrevious() {
+                    logEvent("mediaSession onSkipToPrevious");
+                    previous();
+                }
+                @Override public void onSeekTo(long pos) {
+                    seekTo((int) pos);
+                }
+                @Override public void onStop() {
+                    if (isPlaying()) toggle();
+                }
+            });
+            mediaSession.setActive(true);
+            syncMediaSession();
+        }
+        registerLegacyMediaButtonAndRcc("init");
+    }
+
+    @SuppressWarnings("deprecation")
+    private void registerLegacyMediaButtonAndRcc(String reason) {
+        if (Build.VERSION.SDK_INT >= 23 || audioManager == null || mediaButtonComponent == null) return;
+        try {
+            audioManager.registerMediaButtonEventReceiver(mediaButtonComponent);
+            logEvent("registerMediaButtonEventReceiver ok reason=" + reason);
+        } catch (Exception e) {
+            logEvent("registerMediaButtonEventReceiver err=" + e.getClass().getSimpleName() + " msg=" + e.getMessage());
+        }
+        try {
+            if (legacyRcc == null) {
+                Intent rccIntent = new Intent(Intent.ACTION_MEDIA_BUTTON);
+                rccIntent.setComponent(mediaButtonComponent);
+                PendingIntent rccPi = PendingIntent.getBroadcast(this, 1, rccIntent, PendingIntent.FLAG_UPDATE_CURRENT);
+                legacyRcc = new RemoteControlClient(rccPi);
+                legacyRcc.setTransportControlFlags(
+                        RemoteControlClient.FLAG_KEY_MEDIA_PREVIOUS
+                        | RemoteControlClient.FLAG_KEY_MEDIA_PLAY_PAUSE
+                        | RemoteControlClient.FLAG_KEY_MEDIA_PLAY
+                        | RemoteControlClient.FLAG_KEY_MEDIA_PAUSE
+                        | RemoteControlClient.FLAG_KEY_MEDIA_STOP
+                        | RemoteControlClient.FLAG_KEY_MEDIA_NEXT);
+            }
+            audioManager.registerRemoteControlClient(legacyRcc);
+            legacyRcc.setPlaybackState(isPlaying()
+                    ? RemoteControlClient.PLAYSTATE_PLAYING
+                    : RemoteControlClient.PLAYSTATE_PAUSED);
+            logEvent("registerRemoteControlClient ok reason=" + reason + " playing=" + isPlaying());
+        } catch (Exception e) {
+            logEvent("registerRemoteControlClient err=" + e.getClass().getSimpleName() + " msg=" + e.getMessage());
+        }
+    }
+
+    private void claimMediaButtonOwnership() {
+        boolean msActive = false;
+        if (Build.VERSION.SDK_INT >= 21 && mediaSession != null) {
+            try {
+                mediaSession.setActive(true);
+                syncMediaSession();
+                msActive = mediaSession.isActive();
+            } catch (Exception e) {
+                logEvent("claimMediaButtonOwnership ms err=" + e.getClass().getSimpleName() + " msg=" + e.getMessage());
+            }
+        }
+        logEvent("claimMediaButtonOwnership msActive=" + msActive + " sdk=" + Build.VERSION.SDK_INT + " playing=" + isPlaying());
+        registerLegacyMediaButtonAndRcc("claim");
+    }
+
+    private void syncMediaSession() {
+        if (Build.VERSION.SDK_INT < 21 || mediaSession == null) return;
+        boolean playing = isPlaying();
+        long actions = PlaybackState.ACTION_PLAY
+                | PlaybackState.ACTION_PAUSE
+                | PlaybackState.ACTION_PLAY_PAUSE
+                | PlaybackState.ACTION_SKIP_TO_NEXT
+                | PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                | PlaybackState.ACTION_SEEK_TO;
+        PlaybackState state = new PlaybackState.Builder()
+                .setActions(actions)
+                .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
+                        getCurrentPosition(), playing ? 1.0f : 0f)
+                .build();
+        mediaSession.setPlaybackState(state);
+
+        MediaMetadata.Builder mb = new MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE,
+                        currentTitle.isEmpty() ? "LCL Sound" : currentTitle)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST,
+                        currentArtist.isEmpty() ? "LCL Sound" : currentArtist)
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, getDuration());
+        if (!currentAlbum.isEmpty()) {
+            mb.putString(MediaMetadata.METADATA_KEY_ALBUM, currentAlbum);
+        }
+        if (currentCover != null && !currentCover.isRecycled()) {
+            mb.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, currentCover);
+        }
+        mediaSession.setMetadata(mb.build());
+    }
+
+    private void loadTrackMetaAsync(final String path) {
+        if (path == null || path.isEmpty() || path.equals(loadedMetaPath)) return;
+        loadedMetaPath = path;
+        final int seq = metaLoadSeq.incrementAndGet();
+        if (metaExecutor.isShutdown()) return;
+        try {
+            metaExecutor.execute(() -> {
+                if (seq != metaLoadSeq.get() || !path.equals(currentPath)) return;
+                final MetadataHelper.TrackMeta meta = MetadataHelper.getOrLoadCached(PlayerService.this, path);
+                if (seq != metaLoadSeq.get()) return;
+                saveHandler.post(() -> {
+                    if (seq != metaLoadSeq.get() || !path.equals(currentPath)) {
+                        return;
+                    }
+                    if (meta != null) {
+                        if (meta.title != null && !meta.title.trim().isEmpty()) {
+                            currentTitle = meta.title.trim();
+                        }
+                        if (meta.artist != null && !meta.artist.trim().isEmpty()) {
+                            currentArtist = meta.artist.trim();
+                        }
+                        if (meta.album != null && !meta.album.trim().isEmpty()) {
+                            currentAlbum = meta.album.trim();
+                        }
+                        currentCover = (meta.cover != null && !meta.cover.isRecycled()) ? meta.cover : MetadataHelper.getRandomDefaultCover(PlayerService.this);
+                        update(lastStatusText);
+                    }
+                });
+            });
+        } catch (Exception e) {
+            logEvent("metaExecutor submit err=" + e.getClass().getSimpleName());
+        }
+    }
+
+    private void update(String status) {
+        lastStatusText = status == null ? "" : status;
+        logEvent("state=" + lastStatusText + " playing=" + isPlaying() + " pos=" + getCurrentPosition());
+        syncMediaSession();
+        String safeTitle = currentTitle.isEmpty() ? "LCL Sound" : currentTitle;
+        String safeSub = (currentArtist.isEmpty() || "LCL Sound".equals(currentArtist))
+                ? lastStatusText
+                : (currentArtist + (lastStatusText.isEmpty() ? "" : " · " + lastStatusText));
+        createNotification(safeSub.isEmpty() ? safeTitle : safeSub);
+        sendState();
+    }
+
+    private void sendSleepState() {
+        Intent i = new Intent(ACTION_SLEEP_STATE);
+        i.setPackage(getPackageName());
+        i.putExtra("sleepMode", sleepMode);
+        i.putExtra("sleepRemainingMs", getSleepRemainingMs());
+        i.putExtra("sleepFadeActive", sleepFadeActive);
+        i.putExtra("repeatCount", trackRepeatCount);
+        i.putExtra("trackStartSeq", trackStartSeq);
+        i.putExtra("queueSwitchSeq", queueSwitchSeq);
+        sendBroadcast(i);
+    }
+
+    private void sendState() {
+        sendState(false);
+    }
+
+    private void sendState(boolean includeQueue) {
+        Intent i = new Intent(ACTION_STATE);
+        i.setPackage(getPackageName());
+        i.putExtra("title", currentTitle);
+        i.putExtra("artist", currentArtist);
+        i.putExtra("path", currentPath);
+        i.putExtra("playing", isPlaying() || (pendingPlay && mpState == MP_PREPARING));
+        i.putExtra("playMode", playMode);
+        i.putExtra("position", getCurrentPosition());
+        i.putExtra("duration", getDuration());
+        ArrayList<String> reportQ = playingTempList ? savedMainQueue : paths;
+        int reportIdx = playingTempList ? savedMainQueueIndex : index;
+        i.putExtra("queueIndex", reportIdx);
+        i.putExtra("queueSize", reportQ.size());
+        i.putExtra("sleepMode", sleepMode);
+        i.putExtra("sleepRemainingMs", getSleepRemainingMs());
+        i.putExtra("sleepFadeActive", sleepFadeActive);
+        if (includeQueue) {
+            i.putStringArrayListExtra("queue", new ArrayList<>(reportQ));
+            i.putStringArrayListExtra("favorites", PlaybackPrefs.getFavorites(this));
+            if (historyStore != null) {
+                i.putStringArrayListExtra("recentPaths", historyStore.getRecentPaths(PlaybackHistoryStore.DEFAULT_LIMIT));
+                i.putStringArrayListExtra("mostPlayedPaths", historyStore.getMostPlayedPaths(PlaybackHistoryStore.DEFAULT_LIMIT));
+            }
+        }
+        sendBroadcast(i);
+    }
+
+
+    private void createNotification(String text) {
+        String channelId = "lclsound_playback";
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null && nm.getNotificationChannel(channelId) == null) {
+                NotificationChannel ch = new NotificationChannel(
+                        channelId, "MAGI 音響控制", NotificationManager.IMPORTANCE_LOW);
+                ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                ch.setShowBadge(false);
+                nm.createNotificationChannel(ch);
+            }
+        }
+        Intent open = new Intent(this, MainActivity.class);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent content = PendingIntent.getActivity(this, 1, open, flags);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(this, channelId)
+                : new Notification.Builder(this);
+        boolean playing = isPlaying();
+        int toggleIcon = playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play;
+        String toggleLabel = playing ? "暫停" : "播放";
+
+        String safeTitle = currentTitle.isEmpty() ? "LCL Sound" : currentTitle;
+        b.setContentTitle(safeTitle)
+                .setContentText(text)
+                .setSmallIcon(playing ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause)
+                .setContentIntent(content)
+                .setOngoing(playing)
+                .setShowWhen(false);
+        if (Build.VERSION.SDK_INT <= 22) {
+            // Android 5.1.1 car headunit: crisp single-row centered RemoteViews notification
+            RemoteViews rv = new RemoteViews(getPackageName(), R.layout.notification_player_car);
+            rv.setTextViewText(R.id.notif_title, safeTitle);
+            rv.setTextViewText(R.id.notif_sub, text == null ? "" : text);
+            rv.setImageViewResource(R.id.notif_toggle, toggleIcon);
+            if (currentCover != null && !currentCover.isRecycled()) {
+                rv.setImageViewBitmap(R.id.notif_cover, currentCover);
+            } else {
+                rv.setImageViewResource(R.id.notif_cover, R.drawable.default_cover_07);
+            }
+            rv.setOnClickPendingIntent(R.id.notif_prev, actionPending(ACTION_PREV, 2));
+            rv.setOnClickPendingIntent(R.id.notif_toggle, actionPending(ACTION_TOGGLE, 3));
+            rv.setOnClickPendingIntent(R.id.notif_next, actionPending(ACTION_NEXT, 4));
+            b.setContent(rv);
+            if (Build.VERSION.SDK_INT >= 21) {
+                b.setVisibility(Notification.VISIBILITY_PUBLIC);
+                b.setCategory(Notification.CATEGORY_TRANSPORT);
+            }
+        } else {
+            // Android 6.0+ phones: native MediaStyle + album cover largeIcon
+            if (currentCover != null && !currentCover.isRecycled()) {
+                b.setLargeIcon(currentCover);
+            } else {
+                if (defaultCoverFallback == null || defaultCoverFallback.isRecycled()) {
+                    try {
+                        defaultCoverFallback = android.graphics.BitmapFactory.decodeResource(
+                                getResources(), R.drawable.default_cover_07);
+                    } catch (Throwable ignored) {}
+                }
+                if (defaultCoverFallback != null && !defaultCoverFallback.isRecycled()) {
+                    b.setLargeIcon(defaultCoverFallback);
+                }
+            }
+            boolean isFav = currentPath != null && !currentPath.isEmpty()
+                    && PlaybackPrefs.isFavorite(this, currentPath);
+            int favIcon = isFav ? R.drawable.ic_notif_heart_filled : R.drawable.ic_notif_heart_outline;
+            String favLabel = isFav ? "取消收藏" : "收藏";
+            int mediaToggleIcon = playing ? R.drawable.ic_notif_pause : R.drawable.ic_notif_play;
+            b.addAction(favIcon, favLabel, actionPending(ACTION_TOGGLE_FAV, 5))
+                    .addAction(R.drawable.ic_notif_prev, "上一曲", actionPending(ACTION_PREV, 2))
+                    .addAction(mediaToggleIcon, toggleLabel, actionPending(ACTION_TOGGLE, 3))
+                    .addAction(R.drawable.ic_notif_next, "下一曲", actionPending(ACTION_NEXT, 4))
+                    .addAction(R.drawable.ic_notif_close, "關閉", actionPending(ACTION_STOP_EXIT, 6))
+                    .setVisibility(Notification.VISIBILITY_PUBLIC)
+                    .setCategory(Notification.CATEGORY_TRANSPORT);
+            if (mediaSession != null) {
+                b.setStyle(new Notification.MediaStyle()
+                        .setMediaSession(mediaSession.getSessionToken())
+                        .setShowActionsInCompactView(1, 2, 3));
+            }
+        }
+        startForeground(7, b.build());
+    }
+
+    private PendingIntent actionPending(String action, int requestCode) {
+        Intent i = new Intent(this, PlayerService.class);
+        i.setAction(action);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getService(this, requestCode, i, flags);
+    }
+
+    @Override public void onAudioFocusChange(int focusChange) {
+        logEvent("onAudioFocusChange change=" + focusChange
+                + " mpState=" + mpState + " userPaused=" + userPaused + " focusPaused=" + focusPaused);
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
+            stopPlaybackTickers();
+            pendingPlay = false;
+            cancelFade();
+            focusPaused = false;
+            userPaused = true;
+            PlaybackPrefs.setUserPaused(this, true);
+            if (player != null && prepared) {
+                try {
+                    if (player.isPlaying()) {
+                        PlaybackPrefs.savePlaybackSync(this, currentPath, getCurrentPosition());
+                        player.pause();
+                        mpState = MP_PAUSED;
+                        stopPlaybackTickers();
+                    }
+                    curVolume = 1.0f;
+                    player.setVolume(1.0f, 1.0f);
+                } catch (IllegalStateException e) {
+                    logEvent("AUDIOFOCUS_LOSS err=" + e.getMessage());
+                }
+            }
+            releaseWakeLock();
+            update("音訊通道遭搶佔");
+            return;
+        }
+        if (player == null || !prepared) return;
+        try {
+            if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                stopPlaybackTickers();
+                cancelFade();
+                if (player.isPlaying()) {
+                    PlaybackPrefs.savePlaybackSync(this, currentPath, getCurrentPosition());
+                    focusPaused = true;
+                    player.pause();
+                    mpState = MP_PAUSED;
+                    stopPlaybackTickers();
+                    releaseWakeLock();
+                    update("外部通訊介入 · 暫掛");
+                }
+            } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+                if (player.isPlaying()) {
+                    fadeTo(0.28f, null);
+                }
+            } else if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
+                cancelFade();
+                curVolume = 1.0f;
+                player.setVolume(1.0f, 1.0f);
+                if (focusPaused && !userPaused && !PlaybackPrefs.isUserPaused(this)) {
+                    focusPaused = false;
+                    if (!player.isPlaying()) {
+                        acquireWakeLock();
+                        player.start();
+                        startPlaybackTickers();
+                        mpState = MP_STARTED;
+                        update("通訊結束 · 恢復輸出");
+                    }
+                }
+            }
+        } catch (IllegalStateException e) {
+            logEvent("onAudioFocusChange err=" + e.getClass().getSimpleName() + " msg=" + e.getMessage());
+        }
+    }
+
+    @Override public IBinder onBind(Intent intent) { return binder; }
+
+    @Override public void onTaskRemoved(Intent rootIntent) {
+        logEvent("onTaskRemoved pid=" + Process.myPid() + " playing=" + isPlaying());
+        if (!currentPath.isEmpty()) {
+            PlaybackPrefs.savePlayback(this, currentPath, getCurrentPosition());
+        }
+        persistMainQueueIfPresent();
+        super.onTaskRemoved(rootIntent);
+    }
+
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (!isPlaying() && level >= TRIM_MEMORY_BACKGROUND) {
+            releaseTrimableCaches("onTrimMemory:" + level);
+        } else if (level >= TRIM_MEMORY_RUNNING_CRITICAL) {
+            releaseTrimableCaches("onTrimMemory:critical:" + level);
+        }
+    }
+
+    @Override public void onLowMemory() {
+        super.onLowMemory();
+        releaseTrimableCaches("onLowMemory");
+    }
+
+    private void releaseTrimableCaches(String reason) {
+        if (defaultCoverFallback != null) {
+            defaultCoverFallback = null;
+            logEvent("released defaultCoverFallback cache (" + reason + ")");
+        }
+    }
+
+    @Override public void onDestroy() {
+        logEvent("onDestroy pid=" + Process.myPid() + " playing=" + isPlaying());
+        stopPlaybackTickers();
+        metaLoadSeq.incrementAndGet();
+        metaExecutor.shutdownNow();
+        cancelSleepTimer(false);
+        cancelFade();
+        cancelMountRetry();
+        cancelBringFront();
+        if (!currentPath.isEmpty()) {
+            PlaybackPrefs.savePlaybackSync(this, currentPath, getCurrentPosition());
+        }
+        persistMainQueueIfPresent();
+        if (storageReceiver != null) {
+            try { unregisterReceiver(storageReceiver); } catch (Exception e) {
+                logEvent("unregisterReceiver err=" + e.getClass().getSimpleName());
+            }
+        }
+        if (dynamicMediaButtonReceiver != null) {
+            try { unregisterReceiver(dynamicMediaButtonReceiver); } catch (Exception e) {
+                logEvent("[DynMBR] unregister err=" + e.getClass().getSimpleName());
+            }
+            dynamicMediaButtonReceiver = null;
+        }
+        if (screenWakeReceiver != null) {
+            try { unregisterReceiver(screenWakeReceiver); } catch (Exception e) {
+                logEvent("[WakeResume] unregister err=" + e.getClass().getSimpleName());
+            }
+            screenWakeReceiver = null;
+        }
+        if (Build.VERSION.SDK_INT >= 21 && mediaSession != null) {
+            try {
+                mediaSession.setActive(false);
+                mediaSession.release();
+            } catch (Exception e) {
+                logEvent("mediaSession release err=" + e.getClass().getSimpleName());
+            }
+            mediaSession = null;
+        }
+        releasePlayer();
+        currentCover = null;
+        if (Build.VERSION.SDK_INT < 23 && audioManager != null) {
+            if (legacyRcc != null) {
+                try { audioManager.unregisterRemoteControlClient(legacyRcc); } catch (Exception ignored) {}
+                legacyRcc = null;
+            }
+            if (mediaButtonComponent != null) {
+                try { audioManager.unregisterMediaButtonEventReceiver(mediaButtonComponent); } catch (Exception ignored) {}
+            }
+        }
+        if (audioManager != null) audioManager.abandonAudioFocus(this);
+        if (defaultCoverFallback != null && !defaultCoverFallback.isRecycled()) {
+            defaultCoverFallback.recycle();
+            defaultCoverFallback = null;
+        }
+        if (historyStore != null) {
+            try { historyStore.close(); } catch (Throwable ignored) {}
+            historyStore = null;
+        }
+        super.onDestroy();
+    }
+}
