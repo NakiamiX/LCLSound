@@ -2507,8 +2507,8 @@ public class MainActivity extends Activity {
         if (discTapZone != null) {
             discTapZone.setVisibility(portraitLyricsExpanded ? View.GONE : View.VISIBLE);
             discTapZone.setContentDescription(ZhConverter.tr(
-                    portrait ? "輕點啟動 AT 力場，按住展開全屏歌詞；待命時再次點擊也可展開"
-                             : "點擊切換播放或暫停"));
+                    isPortraitUi ? "輕點啟動 AT 力場，按住展開全屏歌詞；待命時再次點擊也可展開"
+                                 : "點擊切換播放或暫停"));
         }
         if (eggQuoteView != null) {
             boolean showEq = !portraitLyricsExpanded && !isCompactSplitUi && currentEggQuoteText != null && !currentEggQuoteText.isEmpty();
