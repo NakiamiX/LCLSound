@@ -153,8 +153,8 @@ public final class TrackMetaOverrideStore extends SQLiteOpenHelper {
             cv.put("artist", a);
             cv.put("album", al);
             cv.put("updated_at", System.currentTimeMillis());
-            db.insertWithOnConflict(TABLE, null, cv, SQLiteDatabase.CONFLICT_REPLACE);
-            return true;
+            long rowId = db.insertWithOnConflict(TABLE, null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+            return rowId != -1L;
         } catch (Throwable ex) {
             Log.w(TAG, "save failed for " + path, ex);
             return false;

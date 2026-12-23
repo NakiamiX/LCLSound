@@ -102,8 +102,21 @@ public final class DeadSeaScrollsDialog {
         sActiveTab = initialTab;
         sActiveLogFile = logFile;
 
-        final MagiArchiveStore.ArchiveData archive = MagiArchiveStore.load(activity);
-        final MagiArchiveStore.IntegrityReport initReport = MagiArchiveStore.verifyIntegrity(archive);
+        final long openStartMs = android.os.SystemClock.elapsedRealtime();
+        final MagiArchiveStore.LoadResult cachedInit = MagiArchiveStore.getCachedResult();
+        final MagiArchiveStore.ArchiveData[] archiveHolder = {
+                cachedInit != null ? cachedInit.data : null
+        };
+        final MagiArchiveStore.IntegrityReport[] reportHolder = {
+                cachedInit != null ? cachedInit.report : null
+        };
+        final MagiArchiveStore.LoadState[] loadStateHolder = {
+                cachedInit != null ? MagiArchiveStore.LoadState.READY : MagiArchiveStore.LoadState.LOADING
+        };
+        final String[] loadErrorHolder = {""};
+        final boolean[] dialogClosed = {false};
+        final int[] tabScrollY = new int[5];
+        final int[] lastRenderedTab = {-1};
 
         final boolean showBars = PlaybackPrefs.isShowStatusBar(activity);
         final Dialog dlg = new Dialog(activity,
@@ -141,8 +154,8 @@ public final class DeadSeaScrollsDialog {
         header.setOrientation(isPortrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         header.setGravity(isPortrait ? Gravity.LEFT : Gravity.CENTER_VERTICAL);
 
-        TextView titleTv = new TextView(activity);
-        titleTv.setText(archive != null ? archive.displayTitle : "死海文書 // DEAD SEA SCROLLS 2.0");
+        final TextView titleTv = new TextView(activity);
+        titleTv.setText(archiveHolder[0] != null ? archiveHolder[0].displayTitle : "死海文書 // DEAD SEA SCROLLS 2.0");
         titleTv.setTextColor(dssTitleCol);
         titleTv.setTextSize(cs(isPortrait ? 13.5f : 15f));
         titleTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
@@ -187,7 +200,9 @@ public final class DeadSeaScrollsDialog {
         verifyBanner.setVisibility(View.GONE);
 
         final Runnable[] renderHolder = new Runnable[1];
+        final Runnable[] requestLoadHolder = new Runnable[1];
         final LinearLayout[] previewHolder = new LinearLayout[1];
+        final FrameLayout[] previewWrapHolder = new FrameLayout[1];
         final LinearLayout.LayoutParams[] leftLpHolder = new LinearLayout.LayoutParams[1];
         for (int i = 0; i < 4; i++) {
             final int tabIdx = i;
@@ -198,12 +213,15 @@ public final class DeadSeaScrollsDialog {
             b.setMinWidth(0); b.setMinimumWidth(0); b.setMinHeight(0); b.setMinimumHeight(0);
             b.setPadding(dp(d, 4), 0, dp(d, 4), 0);
             b.setOnClickListener(v -> {
+                if (lastRenderedTab[0] >= 0 && lastRenderedTab[0] < tabScrollY.length) {
+                    tabScrollY[lastRenderedTab[0]] = contentScroll.getScrollY();
+                }
                 activeTab[0] = tabIdx;
                 sActiveTab = tabIdx;
                 styleTabs(tabBtns, activeTab[0], d);
-                if (previewHolder[0] != null && leftLpHolder[0] != null) {
+                if (previewWrapHolder[0] != null && leftLpHolder[0] != null) {
                     boolean showPreview = (activeTab[0] == TAB_VERSIONS);
-                    previewHolder[0].setVisibility(showPreview ? View.VISIBLE : View.GONE);
+                    previewWrapHolder[0].setVisibility(showPreview ? View.VISIBLE : View.GONE);
                     leftLpHolder[0].rightMargin = showPreview ? dp(d, 10) : 0;
                     contentScroll.requestLayout();
                 }
@@ -232,13 +250,19 @@ public final class DeadSeaScrollsDialog {
             leftLp.rightMargin = dp(d, 10);
             mid.addView(contentScroll, leftLp);
 
-            LinearLayout preview = buildPreviewPanel(activity, d, archive, initReport);
+            FrameLayout previewWrap = new FrameLayout(activity);
+            MagiArchiveStore.IntegrityReport initPreviewRep = reportHolder[0] != null
+                    ? reportHolder[0]
+                    : new MagiArchiveStore.IntegrityReport(false, "LOADING", "背景校驗中");
+            LinearLayout preview = buildPreviewPanel(activity, d, archiveHolder[0], initPreviewRep);
+            previewWrap.addView(preview, new FrameLayout.LayoutParams(-1, -1));
             boolean showInitPreview = (initialTab == TAB_VERSIONS);
-            preview.setVisibility(showInitPreview ? View.VISIBLE : View.GONE);
+            previewWrap.setVisibility(showInitPreview ? View.VISIBLE : View.GONE);
             leftLp.rightMargin = showInitPreview ? dp(d, 10) : 0;
             previewHolder[0] = preview;
+            previewWrapHolder[0] = previewWrap;
             leftLpHolder[0] = leftLp;
-            mid.addView(preview, new LinearLayout.LayoutParams(0, -1, 0.95f));
+            mid.addView(previewWrap, new LinearLayout.LayoutParams(0, -1, 0.95f));
 
             LinearLayout.LayoutParams midLp = new LinearLayout.LayoutParams(-1, 0, 1f);
             midLp.bottomMargin = dp(d, 10);
@@ -257,9 +281,18 @@ public final class DeadSeaScrollsDialog {
         final Button btnRuntime = makeBarButton(activity, d, isPortrait ? "日誌 (32KB)" : "生命週期日誌 (32KB)",
                 Color.argb(175, 22, 20, 34), Color.argb(170, 136, 126, 174), COLOR_TEXT);
         btnRuntime.setOnClickListener(v -> {
+            if (lastRenderedTab[0] >= 0 && lastRenderedTab[0] < tabScrollY.length) {
+                tabScrollY[lastRenderedTab[0]] = contentScroll.getScrollY();
+            }
             activeTab[0] = (activeTab[0] == TAB_RUNTIME) ? TAB_VERSIONS : TAB_RUNTIME;
             sActiveTab = activeTab[0];
             styleTabs(tabBtns, activeTab[0], d);
+            if (previewWrapHolder[0] != null && leftLpHolder[0] != null) {
+                boolean showPreview = (activeTab[0] == TAB_VERSIONS);
+                previewWrapHolder[0].setVisibility(showPreview ? View.VISIBLE : View.GONE);
+                leftLpHolder[0].rightMargin = showPreview ? dp(d, 10) : 0;
+                contentScroll.requestLayout();
+            }
             if (renderHolder[0] != null) renderHolder[0].run();
         });
         LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(-2, dp(d, 34));
@@ -269,16 +302,32 @@ public final class DeadSeaScrollsDialog {
         Button btnVerify = makeBarButton(activity, d, "檔案校驗",
                 Color.argb(175, 24, 22, 34), Color.argb(175, 232, 168, 73), COLOR_AMBER_SOFT);
         btnVerify.setOnClickListener(v -> {
-            MagiArchiveStore.IntegrityReport rep = MagiArchiveStore.verifyIntegrity(archive);
+            if (archiveHolder[0] == null) {
+                if (requestLoadHolder[0] != null) requestLoadHolder[0].run();
+                return;
+            }
             verifyBanner.setVisibility(View.VISIBLE);
-            verifyBanner.setText(rep.summary);
-            verifyBanner.setTextColor(rep.ok ? COLOR_GREEN : COLOR_AMBER);
+            verifyBanner.setText("正在背景重新執行 CRC32 校驗…");
+            verifyBanner.setTextColor(COLOR_AMBER_SOFT);
             ZhConverter.applyToViewTree(verifyBanner);
-            verifyBanner.setBackground(new EvaThemeViews.ChamferButtonDrawable(
-                    rep.ok ? Color.argb(115, 16, 40, 24) : Color.argb(125, 52, 28, 12),
-                    rep.ok ? Color.argb(180, 72, 232, 122) : Color.argb(190, 238, 174, 72),
-                    dp(d, 4), Math.max(1f, 1.0f * d), false));
-            Toast.makeText(activity, ZhConverter.tr(rep.ok ? "檔案完整性校驗通過" : "檔案校驗出現警告"), Toast.LENGTH_SHORT).show();
+            MagiArchiveStore.verifyAsync(activity, archiveHolder[0], vRes -> {
+                if (dialogClosed[0] || !dlg.isShowing() || activity.isFinishing()
+                        || (Build.VERSION.SDK_INT >= 17 && activity.isDestroyed())) {
+                    return;
+                }
+                MagiArchiveStore.IntegrityReport rep = vRes.report;
+                if (rep == null) return;
+                reportHolder[0] = rep;
+                verifyBanner.setVisibility(View.VISIBLE);
+                verifyBanner.setText(rep.summary);
+                verifyBanner.setTextColor(rep.ok ? COLOR_GREEN : COLOR_AMBER);
+                ZhConverter.applyToViewTree(verifyBanner);
+                verifyBanner.setBackground(new EvaThemeViews.ChamferButtonDrawable(
+                        rep.ok ? Color.argb(115, 16, 40, 24) : Color.argb(125, 52, 28, 12),
+                        rep.ok ? Color.argb(180, 72, 232, 122) : Color.argb(190, 238, 174, 72),
+                        dp(d, 4), Math.max(1f, 1.0f * d), false));
+                Toast.makeText(activity, ZhConverter.tr(rep.ok ? "檔案完整性校驗通過" : "檔案校驗出現警告"), Toast.LENGTH_SHORT).show();
+            });
         });
         bottomBar.addView(btnVerify, new LinearLayout.LayoutParams(-2, dp(d, 34)));
 
@@ -293,33 +342,105 @@ public final class DeadSeaScrollsDialog {
 
         shell.addView(bottomBar, new LinearLayout.LayoutParams(-1, -2));
 
-        // --- Render Dispatcher ---
+        // --- Lazy Render Dispatcher ---
         renderHolder[0] = () -> {
+            if (dialogClosed[0]) return;
             contentList.removeAllViews();
-            contentScroll.scrollTo(0, 0);
-            if (archive == null) {
-                addSimpleCard(activity, d, contentList, "讀取失敗", "待驗證",
-                        "無法載入 assets/magi_archive.json，請確認 APK 資源完整。");
+            final int tab = activeTab[0];
+            if (tab == TAB_RUNTIME) {
+                renderRuntimeLog(activity, d, contentList, logFile);
+                lastRenderedTab[0] = tab;
+                ZhConverter.applyToViewTree(contentList);
+                final int restoreY = tabScrollY[tab];
+                contentScroll.post(() -> {
+                    if (!dialogClosed[0]) contentScroll.scrollTo(0, restoreY);
+                });
+                return;
+            }
+            if (loadStateHolder[0] == MagiArchiveStore.LoadState.LOADING) {
+                addSimpleCard(activity, d, contentList, "MAGI ARCHIVE // 載入中", "VERIFYING",
+                        "正在背景讀取 magi_archive.json 並執行完整 CRC32 完整性校驗，請稍候…");
+                lastRenderedTab[0] = -1;
                 ZhConverter.applyToViewTree(contentList);
                 return;
             }
-            if (activeTab[0] == TAB_VERSIONS) {
+            if (loadStateHolder[0] == MagiArchiveStore.LoadState.ERROR || archiveHolder[0] == null) {
+                String detail = (reportHolder[0] != null && reportHolder[0].summary != null && !reportHolder[0].summary.isEmpty())
+                        ? reportHolder[0].summary
+                        : ("無法載入或校驗 assets/magi_archive.json：" + loadErrorHolder[0]);
+                addSimpleCard(activity, d, contentList, "檔案完整性校驗失敗", "ERROR", detail);
+                Button btnRetry = makeBarButton(activity, d, "重試校驗",
+                        Color.argb(175, 48, 26, 14), Color.argb(215, 238, 174, 72), COLOR_AMBER);
+                btnRetry.setOnClickListener(rv -> {
+                    if (requestLoadHolder[0] != null) requestLoadHolder[0].run();
+                });
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, dp(d, 34));
+                rlp.topMargin = dp(d, 8);
+                contentList.addView(btnRetry, rlp);
+                lastRenderedTab[0] = -1;
+                ZhConverter.applyToViewTree(contentList);
+                return;
+            }
+            final MagiArchiveStore.ArchiveData archive = archiveHolder[0];
+            if (tab == TAB_VERSIONS) {
                 for (MagiArchiveStore.VersionEntry ve : archive.versions) {
                     addVersionCard(activity, d, contentList, ve);
                 }
-            } else if (activeTab[0] == TAB_FIXES) {
+            } else if (tab == TAB_FIXES) {
                 for (MagiArchiveStore.FixEntry fe : archive.fixes) {
                     addFixCard(activity, d, contentList, fe);
                 }
-            } else if (activeTab[0] == TAB_TIMELINE) {
+            } else if (tab == TAB_TIMELINE) {
                 renderTimelineTab(activity, d, contentList, archive, isPortrait, dlg);
-            } else if (activeTab[0] == TAB_STATUS) {
+            } else if (tab == TAB_STATUS) {
                 renderStoryRecordsTab(activity, d, contentList, archive, isPortrait, dlg);
-            } else if (activeTab[0] == TAB_RUNTIME) {
-                renderRuntimeLog(activity, d, contentList, logFile);
             }
+            lastRenderedTab[0] = tab;
             ZhConverter.applyToViewTree(contentList);
+            final int restoreY = (tab >= 0 && tab < tabScrollY.length) ? tabScrollY[tab] : 0;
+            contentScroll.post(() -> {
+                if (!dialogClosed[0]) contentScroll.scrollTo(0, restoreY);
+            });
         };
+
+        requestLoadHolder[0] = () -> {
+            if (dialogClosed[0]) return;
+            loadStateHolder[0] = MagiArchiveStore.LoadState.LOADING;
+            loadErrorHolder[0] = "";
+            if (renderHolder[0] != null) renderHolder[0].run();
+            MagiArchiveStore.loadAsync(activity, res -> {
+                if (dialogClosed[0] || !dlg.isShowing() || activity.isFinishing()
+                        || (Build.VERSION.SDK_INT >= 17 && activity.isDestroyed())) {
+                    return;
+                }
+                loadStateHolder[0] = res.state;
+                archiveHolder[0] = res.data;
+                reportHolder[0] = res.report;
+                loadErrorHolder[0] = res.errorMessage != null ? res.errorMessage : "";
+                if (res.data != null && res.data.displayTitle != null && !res.data.displayTitle.isEmpty()) {
+                    titleTv.setText(res.data.displayTitle);
+                    ZhConverter.applyToViewTree(titleTv);
+                }
+                if (previewWrapHolder[0] != null) {
+                    previewWrapHolder[0].removeAllViews();
+                    MagiArchiveStore.IntegrityReport pRep = res.report != null
+                            ? res.report
+                            : new MagiArchiveStore.IntegrityReport(false, "ERROR", "校驗失敗");
+                    LinearLayout newPreview = buildPreviewPanel(activity, d, res.data, pRep);
+                    previewWrapHolder[0].addView(newPreview, new FrameLayout.LayoutParams(-1, -1));
+                    previewHolder[0] = newPreview;
+                    ZhConverter.applyToViewTree(newPreview);
+                }
+                if (renderHolder[0] != null) renderHolder[0].run();
+                long readyElapsed = Math.max(0L, android.os.SystemClock.elapsedRealtime() - openStartMs);
+                PlaybackPrefs.appendLifecycleLog(activity, "MagiArchive",
+                        "dialogReady fromCache=" + res.fromCache
+                                + " state=" + res.state
+                                + " tab=" + activeTab[0]
+                                + " elapsedMs=" + readyElapsed);
+            });
+        };
+
         renderHolder[0].run();
 
         DisplayMetrics dm = activity.getResources().getDisplayMetrics();
@@ -336,6 +457,7 @@ public final class DeadSeaScrollsDialog {
             applyDialogSystemBars(win, showBars);
         }
         dlg.setOnDismissListener(dialog -> {
+            dialogClosed[0] = true;
             if (!sReopening && sActiveDialog == dialog) {
                 sActiveDialog = null;
                 sActiveLogFile = null;
@@ -350,7 +472,14 @@ public final class DeadSeaScrollsDialog {
         sActiveDialog = dlg;
         ZhConverter.applyToViewTree(backdrop);
         dlg.show();
+        long shownMs = Math.max(0L, android.os.SystemClock.elapsedRealtime() - openStartMs);
+        PlaybackPrefs.appendLifecycleLog(activity, "MagiArchive",
+                "dialogShownMs=" + shownMs + " cached=" + (cachedInit != null));
         ZhConverter.applyToViewTree(backdrop);
+
+        if (cachedInit == null) {
+            requestLoadHolder[0].run();
+        }
     }
 
     private static LinearLayout buildPreviewPanel(Activity activity, float d,
@@ -4943,7 +5072,7 @@ public final class DeadSeaScrollsDialog {
             + "澄海號停泊在港口外側的臨時泊位，船身隨着海浪輕輕起伏。舷窗外，原本應該能夠看見的港口燈塔只剩下一個模糊的輪廓，偶爾有汽笛聲從遠處傳來，像是有人在霧的另一端提醒着什麼。\n"
             + "艦內廣播響起。\n"
             + "「通知：受海域能見度影響，今日靠岸計劃暫緩。請相關人員繼續執行休整安排，後續通知另行發布。」\n"
-            + "廣播結束時，餐厅裡傳來一聲非常輕的嘆息。\n"
+            + "廣播結束時，餐廳裡傳來一聲非常輕的嘆息。\n"
             + "哈基米將手裡的筷子放下。\n"
             + "她麵前擺着一份早餐，以及一張被折疊得整整齊齊的採購清單。\n"
             + "清單上的字跡相當工整。\n"
@@ -4952,7 +5081,7 @@ public final class DeadSeaScrollsDialog {
             + "她昨天晚上花了將近一個小時準備這份計劃。\n"
             + "現在，所有計劃都被窗外的霧氣取消了。\n"
             + "「我昨天明明看過天氣預報。」\n"
-            + "白龍娘坐在對麵，慢慢搅動着杯子裡的咖啡。\n"
+            + "白龍娘坐在對麵，慢慢攪動着杯子裡的咖啡。\n"
             + "「嗯。」\n"
             + "「天氣預報說今天可能有霧。」\n"
             + "「嗯。」\n"
@@ -4975,7 +5104,7 @@ public final class DeadSeaScrollsDialog {
             + "「氣象部門說，最快也要傍晚。」\n"
             + "哈基米沒有說話。\n"
             + "她重新將清單折好，放進口袋。\n"
-            + "餐厅另一端，鯨魚娘正安靜地吃着白米飯。\n"
+            + "餐廳另一端，鯨魚娘正安靜地吃着白米飯。\n"
             + "她似乎完全沒有受到靠岸計劃取消的影響。\n"
             + "察覺到幾個人的視線，她抬起頭。\n"
             + "「哦鯨鯨。」\n"
@@ -5003,7 +5132,7 @@ public final class DeadSeaScrollsDialog {
             + "下午四點四十分。\n"
             + "廣播再次響起。\n"
             + "「通知：港口能見度已恢複至通行標準。經確認，靠岸條件符合要求。臨時岸上休整時間為十七時三十分至十九時十分，請相關人員注意返航時間。」\n"
-            + "餐厅裡，哈基米幾乎立刻從椅子上站了起來。\n"
+            + "餐廳裡，哈基米幾乎立刻從椅子上站了起來。\n"
             + "「可以上岸了！」\n"
             + "她的聲音比廣播還響。\n"
             + "白龍娘正在收拾自己的書。\n"
@@ -5288,7 +5417,7 @@ public final class DeadSeaScrollsDialog {
             + "「大概正在計劃下一次採購。」\n"
             + "訓練員笑了。\n"
             + "「那鯨魚娘呢？」\n"
-            + "白龍娘看向餐厅的方向。\n"
+            + "白龍娘看向餐廳的方向。\n"
             + "遠處傳來一聲熟悉的聲音。\n"
             + "「哦鯨鯨。」\n"
             + "她把書合上。\n"
@@ -5312,7 +5441,7 @@ public final class DeadSeaScrollsDialog {
             + "本篇為 LCL 第120號特別短篇。\n"
             + "故事發生於 MAGI V120 救援行動期間，以一次普通的港口休假為主線。\n"
             + "人物的真實歷史貢獻及工程記錄，另見對應開發檔案。\n"
-            + "本篇為獨立文学創作，不構成實際開發與驗收報告。\n"
+            + "本篇為獨立文學創作，不構成實際開發與驗收報告。\n"
             + "不是所有值得記住的日子，都有值得慶祝的事情。\n"
             + "有時候，只是趕上了最後一班船，就已經足夠了。\n"
             + "——記錄結束——";

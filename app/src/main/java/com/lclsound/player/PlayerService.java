@@ -881,7 +881,19 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             return false;
         }
         if (player != null && (prepared || mpState == MP_PREPARING)) {
-            logEvent("attemptAutoResume skipped: active player state=" + mpState);
+            if (mpState == MP_PREPARING || isPlaying()) {
+                logEvent("attemptAutoResume skipped: active player state=" + mpState);
+                return true;
+            }
+            if (autoStart && (userPaused || persistedPaused)) {
+                logEvent("attemptAutoResume aborted: paused player with userPaused=true");
+                return false;
+            }
+            if (autoStart) {
+                logEvent("attemptAutoResume resuming prepared paused player reason=" + reason);
+                requestFocusAndStart();
+                return isPlaying();
+            }
             return true;
         }
         if (autoStart && (userPaused || persistedPaused)) {

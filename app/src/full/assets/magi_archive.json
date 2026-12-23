@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.130",
-  "currentVersionCode": 33430,
+  "currentVersion": "3.33.132",
+  "currentVersionCode": 33432,
   "integrity": {
-    "expectedVersions": 109,
-    "expectedFixes": 126,
-    "expectedTimeline": 49,
+    "expectedVersions": 111,
+    "expectedFixes": 132,
+    "expectedTimeline": 51,
     "anchorVersions": [
       "0.3",
       "0.4 Lyrics",
@@ -25,20 +25,64 @@
       "3.33.45",
       "3.33.46"
     ],
-    "crc32": "FE929BF7",
-    "versionCount": 109,
-    "fixCount": 126,
-    "timelineCount": 49,
-    "canonicalBytes": 161606
+    "crc32": "05C1F309",
+    "versionCount": 111,
+    "fixCount": 132,
+    "timelineCount": 51,
+    "canonicalBytes": 167982
   },
   "versions": [
+    {
+      "version": "3.33.132",
+      "versionCode": 33432,
+      "date": "2026-12-23",
+      "stage": "V132 死海文書性能與閱讀體驗專項優化",
+      "title": "死海文書首次載入與 CRC32 校驗非同步化、進程級已驗證快取及欄位懶渲染與滾動狀態保留",
+      "status": "等待使用者回饋",
+      "contributor": "訓練員 / ChatGPT・白龍娘（任務書與架構審查） / Gemini・哈基米貓娘（非同步載入、快取與懶渲染實現）",
+      "items": [
+        "MagiArchiveStore 新增非同步狀態機（NOT_LOADED／LOADING／READY／ERROR）、單執行緒後台載入器（MAGI-Archive-Loader）與請求合併（LOADING 期間共用同一背景任務），將讀取 magi_archive.json、JSON 解析與完整 MAGI_ARCHIVE_V3 CRC32 校驗全面移出主執行緒。",
+        "建立執行緒安全的進程級已驗證快取：僅於完整校驗通過（READY）後快取 ArchiveData 與 IntegrityReport，絕不快取 Context／Activity／Dialog／ERROR 結果；新增 verifyAsync() 讓手動「檔案校驗」按鈕亦在背景執行。",
+        "DeadSeaScrollsDialog 改為立即顯示視窗與載入中卡片，校驗失敗時顯示錯誤詳情與「重試校驗」按鈕；補齊視窗關閉、快速重開、載入中切換欄位等生命週期守衛，並記錄 SystemClock.elapsedRealtime() 分階段耗時日誌。",
+        "強化欄位按需懶渲染：切換欄位時釋放離場欄位 View 樹，僅保留當前活動欄位，並以 tabScrollY[] 按欄位 ID 保留滾動位置，既有故事解鎖狀態與閱讀進度完全不變；13 篇敘事作品零修改。"
+      ],
+      "fixes": [
+        "FIX-132",
+        "FIX-131"
+      ],
+      "source": "v132_dead_sea_scrolls_perf",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.131",
+      "versionCode": 33431,
+      "date": "2026-12-23",
+      "stage": "V131 審查風險修復與文檔基線對齊",
+      "title": "修復亮屏續播暫停態缺口、手動封面持久化授權回退與覆寫寫入返回值校驗，並對齊簽名與發布文檔",
+      "status": "已通過",
+      "contributor": "訓練員 / ChatGPT・白龍娘（代碼審查） / Gemini・哈基米貓娘（修復與歸檔打包）",
+      "items": [
+        "修復 PlayerService.attemptAutoResume()：當 player 已 prepared 但處於暫停態且非使用者主動暫停時，改為呼叫 requestFocusAndStart() 並以 isPlaying() 回傳真實結果，避免只拉回主介面卻未起播。",
+        "加固 MainActivity 手動封面持久化授權：校驗 takePersistableUriPermission() 授權結果，若失敗則自動複製圖片至應用私有目錄（上限 8 MiB）並以本地 file:// URI 鎖定，失敗時給予明確提示。",
+        "修正 TrackMetaOverrideStore.save()：改為檢查 SQLite insertWithOnConflict() 回傳行號（rowId != -1L），不再無條件回傳 true。",
+        "修正 docs/SIGNING_AND_SECRETS.md 矛盾的舊 V70 簽名說明，並對齊 README.md 檔案統計、docs/BUILD_AND_RELEASE.md 最新版號與 ./gradlew 指令；修正第 13 篇故事 6 處誤混簡體字形（餐廳／攪動／文學）。"
+      ],
+      "fixes": [
+        "FIX-130",
+        "FIX-129",
+        "FIX-128",
+        "FIX-127"
+      ],
+      "source": "v131_gpt_review_fixes",
+      "evidenceLevel": "A"
+    },
     {
       "version": "3.33.130",
       "versionCode": 33430,
       "date": "2026-12-23",
       "stage": "V130 非常事態警告統一與設定分區重排",
       "title": "統一非常事態警告確認按鈕為「立即執行」、為歌曲恢復預設接入警告並重排 SECTOR 01/02",
-      "status": "等待使用者回饋",
+      "status": "已通過",
       "contributor": "訓練員 / Gemini・哈基米貓娘（警告彈窗統一、防誤觸加固與設定分區重排）",
       "items": [
         "將 CLEAR_QUEUE、PURGE_FAV、PURGE_SCROLLS、PURGE_LRC 四處殘留的日文「強制実行」確認按鈕統一改為繁體中文「立即執行」，至此全應用非常事態警告文案一致。",
@@ -1786,9 +1830,63 @@
   ],
   "fixes": [
     {
+      "id": "FIX-132",
+      "version": "3.33.132",
+      "status": "待構建與實機驗收",
+      "title": "死海文書切換欄位未保留各欄位滾動位置且手動檔案校驗仍在主執行緒計算 CRC32",
+      "detail": "新增按欄位 ID 記錄的 tabScrollY[5] 滾動位置恢復機制，離開欄位即釋放 View 樹，僅建置當前活動欄位；「檔案校驗」按鈕改走 MagiArchiveStore.verifyAsync()，並於載入中／錯誤態維持欄位切換與生命週期守衛。",
+      "source": "v132_dead_sea_scrolls_perf",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-131",
+      "version": "3.33.132",
+      "status": "待構建與實機驗收",
+      "title": "死海文書首次開啟在主執行緒同步讀取 JSON、解析與計算完整 CRC32 造成卡頓",
+      "detail": "MagiArchiveStore 新增 LoadState 狀態機（NOT_LOADED／LOADING／READY／ERROR）、單執行緒後台執行器與 LOADING 請求合併，僅快取已通過完整校驗的資料且不持有 Context／Dialog；DeadSeaScrollsDialog 立即顯示視窗與載入態，失敗顯示錯誤與重試。",
+      "source": "v132_dead_sea_scrolls_perf",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-130",
+      "version": "3.33.131",
+      "status": "已修復",
+      "title": "簽名／構建／README 文檔存在過時 V70 與 V122 描述，且第 13 篇故事混入 6 處簡體字形",
+      "detail": "修正 docs/SIGNING_AND_SECRETS.md 矛盾的 V70 指紋說明，對齊 README.md 與 docs/BUILD_AND_RELEASE.md 至 V131／./gradlew，並將 DeadSeaScrollsDialog 第 13 篇故事中的「餐厅／搅動／文学」規範為繁體。",
+      "source": "v131_gpt_review_fixes",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-129",
+      "version": "3.33.131",
+      "status": "已修復",
+      "title": "TrackMetaOverrideStore.save() 未檢查 insertWithOnConflict() 返回值",
+      "detail": "TrackMetaOverrideStore.save() 檢查 insertWithOnConflict() 返回值（rowId != -1L），且 MainActivity 兩個儲存按鈕均校驗返回值，失敗時提示失敗且不誤報已儲存。",
+      "source": "v131_gpt_review_fixes",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-128",
+      "version": "3.33.131",
+      "status": "已修復",
+      "title": "手動封面 takePersistableUriPermission() 失敗後仍吞掉異常並顯示已鎖定",
+      "detail": "校驗 data.getFlags() 與 getPersistedUriPermissions()；授權失敗時以 8 MiB 流式寫入臨時檔、BitmapFactory inJustDecodeBounds 驗可解碼後原子重命名至 getFilesDir()/manual_covers/，更換或清除時安全清理舊私有快取，失敗則不鎖定並明確提示。",
+      "source": "v131_gpt_review_fixes",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-127",
+      "version": "3.33.131",
+      "status": "已修復",
+      "title": "PlayerService.attemptAutoResume() 面對 prepared 但暫停的播放器直接回傳 true",
+      "detail": "在 player != null && prepared && !isPlaying() 且非 userPaused 時改呼叫 requestFocusAndStart() 並回傳 isPlaying()，避免亮屏時拉回主介面卻未恢復播放。",
+      "source": "v131_gpt_review_fixes",
+      "evidenceLevel": "A"
+    },
+    {
       "id": "FIX-126",
       "version": "3.33.130",
-      "status": "待構建與實機驗收",
+      "status": "已修復",
       "title": "設定頁車機輕量模式與其視覺分項跨分區放置，且主題配色與終端行為混排",
       "detail": "重排 SECTOR 01 為系統與終端行為（4 項）與 SECTOR 02 為外觀與動力渲染（7 項），並將主題配色、進度條、封面模式與動效開關統一歸入 SECTOR 02，序號重編為 01–11。",
       "source": "v130_emergency_dialog_and_settings_reorg",
@@ -1797,7 +1895,7 @@
     {
       "id": "FIX-125",
       "version": "3.33.130",
-      "status": "待構建與實機驗收",
+      "status": "已修復",
       "title": "4 處非常事態警告按鈕殘留日文「強制実行」，且歌曲恢復預設缺乏二次確認",
       "detail": "統一 CLEAR_QUEUE／PURGE_FAV／PURGE_SCROLLS／PURGE_LRC 確認按鈕為繁中「立即執行」，並為 showTrackEditDialog 的「恢復預設」接入 showEvaEmergencyConfirmDialog（RESET_TRACK_META）。",
       "source": "v130_emergency_dialog_and_settings_reorg",
@@ -3245,11 +3343,27 @@
       "decision": "依訓練員要求不新增「恢復全部設定預設」全域重置按鈕；保持 13 篇敘事作品零修改。",
       "source": "v130_emergency_dialog_and_settings_reorg",
       "evidenceLevel": "A"
+    },
+    {
+      "era": "V131 審查風險修復與文檔基線對齊",
+      "actor": "訓練員／ChatGPT・白龍娘（代碼審查）／Gemini・哈基米貓娘（修復與歸檔打包）",
+      "summary": "依據白龍娘審查報告完成 3 項 P1 運行風險修復（亮屏暫停態續播、手動封面授權回退私有快取、SQLite 寫入返回值校驗）與 P2 文檔／簽名說明對齊，並修正第 13 篇故事 6 處簡繁混用字形。",
+      "decision": "維持現行 LCL Sound Release 簽名證書（C9C61071…97F0B）；第 13 篇故事僅修正字形，不更動劇情與內容。",
+      "source": "v131_gpt_review_fixes",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V132 死海文書性能與閱讀體驗專項優化",
+      "actor": "訓練員／ChatGPT・白龍娘（任務書與審查）／Gemini・哈基米貓娘（工程實現與歸檔）",
+      "summary": "完成死海文書非同步載入與完整 CRC32 背景校驗、進程級已驗證快取（含 LOADING 請求合併與失敗不快取）、立即彈窗與重試錯誤頁、以及欄位按需懶渲染與滾動位置保留。",
+      "decision": "因 FIX-130 已於 V131 使用，本次兩項優化依唯一 ID 規則編為 FIX-131 與 FIX-132；完整保留 MAGI_ARCHIVE_V3 CRC32 規範與 13 篇敘事作品零修改。",
+      "source": "v132_dead_sea_scrolls_perf",
+      "evidenceLevel": "A"
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.130",
-    "versionCode": 33430,
+    "currentVersion": "3.33.132",
+    "versionCode": 33432,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {
@@ -3363,6 +3477,18 @@
       {
         "label": "V130 靜態復核：4 處確認按鈕繁中統一、RESET_TRACK_META 警告接入、SECTOR 01/02 重排與 verify-archive.py",
         "state": "靜態通過（待構建與實機）"
+      },
+      {
+        "label": "V131 靜態復核：P1 三項修復（PlayerService／手動封面快取／SQLite rowId）、文檔對齊、故事字形規範與 verify-archive.py",
+        "state": "靜態通過（待構建與實機）"
+      },
+      {
+        "label": "V123–V130 狀態口徑說明（無異常自動收口 vs 靜態驗證 vs 實機測試）",
+        "state": "已通過屬無異常自動收口（TRAINER 授權規則），不等同於實機回歸已完成"
+      },
+      {
+        "label": "V132 靜態復核：MagiArchiveStore 非同步狀態機與快取、DeadSeaScrollsDialog 立即顯示／懶渲染／滾動保留與 verify-archive.py",
+        "state": "靜態通過（待構建與實機性能測評）"
       }
     ],
     "knownIssues": [

@@ -1,3 +1,16 @@
+## 3.33.132 (33432) · 2026-12-23 · 源码候選／待構建與實機驗收
+- `MagiArchiveStore` 新增非同步狀態機（`NOT_LOADED`／`LOADING`／`READY`／`ERROR`）、單執行緒後台載入器與 `LOADING` 請求合併，將 JSON 讀取、解析與完整 `MAGI_ARCHIVE_V3` CRC32 校驗移出主執行緒，並建立執行緒安全的進程級已驗證快取（失敗不快取、不持有 Context／Dialog）。
+- `DeadSeaScrollsDialog` 改為立即顯示視窗與載入中卡片，校驗失敗顯示明確錯誤與「重試校驗」按鈕；手動「檔案校驗」按鈕改走 `verifyAsync()` 背景重算；補齊視窗關閉、快速重開、載入中切欄等生命週期守衛，並記錄 `SystemClock.elapsedRealtime()` 分階段耗時日誌。
+- 強化欄位按需懶渲染：切換欄位時釋放離場欄位 View 樹，僅建置當前活動欄位，並以 `tabScrollY[]` 按欄位 ID 保留滾動位置；故事解鎖狀態與 13 篇敘事作品零修改。
+- 驗證：僅源碼與 `verify-archive.py` 靜態檢查通過；實機耗時對照待執行（`NEED DEVICE`）。
+
+## 3.33.131 (33431) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 修復 `PlayerService.attemptAutoResume()` 面對 `prepared` 但暫停且非使用者暫停的播放器時直接回傳 `true` 的缺口，改為呼叫 `requestFocusAndStart()` 並回傳真實 `isPlaying()`。
+- 加固手動封面選取：`takePersistableUriPermission()` 授權失敗時自動回退複製至應用私有目錄（上限 `8 MiB`），兩者皆失敗則明確提示未鎖定。
+- 修正 `TrackMetaOverrideStore.save()` 檢查 `insertWithOnConflict()` 回傳行號（`rowId != -1L`）。
+- 修正 `docs/SIGNING_AND_SECRETS.md` 矛盾的舊 V70 簽名說明，並對齊 `README.md` 統計數字、`docs/BUILD_AND_RELEASE.md` 最新版號與 `./gradlew`；修正第 13 篇故事 6 處誤混簡體字形。
+- 驗證：僅源碼與 `verify-archive.py` 靜態檢查通過；Gradle、R8、正式簽名與實車驗收待執行。
+
 ## 3.33.130 (33430) · 2026-12-23 · 源码候選／待構建與實機驗收
 - 將 `CLEAR_QUEUE`、`PURGE_FAV`、`PURGE_SCROLLS`、`PURGE_LRC` 四處殘留的日文「`強制実行`」確認按鈕統一改為繁體中文「`立即執行`」。
 - 歌曲資訊與封面編輯彈窗的「`恢復預設`」按鈕接入非常事態警告（`RESET_TRACK_META`），避免誤觸清除本地標籤覆寫與手動鎖定封面。

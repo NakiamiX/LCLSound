@@ -2,6 +2,9 @@ package com.lclsound.player;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -13,6 +16,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 import java.util.zip.CRC32;
 
 /**
@@ -177,35 +183,255 @@ public final class MagiArchiveStore {
         }
     }
 
-    private static java.lang.ref.SoftReference<ArchiveData> cachedArchiveRef;
+    public enum LoadState {
+        NOT_LOADED,
+        LOADING,
+        READY,
+        ERROR
+    }
+
+    public static final class LoadResult {
+        public final LoadState state;
+        public final ArchiveData data;
+        public final IntegrityReport report;
+        public final String errorMessage;
+        public final boolean fromCache;
+        public final long readMs;
+        public final long parseMs;
+        public final long verifyMs;
+        public final long totalMs;
+
+        LoadResult(LoadState state, ArchiveData data, IntegrityReport report,
+                   String errorMessage, boolean fromCache,
+                   long readMs, long parseMs, long verifyMs, long totalMs) {
+            this.state = state;
+            this.data = data;
+            this.report = report;
+            this.errorMessage = errorMessage;
+            this.fromCache = fromCache;
+            this.readMs = readMs;
+            this.parseMs = parseMs;
+            this.verifyMs = verifyMs;
+            this.totalMs = totalMs;
+        }
+    }
+
+    public interface LoadCallback {
+        void onResult(LoadResult result);
+    }
+
+    private static final Object LOCK = new Object();
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static ExecutorService sLoaderExecutor;
+    private static LoadState sState = LoadState.NOT_LOADED;
+    private static LoadResult sVerifiedCache;
+    private static final List<LoadCallback> sPendingCallbacks = new ArrayList<>();
 
     private MagiArchiveStore() {}
 
-    public static ArchiveData load(Context ctx) {
-        if (ctx == null) return null;
-        ArchiveData cached = cachedArchiveRef != null ? cachedArchiveRef.get() : null;
-        if (cached != null) return cached;
+    private static ExecutorService getExecutorLocked() {
+        if (sLoaderExecutor == null || sLoaderExecutor.isShutdown()) {
+            sLoaderExecutor = Executors.newSingleThreadExecutor(new ThreadFactory() {
+                @Override
+                public Thread newThread(Runnable r) {
+                    Thread t = new Thread(r, "MAGI-Archive-Loader");
+                    t.setDaemon(true);
+                    return t;
+                }
+            });
+        }
+        return sLoaderExecutor;
+    }
+
+    public static LoadResult getCachedResult() {
+        synchronized (LOCK) {
+            if (sState == LoadState.READY && sVerifiedCache != null
+                    && sVerifiedCache.report != null && sVerifiedCache.report.ok) {
+                return sVerifiedCache;
+            }
+            return null;
+        }
+    }
+
+    /**
+     * Async process-level archive loader with shared in-flight LOADING coalescing
+     * and verified-only caching (never caches Context, Activity, Dialog, or ERROR).
+     */
+    public static void loadAsync(Context ctx, final LoadCallback callback) {
+        if (callback == null) return;
+        if (ctx == null) {
+            final LoadResult err = new LoadResult(
+                    LoadState.ERROR, null,
+                    new IntegrityReport(false, "00000000", "校驗異常 · 無有效 Context"),
+                    "Context is null", false, 0L, 0L, 0L, 0L);
+            MAIN_HANDLER.post(() -> callback.onResult(err));
+            return;
+        }
+        final Context appCtx = ctx.getApplicationContext();
+        final LoadResult cached;
+        final boolean startTask;
+        synchronized (LOCK) {
+            if (sState == LoadState.READY && sVerifiedCache != null
+                    && sVerifiedCache.report != null && sVerifiedCache.report.ok) {
+                cached = new LoadResult(
+                        LoadState.READY,
+                        sVerifiedCache.data,
+                        sVerifiedCache.report,
+                        "",
+                        true,
+                        0L, 0L, 0L, 0L);
+                startTask = false;
+            } else {
+                cached = null;
+                sPendingCallbacks.add(callback);
+                if (sState == LoadState.LOADING) {
+                    startTask = false;
+                } else {
+                    sState = LoadState.LOADING;
+                    startTask = true;
+                }
+            }
+        }
+        if (cached != null) {
+            MAIN_HANDLER.post(() -> callback.onResult(cached));
+            return;
+        }
+        if (!startTask) return;
+        final ExecutorService exec;
+        synchronized (LOCK) {
+            exec = getExecutorLocked();
+        }
+        exec.execute(() -> {
+            LoadResult res = loadAndVerifyInternal(appCtx);
+            List<LoadCallback> waiters;
+            synchronized (LOCK) {
+                if (res.state == LoadState.READY && res.report != null && res.report.ok) {
+                    sState = LoadState.READY;
+                    sVerifiedCache = res;
+                } else {
+                    // Never cache failed or unverified archive results as READY.
+                    sState = LoadState.ERROR;
+                    sVerifiedCache = null;
+                }
+                waiters = new ArrayList<>(sPendingCallbacks);
+                sPendingCallbacks.clear();
+            }
+            PlaybackPrefs.appendLifecycleLog(appCtx, "MagiArchive",
+                    "asyncLoad state=" + res.state
+                            + " readMs=" + res.readMs
+                            + " parseMs=" + res.parseMs
+                            + " verifyMs=" + res.verifyMs
+                            + " totalMs=" + res.totalMs
+                            + (res.report != null ? " crc=" + res.report.computedCrc32 : ""));
+            final LoadResult finalRes = res;
+            MAIN_HANDLER.post(() -> {
+                for (LoadCallback cb : waiters) {
+                    try {
+                        cb.onResult(finalRes);
+                    } catch (Throwable ignored) {}
+                }
+            });
+        });
+    }
+
+    /**
+     * Re-runs full canonical CRC32 verification on the background executor
+     * for explicit user taps on the verify button (never blocks the UI thread).
+     */
+    public static void verifyAsync(final Context ctx, final ArchiveData data,
+                                   final LoadCallback callback) {
+        if (callback == null) return;
+        final Context appCtx = ctx != null ? ctx.getApplicationContext() : null;
+        final ExecutorService exec;
+        synchronized (LOCK) {
+            exec = getExecutorLocked();
+        }
+        exec.execute(() -> {
+            long t0 = SystemClock.elapsedRealtime();
+            IntegrityReport rep = verifyIntegrity(data);
+            long verifyMs = Math.max(0L, SystemClock.elapsedRealtime() - t0);
+            if (appCtx != null) {
+                PlaybackPrefs.appendLifecycleLog(appCtx, "MagiArchive",
+                        "manualVerify ok=" + rep.ok + " verifyMs=" + verifyMs + " crc=" + rep.computedCrc32);
+            }
+            final LoadResult res = new LoadResult(
+                    rep.ok ? LoadState.READY : LoadState.ERROR,
+                    rep.ok ? data : null,
+                    rep,
+                    rep.ok ? "" : rep.summary,
+                    false,
+                    0L, 0L, verifyMs, verifyMs);
+            MAIN_HANDLER.post(() -> callback.onResult(res));
+        });
+    }
+
+    private static LoadResult loadAndVerifyInternal(Context appCtx) {
+        long tStart = SystemClock.elapsedRealtime();
+        long readMs = 0L;
+        long parseMs = 0L;
+        long verifyMs = 0L;
         InputStream is = null;
         try {
-            is = ctx.getAssets().open(ASSET_PATH);
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            byte[] buf = new byte[4096];
+            long tRead0 = SystemClock.elapsedRealtime();
+            is = appCtx.getAssets().open(ASSET_PATH);
+            ByteArrayOutputStream bos = new ByteArrayOutputStream(262144);
+            byte[] buf = new byte[8192];
             int len;
             while ((len = is.read(buf)) != -1) {
                 bos.write(buf, 0, len);
             }
             String jsonStr = new String(bos.toByteArray(), "UTF-8");
+            readMs = Math.max(0L, SystemClock.elapsedRealtime() - tRead0);
+
+            long tParse0 = SystemClock.elapsedRealtime();
             ArchiveData parsed = parse(jsonStr);
-            if (parsed != null) cachedArchiveRef = new java.lang.ref.SoftReference<>(parsed);
-            return parsed;
+            parseMs = Math.max(0L, SystemClock.elapsedRealtime() - tParse0);
+
+            long tVerify0 = SystemClock.elapsedRealtime();
+            IntegrityReport rep = verifyIntegrity(parsed);
+            verifyMs = Math.max(0L, SystemClock.elapsedRealtime() - tVerify0);
+
+            long totalMs = Math.max(0L, SystemClock.elapsedRealtime() - tStart);
+            if (!rep.ok) {
+                PlaybackPrefs.appendLifecycleLog(appCtx, "MagiArchive",
+                        "integrity FAILED summary=" + rep.summary);
+                return new LoadResult(LoadState.ERROR, null, rep, rep.summary, false,
+                        readMs, parseMs, verifyMs, totalMs);
+            }
+            return new LoadResult(LoadState.READY, parsed, rep, "", false,
+                    readMs, parseMs, verifyMs, totalMs);
         } catch (Exception e) {
-            PlaybackPrefs.appendLifecycleLog(ctx, "MagiArchive",
-                    "load failed err=" + e.getClass().getSimpleName() + " msg=" + e.getMessage());
-            return null;
+            long totalMs = Math.max(0L, SystemClock.elapsedRealtime() - tStart);
+            String msg = e.getClass().getSimpleName() + ": " + e.getMessage();
+            PlaybackPrefs.appendLifecycleLog(appCtx, "MagiArchive", "load failed err=" + msg);
+            IntegrityReport errRep = new IntegrityReport(false, "00000000", "校驗異常 · " + msg);
+            return new LoadResult(LoadState.ERROR, null, errRep, msg, false,
+                    readMs, parseMs, verifyMs, totalMs);
         } finally {
             if (is != null) {
                 try { is.close(); } catch (Exception ignored) {}
             }
+        }
+    }
+
+    /**
+     * Backward-compatible synchronous accessor returning verified cached data if available,
+     * otherwise performing load + full verification. Prefer loadAsync() from UI threads.
+     */
+    public static ArchiveData load(Context ctx) {
+        if (ctx == null) return null;
+        LoadResult cached = getCachedResult();
+        if (cached != null) return cached.data;
+        LoadResult res = loadAndVerifyInternal(ctx.getApplicationContext());
+        synchronized (LOCK) {
+            if (res.state == LoadState.READY && res.report != null && res.report.ok) {
+                sState = LoadState.READY;
+                sVerifiedCache = res;
+                return res.data;
+            }
+            sState = LoadState.ERROR;
+            sVerifiedCache = null;
+            return null;
         }
     }
 

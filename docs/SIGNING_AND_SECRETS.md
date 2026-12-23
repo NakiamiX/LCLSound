@@ -17,15 +17,15 @@
 - 旧证书 SHA-256：`D0850DFD04A8684F38120C59880696FB1E7FB7D4A8A33E824D4693B60B7FA6D4`
 - 旧证书 DN：`CN=DriveMusic Release, O=DriveMusic, C=CN`
 
-请使用 DeepSeek/鲸鱼娘执行 V70 Release 构建时所用的**原始 keystore**，并从安全备份中找回对应的 store password、key alias 和 key password。不要把密钥文件或密码发到聊天中。
+请继续使用上述现行 **`LCL Sound Release` keystore**（`E:\AndroidSigning\LCLSound\LCLSound-release.p12`，alias：`lclsound-release`），不要回退使用已停用的旧 `DriveMusic Release` / V70 证书。不要把密钥文件或密码发到聊天中。
 
 使用 JDK 17 的 `keytool` 检查证书：
 
 ```powershell
-keytool -list -v -keystore "$env:USERPROFILE\keystores\<原有密钥文件名>"
+keytool -list -v -keystore "E:\AndroidSigning\LCLSound\LCLSound-release.p12" -alias lclsound-release
 ```
 
-核对输出的 SHA-256 指纹必须与上面的 V70 指纹一致。若不一致，先停止，不要配置或触发 Release；应先找回正确密钥。若原密钥永久遗失，生成新密钥会改变签名身份，可能导致用户无法直接覆盖安装旧版，必须先明确接受迁移方案。
+核对输出的 SHA-256 指纹必须与上面的现行 **`LCL Sound Release` 指纹**（`C9C61071EB86F8D3BF6087319088E88A3D37A389E1DC4472D6A5D02317197F0B`）一致。若不一致，先停止，不要配置或触发 Release；应先找回正确密钥。
 
 ## 2. 配置 GitHub 仓库 Secrets
 

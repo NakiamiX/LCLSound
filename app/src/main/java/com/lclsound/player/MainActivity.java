@@ -4191,6 +4191,7 @@ public class MainActivity extends Activity {
         btnClearCover.setAllCaps(false);
         btnClearCover.setOnClickListener(v -> {
             if (rollStore != null) rollStore.clearManualCover(path);
+            cleanupPrivateManualCover(path);
             coverStatus.setText(ZhConverter.tr("封面狀態：目前使用自動封面"));
             reloadTrackDisplayAfterEdit(path);
             Toast.makeText(MainActivity.this, ZhConverter.tr("已恢復自動封面"), Toast.LENGTH_SHORT).show();
@@ -4208,7 +4209,11 @@ public class MainActivity extends Activity {
                     String newT = etTitle.getText().toString().trim();
                     String newA = etArtist.getText().toString().trim();
                     String newAl = etAlbum.getText().toString().trim();
-                    if (ovStore != null) ovStore.save(path, newT, newA, newAl);
+                    boolean saved = ovStore != null && ovStore.save(path, newT, newA, newAl);
+                    if (!saved) {
+                        Toast.makeText(MainActivity.this, ZhConverter.tr("儲存本地資訊覆寫失敗"), Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                     reloadTrackDisplayAfterEdit(path);
                     if (path.equals(loadedTrackPath)) {
                         String q = !newT.isEmpty() ? OnlineLyricsHelper.cleanTitle(newT) : null;
@@ -4221,8 +4226,11 @@ public class MainActivity extends Activity {
                     Toast.makeText(MainActivity.this, ZhConverter.tr("已儲存本地資訊覆寫"), Toast.LENGTH_SHORT).show();
                 })
                 .setNeutralButton(ZhConverter.tr("僅儲存"), (d, w) -> {
-                    if (ovStore != null) {
-                        ovStore.save(path, etTitle.getText().toString(), etArtist.getText().toString(), etAlbum.getText().toString());
+                    boolean saved = ovStore != null && ovStore.save(
+                            path, etTitle.getText().toString(), etArtist.getText().toString(), etAlbum.getText().toString());
+                    if (!saved) {
+                        Toast.makeText(MainActivity.this, ZhConverter.tr("儲存本地資訊覆寫失敗"), Toast.LENGTH_SHORT).show();
+                        return;
                     }
                     reloadTrackDisplayAfterEdit(path);
                     Toast.makeText(MainActivity.this, ZhConverter.tr("已儲存本地資訊覆寫"), Toast.LENGTH_SHORT).show();
@@ -4236,6 +4244,7 @@ public class MainActivity extends Activity {
                             () -> {
                                 if (ovStore != null) ovStore.delete(path);
                                 if (rollStore != null) rollStore.clearManualCover(path);
+                                cleanupPrivateManualCover(path);
                                 reloadTrackDisplayAfterEdit(path);
                                 Toast.makeText(MainActivity.this, ZhConverter.tr("已恢復原檔案資訊與自動封面"), Toast.LENGTH_SHORT).show();
                             });
@@ -4252,21 +4261,126 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_PICK_MANUAL_COVER && resultCode == RESULT_OK && data != null && data.getData() != null) {
             android.net.Uri uri = data.getData();
+            boolean persistedOk = false;
             if (Build.VERSION.SDK_INT >= 19) {
+                int takeFlags = data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION;
+                if (takeFlags == 0) takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION;
                 try {
-                    getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                } catch (Throwable ignored) {}
-            }
-            if (pendingManualCoverPath != null && !pendingManualCoverPath.isEmpty()) {
-                CoverRollStore rollStore = CoverRollStore.getInstance(this);
-                if (rollStore != null && rollStore.setManualCover(pendingManualCoverPath, uri.toString())) {
-                    if (pendingManualCoverStatus != null) {
-                        pendingManualCoverStatus.setText(ZhConverter.tr("封面狀態：已鎖定自訂封面"));
+                    getContentResolver().takePersistableUriPermission(uri, takeFlags);
+                    java.util.List<android.content.UriPermission> perms = getContentResolver().getPersistedUriPermissions();
+                    if (perms != null) {
+                        for (android.content.UriPermission p : perms) {
+                            if (p != null && uri.equals(p.getUri()) && p.isReadPermission()) {
+                                persistedOk = true;
+                                break;
+                            }
+                        }
                     }
-                    reloadTrackDisplayAfterEdit(pendingManualCoverPath);
-                    Toast.makeText(this, ZhConverter.tr("已鎖定自訂封面"), Toast.LENGTH_SHORT).show();
+                } catch (Throwable ignored) {
+                    persistedOk = false;
                 }
             }
+            if (pendingManualCoverPath != null && !pendingManualCoverPath.isEmpty()) {
+                String savedUri = null;
+                boolean copiedLocal = false;
+                if (persistedOk) {
+                    savedUri = uri.toString();
+                    cleanupPrivateManualCover(pendingManualCoverPath);
+                } else {
+                    savedUri = copyManualCoverToPrivateStorage(pendingManualCoverPath, uri);
+                    copiedLocal = (savedUri != null);
+                }
+                if (savedUri == null) {
+                    if (pendingManualCoverStatus != null) {
+                        pendingManualCoverStatus.setText(ZhConverter.tr("封面狀態：授權與快取失敗，未鎖定"));
+                    }
+                    Toast.makeText(this, ZhConverter.tr("無法取得持久權限且複製失敗，請改選其他圖片"), Toast.LENGTH_SHORT).show();
+                } else {
+                    CoverRollStore rollStore = CoverRollStore.getInstance(this);
+                    if (rollStore != null && rollStore.setManualCover(pendingManualCoverPath, savedUri)) {
+                        if (pendingManualCoverStatus != null) {
+                            pendingManualCoverStatus.setText(ZhConverter.tr(
+                                    copiedLocal ? "封面狀態：已鎖定自訂封面（本地快取）" : "封面狀態：已鎖定自訂封面"));
+                        }
+                        reloadTrackDisplayAfterEdit(pendingManualCoverPath);
+                        Toast.makeText(this, ZhConverter.tr(
+                                copiedLocal ? "已鎖定自訂封面（已快取至應用目錄）" : "已鎖定自訂封面"), Toast.LENGTH_SHORT).show();
+                    }
+                }
+            }
+        }
+    }
+
+    private void cleanupPrivateManualCover(String trackPath) {
+        if (trackPath == null || trackPath.isEmpty()) return;
+        try {
+            java.io.File dir = new java.io.File(getFilesDir(), "manual_covers");
+            String key = Integer.toHexString(trackPath.hashCode());
+            java.io.File img = new java.io.File(dir, "cover_" + key + ".img");
+            java.io.File tmp = new java.io.File(dir, "cover_" + key + ".tmp");
+            if (img.exists()) img.delete();
+            if (tmp.exists()) tmp.delete();
+        } catch (Throwable ignored) {}
+    }
+
+    private String copyManualCoverToPrivateStorage(String trackPath, android.net.Uri srcUri) {
+        if (srcUri == null || trackPath == null || trackPath.isEmpty()) return null;
+        java.io.InputStream in = null;
+        java.io.FileOutputStream out = null;
+        java.io.File tmp = null;
+        try {
+            java.io.File dir = new java.io.File(getFilesDir(), "manual_covers");
+            if (!dir.exists() && !dir.mkdirs()) return null;
+            String key = Integer.toHexString(trackPath.hashCode());
+            java.io.File dst = new java.io.File(dir, "cover_" + key + ".img");
+            tmp = new java.io.File(dir, "cover_" + key + ".tmp");
+            if (tmp.exists()) tmp.delete();
+            in = getContentResolver().openInputStream(srcUri);
+            if (in == null) return null;
+            out = new java.io.FileOutputStream(tmp, false);
+            byte[] buf = new byte[8192];
+            int n;
+            long total = 0L;
+            final long maxBytes = 8L * 1024L * 1024L;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > maxBytes) {
+                    out.close();
+                    out = null;
+                    tmp.delete();
+                    return null;
+                }
+                out.write(buf, 0, n);
+            }
+            out.flush();
+            out.close();
+            out = null;
+            if (total <= 0L) {
+                tmp.delete();
+                return null;
+            }
+            android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            android.graphics.BitmapFactory.decodeFile(tmp.getAbsolutePath(), bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                tmp.delete();
+                return null;
+            }
+            if (dst.exists() && !dst.delete()) {
+                tmp.delete();
+                return null;
+            }
+            if (!tmp.renameTo(dst)) {
+                tmp.delete();
+                return null;
+            }
+            return android.net.Uri.fromFile(dst).toString();
+        } catch (Throwable ignored) {
+            if (tmp != null && tmp.exists()) tmp.delete();
+            return null;
+        } finally {
+            try { if (in != null) in.close(); } catch (Throwable ignored) {}
+            try { if (out != null) out.close(); } catch (Throwable ignored) {}
         }
     }
 
