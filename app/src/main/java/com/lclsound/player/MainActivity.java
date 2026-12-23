@@ -1411,12 +1411,26 @@ public class MainActivity extends Activity {
         final float[] downXY = new float[2];
         final boolean[] chargeStarted = {false};
         final boolean[] cancelled = {false};
+        final long autoChargeDelayMs = Math.max(140L, android.view.ViewConfiguration.getTapTimeout() + 60L);
+        final Runnable autoChargeTask = () -> {
+            if (cancelled[0] || chargeStarted[0] || !isPortraitUi || discView == null) return;
+            if (!PlaybackPrefs.isAnimationsEnabled(MainActivity.this)) return;
+            int st = discView.getAtFieldState();
+            if (st == EvaThemeViews.LclSyncTurntableView.AT_IDLE
+                    || st == EvaThemeViews.LclSyncTurntableView.AT_RIPPLE
+                    || st == EvaThemeViews.LclSyncTurntableView.AT_ARMED) {
+                chargeStarted[0] = true;
+                discView.beginAtCharge();
+            }
+        };
         discTapZone.setOnTouchListener((v, ev) -> {
             if (!isPortraitUi || !PlaybackPrefs.isAnimationsEnabled(MainActivity.this) || discView == null) {
+                discTapZone.removeCallbacks(autoChargeTask);
                 return false;
             }
             int action = ev.getActionMasked();
             if (action == android.view.MotionEvent.ACTION_DOWN) {
+                discTapZone.removeCallbacks(autoChargeTask);
                 downXY[0] = ev.getX();
                 downXY[1] = ev.getY();
                 cancelled[0] = false;
@@ -1424,9 +1438,12 @@ public class MainActivity extends Activity {
                 if (discView.getAtFieldState() == EvaThemeViews.LclSyncTurntableView.AT_ARMED) {
                     chargeStarted[0] = true;
                     discView.beginAtCharge();
+                } else {
+                    discTapZone.postDelayed(autoChargeTask, autoChargeDelayMs);
                 }
                 return true;
             } else if (action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
+                discTapZone.removeCallbacks(autoChargeTask);
                 cancelled[0] = true;
                 if (chargeStarted[0]) {
                     chargeStarted[0] = false;
@@ -1438,6 +1455,7 @@ public class MainActivity extends Activity {
                     float dx = ev.getX() - downXY[0];
                     float dy = ev.getY() - downXY[1];
                     if ((dx * dx + dy * dy) > (touchSlop * touchSlop)) {
+                        discTapZone.removeCallbacks(autoChargeTask);
                         cancelled[0] = true;
                         if (chargeStarted[0]) {
                             chargeStarted[0] = false;
@@ -1447,6 +1465,7 @@ public class MainActivity extends Activity {
                 }
                 return true;
             } else if (action == android.view.MotionEvent.ACTION_UP) {
+                discTapZone.removeCallbacks(autoChargeTask);
                 if (!cancelled[0]) {
                     if (chargeStarted[0]) {
                         chargeStarted[0] = false;
@@ -1459,6 +1478,7 @@ public class MainActivity extends Activity {
                 }
                 return true;
             } else if (action == android.view.MotionEvent.ACTION_CANCEL) {
+                discTapZone.removeCallbacks(autoChargeTask);
                 cancelled[0] = true;
                 if (chargeStarted[0]) {
                     chargeStarted[0] = false;
@@ -1473,7 +1493,11 @@ public class MainActivity extends Activity {
                 if (!PlaybackPrefs.isAnimationsEnabled(MainActivity.this)) {
                     setPortraitLyricsExpanded(!portraitLyricsExpanded);
                 } else if (discView != null) {
-                    discView.triggerAtRippleToArmed();
+                    if (discView.getAtFieldState() == EvaThemeViews.LclSyncTurntableView.AT_ARMED) {
+                        discView.deployAtFromArmed();
+                    } else {
+                        discView.triggerAtRippleToArmed();
+                    }
                 }
             } else {
                 sendPlayerAction(PlayerService.ACTION_TOGGLE);
@@ -2379,6 +2403,11 @@ public class MainActivity extends Activity {
 
     private void applyOrientationLayout(boolean portrait, int widthOverridePx) {
         isPortraitUi = portrait;
+        if (discTapZone != null) {
+            discTapZone.setContentDescription(ZhConverter.tr(
+                    portrait ? "輕點啟動 AT 力場，按住展開全屏歌詞；待命時再次點擊也可展開"
+                             : "點擊切換播放或暫停"));
+        }
         if (!portrait && portraitLyricsExpanded) {
             setPortraitLyricsExpanded(false);
         }
@@ -2477,6 +2506,9 @@ public class MainActivity extends Activity {
         }
         if (discTapZone != null) {
             discTapZone.setVisibility(portraitLyricsExpanded ? View.GONE : View.VISIBLE);
+            discTapZone.setContentDescription(ZhConverter.tr(
+                    portrait ? "輕點啟動 AT 力場，按住展開全屏歌詞；待命時再次點擊也可展開"
+                             : "點擊切換播放或暫停"));
         }
         if (eggQuoteView != null) {
             boolean showEq = !portraitLyricsExpanded && !isCompactSplitUi && currentEggQuoteText != null && !currentEggQuoteText.isEmpty();
@@ -3319,7 +3351,7 @@ public class MainActivity extends Activity {
         sec1.addView(wakeFrontWrap, new LinearLayout.LayoutParams(-1, -2));
 
         // === SECTION II: 外觀與動力渲染 ===
-        LinearLayout sec2 = addCollapsibleSector(body, "SECTOR 02 // 外觀與動力渲染", "7項", false, Color.rgb(184, 168, 240));
+        LinearLayout sec2 = addCollapsibleSector(body, "SECTOR 02 // 外觀與動力渲染", "8項", false, Color.rgb(184, 168, 240));
 
         addSettingLabel(sec2, "05 // 機體主題配色（即時切換）");
         LinearLayout themeRow = new LinearLayout(this);
@@ -3437,6 +3469,10 @@ public class MainActivity extends Activity {
                     }
                     applyUiTheme();
                 });
+
+        addSettingToggleRowWithSync(sec2, "12 // 切歌自動展開 AT 力場",
+                PlaybackPrefs.isAtFieldAutoDeployEnabled(this),
+                enabled -> PlaybackPrefs.setAtFieldAutoDeployEnabled(MainActivity.this, enabled));
 
         // === SECTION III: 言语同调与解析模块（默认收起，点击展开） ===
         // SECTOR 03 unified collapsible card
@@ -5382,7 +5418,13 @@ public class MainActivity extends Activity {
                     trackTitleView.setAlpha(0.25f);
                     trackTitleView.setTranslationY(-dp(6));
                     trackTitleView.animate().alpha(1f).translationY(0f).setDuration(220).start();
-                    if (discView != null) discView.resetAtField();
+                    if (discView != null) {
+                        if (PlaybackPrefs.isAtFieldAutoDeployEnabled(MainActivity.this)) {
+                            discView.triggerAtTrackSwitchDeploy();
+                        } else {
+                            discView.resetAtField();
+                        }
+                    }
                 }
                 updateAudioSpecPills(meta.audioSpec);
                 currentDisplayCoverSource = displayCover != null ? displayCover.coverSource : meta.coverSource;

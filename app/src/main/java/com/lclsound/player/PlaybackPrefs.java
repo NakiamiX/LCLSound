@@ -611,6 +611,16 @@ public final class PlaybackPrefs {
         setSharedConfigBool(ctx, KEY_AMBIENT_BLUR, enabled);
     }
 
+    private static final String KEY_AT_AUTO_DEPLOY = "at_field_auto_deploy";
+
+    public static boolean isAtFieldAutoDeployEnabled(Context ctx) {
+        return getSharedConfigBool(ctx, KEY_AT_AUTO_DEPLOY, false);
+    }
+
+    public static void setAtFieldAutoDeployEnabled(Context ctx, boolean enabled) {
+        setSharedConfigBool(ctx, KEY_AT_AUTO_DEPLOY, enabled);
+    }
+
     private static final String KEY_SEEKBAR_STYLE = "seekbar_style";
 
     public static int getSeekBarStyle(Context ctx) {

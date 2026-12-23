@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.134",
-  "currentVersionCode": 33434,
+  "currentVersion": "3.33.135",
+  "currentVersionCode": 33435,
   "integrity": {
-    "expectedVersions": 113,
-    "expectedFixes": 136,
-    "expectedTimeline": 53,
+    "expectedVersions": 114,
+    "expectedFixes": 138,
+    "expectedTimeline": 54,
     "anchorVersions": [
       "0.3",
       "0.4 Lyrics",
@@ -25,20 +25,41 @@
       "3.33.45",
       "3.33.46"
     ],
-    "crc32": "88CFFEB7",
-    "versionCount": 113,
-    "fixCount": 136,
-    "timelineCount": 53,
-    "canonicalBytes": 173816
+    "crc32": "84B90B71",
+    "versionCount": 114,
+    "fixCount": 138,
+    "timelineCount": 54,
+    "canonicalBytes": 176842
   },
   "versions": [
+    {
+      "version": "3.33.135",
+      "versionCode": 33435,
+      "date": "2026-12-23",
+      "stage": "V135 AT 力場觸控順滑化、無障礙補全與切歌自動展開開關",
+      "title": "優化 AT 力場一按到底蓄力與外置居中提示文案，補齊橫豎屏動態無障礙，並新增切歌自動展開開關（預設關閉）",
+      "status": "等待使用者回饋",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（觸控手感、無障礙、開關實現與歸檔打包）",
+      "items": [
+        "一按到底蓄力手感：在 IDLE／RIPPLE 態按下後掛載約 160ms 的自動蓄力任務；輕點快速鬆手仍走 320ms 漣漪與 6s 靜態待命，一直按住不鬆則無縫銜接 550ms 蓄力、震動與全螢幕展開；待命態按下保持 0ms 即時蓄力，中途取消照常 220ms 回縮。",
+        "提示文案移出唱片外框：「長按展開 // HOLD」由封面內圈移至整個轉盤外框外側（cy + outerR + 24dp，空間不足自動翻至上方）並強制 Paint.Align.CENTER 居中繪製，不再遮擋封面與中心動效。",
+        "橫豎屏動態無障礙與 TalkBack 展開：applyOrientationLayout() 依橫豎屏動態切換 discTapZone 的無障礙播報文案（豎屏 AT 力場說明／橫屏播放或暫停）；新增 deployAtFromArmed()，讓無障礙用戶於待命態再次點擊也能進入全螢幕歌詞頁。",
+        "新增設置項「12 // 切歌自動展開 AT 力場」（SECTOR 02 更新為 8 項，預設關閉）：開啟時切歌觸發經典四層八邊形非跳轉展開（AT_AUTO_DEPLOY = 7，復用預建 Path、靜態配色、30ms 節流與 220ms 防抖）；關閉時保留 resetAtField() 安全清理舊狀態。13 篇敘事作品零修改。"
+      ],
+      "fixes": [
+        "FIX-138",
+        "FIX-137"
+      ],
+      "source": "v135_at_field_ux_and_toggle",
+      "evidenceLevel": "A"
+    },
     {
       "version": "3.33.134",
       "versionCode": 33434,
       "date": "2026-12-23",
       "stage": "V134 從唱片到絕對領域（AT 力場互動與全螢幕展開）",
       "title": "將黑膠唱片點擊升級為 AT 力場互動儀式：靜態待命、單調時鐘蓄力、精簡全螢幕展開與歌詞空間過渡",
-      "status": "等待使用者回饋",
+      "status": "已通過",
       "contributor": "訓練員 / ChatGPT・白龍娘 / Gemini・哈基米貓娘（三機方案與 V134 互動實現、歸檔打包）",
       "items": [
         "互動狀態機與架構復用：保留唯一 MATCH_PARENT × MATCH_PARENT 的 LclSyncTurntableView（無新增 Overlay、第二繪製核心或執行緒），實現 IDLE／ARMED／RIPPLE／CHARGING／CONTRACTING／DEPLOYING／HANDOFF 七態切換；ARMED 態純靜態繪製且 6 秒無操作自動消散，零常駐呼吸迴圈。",
@@ -1873,9 +1894,27 @@
   ],
   "fixes": [
     {
+      "id": "FIX-138",
+      "version": "3.33.135",
+      "status": "待構建與實機驗收",
+      "title": "切歌 AT 力場自動展開缺少用戶開關，無法兼顧「靜音互動」與「切歌常開」兩種偏好",
+      "detail": "於 PlaybackPrefs 新增 KEY_AT_AUTO_DEPLOY（預設 false），在 SECTOR 02 新增「12 // 切歌自動展開 AT 力場」；EvaThemeViews 新增 AT_AUTO_DEPLOY=7 與 triggerAtTrackSwitchDeploy()（經典四層八邊形、無跳轉、復用 30ms 節流與 220ms 防抖），關閉時保留 resetAtField() 安全清理。",
+      "source": "v135_at_field_ux_and_toggle",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-137",
+      "version": "3.33.135",
+      "status": "待構建與實機驗收",
+      "title": "AT 力場需二次按壓才能蓄力、提示文案遮擋封面，且橫屏無障礙文案與 TalkBack 進歌詞路徑未對齊",
+      "detail": "MainActivity 新增約 160ms autoChargeTask 實現 IDLE/RIPPLE 一按到底無縫蓄力，並依橫豎屏動態切換 discTapZone contentDescription；EvaThemeViews 新增 deployAtFromArmed() 供待命態無障礙點擊展開，並將「長按展開 // HOLD」移至轉盤外框外側居中繪製。",
+      "source": "v135_at_field_ux_and_toggle",
+      "evidenceLevel": "A"
+    },
+    {
       "id": "FIX-136",
       "version": "3.33.134",
-      "status": "待構建與實機驗收",
+      "status": "已修復",
       "title": "全螢幕 AT 展開與切歌自動觸發可能造成額外開銷或過期回調誤跳轉",
       "detail": "移除切歌自動完整展開改為 resetAtField()；DEPLOYING 期間精簡為兩層八邊形並關閉徑向能量線，僅一次性使用 postInvalidateOnAnimation() 後立即恢復 30ms 節流，以 atGeneration 阻斷過期回調並輸出實際幀間隔與平均 FPS 日誌；於 onPause() 與 onConfigurationChanged() 清理狀態。",
       "source": "v134_at_field_interaction",
@@ -1884,7 +1923,7 @@
     {
       "id": "FIX-135",
       "version": "3.33.134",
-      "status": "待構建與實機驗收",
+      "status": "已修復",
       "title": "唱片封面缺乏分階段 AT 力場互動入口，易與既有操作或無障礙語意衝突",
       "detail": "在唯一 MATCH_PARENT × MATCH_PARENT LclSyncTurntableView 上新增七態互動（320ms 漣漪、6s 靜態待命、550ms 單調時鐘蓄力、220ms 回縮、精簡全螢幕展開與歌詞頁交接）；補齊 touchSlop／多指／CANCEL 清理、performClick() 與編輯入口無障礙提示，動效關閉時單擊直進歌詞頁，僅蓄滿觸發一次 LONG_PRESS 觸覺。",
       "source": "v134_at_field_interaction",
@@ -3454,11 +3493,19 @@
       "decision": "維持經典橙金／緊急紅橙配色與 30ms 常規節流，新增 atGeneration 防護與實測幀間隔日誌；13 篇敘事作品零修改。",
       "source": "v134_at_field_interaction",
       "evidenceLevel": "A"
+    },
+    {
+      "era": "V135 AT 力場觸控順滑化、無障礙補全與切歌自動展開開關",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "優化一按到底蓄力手感、外置居中提示文案、補齊橫豎屏動態無障礙與 TalkBack 進歌詞路徑，並新增「12 // 切歌自動展開 AT 力場」開關（預設關閉）。",
+      "decision": "關閉切歌自動展開時保留 resetAtField() 作為切歌安全清理；13 篇敘事作品零修改。",
+      "source": "v135_at_field_ux_and_toggle",
+      "evidenceLevel": "A"
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.134",
-    "versionCode": 33434,
+    "currentVersion": "3.33.135",
+    "versionCode": 33435,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {
@@ -3592,6 +3639,10 @@
       {
         "label": "V134 靜態復核：AT 力場七態互動／單調時鐘蓄力／精簡全螢幕展開／atGeneration／onPause 與旋轉清理／verify-archive.py",
         "state": "靜態通過（待構建與實機 FPS／無障礙驗收）"
+      },
+      {
+        "label": "V135 靜態復核：一按到底蓄力／提示文案外置／橫豎屏無障礙／12 號切歌自動展開開關／dotfile 打包修復與 verify-archive.py",
+        "state": "靜態通過（待構建與實機手感／無障礙驗收）"
       }
     ],
     "knownIssues": [

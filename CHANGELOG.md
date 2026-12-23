@@ -1,3 +1,9 @@
+## 3.33.135 (33435) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 一按到底蓄力手感：在 `IDLE`／`RIPPLE` 態按下後掛載約 `160ms` 自動蓄力任務；輕點仍走 `320ms` 漣漪與 `6s` 靜態待命，一直按住不鬆則無縫銜接 `550ms` 蓄力、震動與全螢幕展開；待命態按下保持 `0ms` 即時蓄力。
+- 提示文案外置居中：「長按展開 // HOLD」移至轉盤外框外側（`cy + outerR + 24dp`，空間不足翻至上方）並強制居中對齊，不再遮擋封面與中心動效。
+- 橫豎屏動態無障礙：`applyOrientationLayout()` 動態切換 `discTapZone` 無障礙文案（豎屏 AT 力場說明／橫屏播放或暫停），新增 `deployAtFromArmed()` 支援待命態無障礙點擊進入全螢幕歌詞頁。
+- 切歌自動展開開關：於 `SECTOR 02`（更新為 `8項`）新增「`12 // 切歌自動展開 AT 力場`」（預設關閉）；開啟時切歌觸發經典四層八邊形非跳轉展開（`AT_AUTO_DEPLOY`），關閉時保留 `resetAtField()` 安全清理。13 篇敘事作品零修改。
+
 ## 3.33.134 (33434) · 2026-12-23 · 源码候選／待構建與實機驗收
 - 互動架構復用：保留唯一 `MATCH_PARENT × MATCH_PARENT` 的 `LclSyncTurntableView`（無新增 Overlay、第二繪製核心或執行緒），新增 `IDLE`／`ARMED`／`RIPPLE`／`CHARGING`／`CONTRACTING`／`DEPLOYING`／`HANDOFF` 七態互動；`ARMED` 態純靜態繪製且 `6s` 無操作自動消散。
 - 單調時鐘手勢與無障礙：以 `elapsedRealtime()` 計算約 `550ms` 長按蓄力、`320ms` 雙層八邊形漣漪與 `220ms` 取消回縮；補齊 `ACTION_CANCEL`、`touchSlop`、多指、暫停與橫豎屏清理；保留 `performClick()` 與無障礙提示，僅蓄滿觸發單次 `LONG_PRESS` 觸覺回饋。

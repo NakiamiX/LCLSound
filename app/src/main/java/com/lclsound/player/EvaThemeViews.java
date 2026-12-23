@@ -1012,6 +1012,7 @@ public final class EvaThemeViews {
         public static final int AT_CONTRACTING = 4;
         public static final int AT_DEPLOYING = 5;
         public static final int AT_HANDOFF = 6;
+        public static final int AT_AUTO_DEPLOY = 7;
 
         public interface AtFieldInteractionListener {
             void onAtFieldHandoff();
@@ -1304,6 +1305,58 @@ public final class EvaThemeViews {
         }
 
         /** One-shot full-screen 2-layer octagon expand using postInvalidateOnAnimation(), then HANDOFF. */
+        /** Optional one-shot track-switch AT Field deploy (V133 style, never triggers lyrics handoff). */
+        public void triggerAtTrackSwitchDeploy() {
+            if (!isShown() || getWindowVisibility() != View.VISIBLE) return;
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (now - lastAtDeployElapsedMs < AT_DEPLOY_DEBOUNCE_MS) return;
+            lastAtDeployElapsedMs = now;
+            final int gen = ++atGeneration;
+            removeCallbacks(atArmedTimeoutRunnable);
+            removeCallbacks(atChargeTickRunnable);
+            if (atFieldAnimator != null) atFieldAnimator.cancel();
+            atFillPaint.setStyle(Paint.Style.FILL);
+            atStrokePaint.setStyle(Paint.Style.STROKE);
+            atState = AT_AUTO_DEPLOY;
+            atFieldProgress = 0.01f;
+            atChargeProgress = 0f;
+            lastAtFrameElapsedMs = 0L;
+            atFieldAnimator = ValueAnimator.ofFloat(0f, 1f);
+            atFieldAnimator.setDuration(460L);
+            atFieldAnimator.setInterpolator(new DecelerateInterpolator(2.2f));
+            atFieldAnimator.addUpdateListener(anim -> {
+                if (gen != atGeneration || !isShown()) return;
+                float val = (Float) anim.getAnimatedValue();
+                if (val >= 0.995f) {
+                    atState = AT_IDLE;
+                    atFieldProgress = 0f;
+                    invalidate();
+                    return;
+                }
+                long frameNow = android.os.SystemClock.elapsedRealtime();
+                if (lastAtFrameElapsedMs != 0L && (frameNow - lastAtFrameElapsedMs < minFrameIntervalMs)) {
+                    return;
+                }
+                lastAtFrameElapsedMs = frameNow;
+                atFieldProgress = val;
+                invalidate();
+            });
+            atFieldAnimator.start();
+        }
+
+                /** Accessibility / explicit deploy helper when already ARMED. */
+        public void deployAtFromArmed() {
+            if (atState != AT_ARMED) return;
+            if (!isShown() || getWindowVisibility() != View.VISIBLE) return;
+            removeCallbacks(atArmedTimeoutRunnable);
+            removeCallbacks(atChargeTickRunnable);
+            if (atFieldAnimator != null) atFieldAnimator.cancel();
+            atHapticFired = true;
+            atHandoffDispatched = false;
+            if (atListener != null) atListener.onAtFieldChargeComplete();
+            startAtFullDeploy(++atGeneration);
+        }
+
         private void startAtFullDeploy(final int gen) {
             if (gen != atGeneration) return;
             removeCallbacks(atChargeTickRunnable);
@@ -1669,10 +1722,17 @@ public final class EvaThemeViews {
                     atStrokePaint.setColor(Color.argb(64, 255, 248, 224));
                     canvas.drawPath(AT_UNIT_OCT_PATH, atStrokePaint);
                     canvas.restore();
-                    // Subtle static hint text below halo
-                    textPaint.setColor(Color.argb(135, 255, 232, 184));
+                    // Subtle static hint text strictly outside the entire turntable frame (never covers cover/grooves)
+                    float hintY = cy + outerR + 24f * dp;
+                    if (hintY > bottomLimit - 2f * dp) {
+                        hintY = cy - outerR - 14f * dp;
+                    }
+                    Paint.Align prevAlign = textPaint.getTextAlign();
+                    textPaint.setTextAlign(Paint.Align.CENTER);
+                    textPaint.setColor(Color.argb(150, 255, 232, 184));
                     textPaint.setTextSize(Math.max(9.5f * dp, 10.5f * dp));
-                    canvas.drawText(ZhConverter.tr("長按展開 // HOLD"), cx, cy + octR + 18f * dp, textPaint);
+                    canvas.drawText(ZhConverter.tr("長按展開 // HOLD"), cx, hintY, textPaint);
+                    textPaint.setTextAlign(prevAlign);
                 } else if (atState == AT_CHARGING || atState == AT_CONTRACTING) {
                     // Monotonic-clock hold charge (0..1) or 220ms shrink back to ARMED
                     float cp = atChargeProgress;
@@ -1705,6 +1765,47 @@ public final class EvaThemeViews {
                         }
                     }
                     canvas.restore();
+                } else if (atState == AT_AUTO_DEPLOY) {
+                    // Optional classic V133 4-layer track-switch AT Field deploy (zero GC, prebuilt Path, no BlurMaskFilter)
+                    float p = atFieldProgress;
+                    if (p < 0.16f) {
+                        float flash = 1f - (p / 0.16f);
+                        atFillPaint.setColor(Color.argb(Math.round(flash * 52f), 255, emergencyMode ? 210 : 244, emergencyMode ? 190 : 206));
+                        canvas.drawCircle(cx, cy, coverR * (1.02f + p * 1.15f), atFillPaint);
+                    }
+                    for (int k = 0; k < 4; k++) {
+                        float delay = k * 0.08f;
+                        float local = (p - delay) / (1f - delay);
+                        if (local <= 0f || local >= 1f) continue;
+                        float octR = coverR * 0.96f + local * (maxExpand - coverR * 0.72f);
+                        float fade = 1f - local;
+                        int baseRgb = rgbRing[k];
+                        int rc = Color.red(baseRgb), gc = Color.green(baseRgb), bc = Color.blue(baseRgb);
+                        int alpha = Math.max(0, Math.min(240, Math.round(fade * fade * (k == 0 ? 235f : 180f))));
+                        float rot = 22.5f + (k % 2 == 0 ? local * 8f : -local * 6f);
+                        canvas.save();
+                        canvas.translate(cx, cy);
+                        canvas.rotate(rot);
+                        canvas.scale(octR, octR);
+                        atStrokePaint.setStrokeWidth(((k == 0 ? 2.8f : 1.7f) * dp) / octR);
+                        atStrokePaint.setColor(Color.argb(alpha, rc, gc, bc));
+                        canvas.drawPath(AT_UNIT_OCT_PATH, atStrokePaint);
+                        if (k == 0) {
+                            float innerScale = Math.max(0.84f, (octR - 2.6f * dp) / octR);
+                            canvas.scale(innerScale, innerScale);
+                            atStrokePaint.setStrokeWidth((1.05f * dp) / (octR * innerScale));
+                            atStrokePaint.setColor(Color.argb(Math.round(alpha * 0.92f), 255, 250, 228));
+                            canvas.drawPath(AT_UNIT_OCT_PATH, atStrokePaint);
+                        }
+                        if (k < 2) {
+                            float dotR = ((k == 0 ? 2.3f : 1.6f) * dp) / octR;
+                            atFillPaint.setColor(Color.argb(alpha, 255, 252, 232));
+                            for (int i = 0; i < 8; i++) {
+                                canvas.drawCircle(AT_OCT_COS[i], AT_OCT_SIN[i], dotR, atFillPaint);
+                            }
+                        }
+                        canvas.restore();
+                    }
                 } else if (atState == AT_DEPLOYING) {
                     // Simplified full-screen 2-layer octagon expand (no radial spokes, vertex highlights only)
                     float p = atFieldProgress;

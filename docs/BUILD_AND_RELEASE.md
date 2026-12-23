@@ -1,6 +1,6 @@
 # LCL Sound 本地构建与 GitHub Release 流程
 
-本文适用于 **LCL Sound 3.33.134（`V134`，源码候選／待構建與實機驗收）**。仓库地址：<https://github.com/NakiamiX/LCLSound>。
+本文适用于 **LCL Sound 3.33.135（`V135`，源码候選／待構建與實機驗收）**。仓库地址：<https://github.com/NakiamiX/LCLSound>。
 
 ## 1. 前置环境
 
