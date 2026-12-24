@@ -66,6 +66,24 @@ public class MainActivity extends Activity {
     private boolean svcPlaying = false;
     private String svcPath = "";
     private int svcPlayMode = PlayerService.MODE_LOOP_ALL;
+    private String lastPrefetchedNextPath = "";
+    private static final class PrefetchedLyrics {
+        final File file;
+        final long lastModified;
+        final List<LyricLine> lines;
+        PrefetchedLyrics(File file, long lastModified, List<LyricLine> lines) {
+            this.file = file;
+            this.lastModified = lastModified;
+            this.lines = lines;
+        }
+    }
+    private final java.util.LinkedHashMap<String, PrefetchedLyrics> lyricPrefetchCache =
+            new java.util.LinkedHashMap<String, PrefetchedLyrics>(8, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(java.util.Map.Entry<String, PrefetchedLyrics> eldest) {
+                    return size() > 6;
+                }
+            };
     private int svcDurationMs = 0;
     private int svcPositionMs = 0;
     private long svcStateElapsedMs = 0L;
@@ -298,6 +316,17 @@ public class MainActivity extends Activity {
     private String currentEggQuoteText = "";
     private TextView eggQuoteView;
     private int lastLyricIndex = -2;
+    private android.animation.ValueAnimator lyricScrollAnimator;
+    private long lyricManualScrollCooldownUntilMs = 0L;
+    private Runnable lyricExpandSyncRunnable;
+    private AppUpdateManager.UpdateInfo cachedUpdateInfo;
+    private boolean updateTrioArmed = false;
+    private boolean updateCheckingUi = false;
+    private String updateBaseVerName = BuildConfig.VERSION_NAME;
+    private TextView updateVerTitleView;
+    private ImageView updateBadgeImgView;
+    private TextView updateBadgeLabelView;
+    private android.animation.ObjectAnimator updateBadgePulseAnimator;
     private int lastUiTimeCurSec = -1;
     private int lastUiTimeDurSec = -1;
     private int lastUiSeekProg = -1;
@@ -473,6 +502,30 @@ public class MainActivity extends Activity {
             @Override public void onReceive(Context context, Intent intent) {
                 boolean playing = intent.getBooleanExtra("playing", false);
                 String path = intent.getStringExtra("path");
+                final String nextPath = intent.getStringExtra("nextPath");
+                if (nextPath != null && !nextPath.isEmpty() && !nextPath.equals(lastPrefetchedNextPath)) {
+                    lastPrefetchedNextPath = nextPath;
+                    final android.os.Handler h = (hudBg != null) ? hudBg.getHandler() : null;
+                    Runnable prefetchTask = () -> {
+                        if (!nextPath.equals(lastPrefetchedNextPath)) return;
+                        if (hudBg != null && PlaybackPrefs.isAmbientBlurEnabled(MainActivity.this)) {
+                            hudBg.prefetchAmbientBlurForPath(nextPath);
+                        }
+                        if (!ioExecutor.isShutdown()) ioExecutor.execute(() -> {
+                            try {
+                                MetadataHelper.getOrLoadCached(MainActivity.this, nextPath);
+                                File lf = LyricsParser.findLyrics(new File(nextPath));
+                                long lm = (lf != null && lf.isFile()) ? lf.lastModified() : -1L;
+                                List<LyricLine> pl = (lf != null) ? LyricsParser.parse(lf) : new ArrayList<>();
+                                synchronized (lyricPrefetchCache) {
+                                    lyricPrefetchCache.put(nextPath, new PrefetchedLyrics(lf, lm, pl));
+                                }
+                            } catch (Throwable ignored) {}
+                        });
+                    };
+                    if (hudBg != null) hudBg.postDelayed(prefetchTask, 1800L);
+                    else if (h != null) h.postDelayed(prefetchTask, 1800L);
+                }
                 int mode = intent.getIntExtra("playMode", PlayerService.MODE_LOOP_ALL);
                 int qSize = intent.getIntExtra("queueSize", svcQueueSize);
                 int qIdx = intent.getIntExtra("queueIndex", svcQueueIndex);
@@ -1339,6 +1392,10 @@ public class MainActivity extends Activity {
                     if (Math.abs(ev.getX() - lyricDownX) > lyricHoldSlop
                             || Math.abs(ev.getY() - lyricDownY) > lyricHoldSlop) {
                         uiHandler.removeCallbacks(lyricDeleteHoldTask);
+                        lyricManualScrollCooldownUntilMs = android.os.SystemClock.uptimeMillis() + 2800L;
+                        if (lyricScrollAnimator != null && lyricScrollAnimator.isRunning()) {
+                            lyricScrollAnimator.cancel();
+                        }
                     }
                 } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
                     uiHandler.removeCallbacks(lyricDeleteHoldTask);
@@ -2191,6 +2248,7 @@ public class MainActivity extends Activity {
         rootFrame.addView(settingsOverlay, new FrameLayout.LayoutParams(-1, -1));
 
         setContentView(rootFrame);
+        uiHandler.postDelayed(() -> scheduleSilentUpdateCheck(), 5000L);
     }
 
     private void updateLyricScrollSpacers() {
@@ -2215,6 +2273,69 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void updateLyricFadingEdge() {
+        if (lyricScroll == null) return;
+        int edgeDp = (isPortraitUi && portraitLyricsExpanded) ? 56 : 22;
+        lyricScroll.setFadingEdgeLength(dp(edgeDp));
+    }
+
+    private int computeLyricTargetScrollY(View target, int innerH) {
+        float anchorFrac = (isPortraitUi && portraitLyricsExpanded) ? 0.40f : 0.48f;
+        int raw = target.getTop() + target.getHeight() / 2 - Math.round(innerH * anchorFrac);
+        int maxScroll = 0;
+        if (lyricRows != null) {
+            maxScroll = Math.max(0, lyricRows.getHeight() - innerH);
+        }
+        return Math.max(0, Math.min(maxScroll, raw));
+    }
+
+    private void animateLyricScrollTo(int targetY, boolean forceImmediate) {
+        if (lyricScroll == null) return;
+        if (lyricScrollAnimator != null) {
+            lyricScrollAnimator.cancel();
+            lyricScrollAnimator = null;
+        }
+        int startY = lyricScroll.getScrollY();
+        int delta = Math.abs(targetY - startY);
+        if (forceImmediate || !PlaybackPrefs.isAnimationsEnabled(this) || delta < dp(2)) {
+            lyricScroll.scrollTo(0, targetY);
+            return;
+        }
+        long minMs = BuildConfig.HAS_CAR_LITE_MODE ? 260L : 360L;
+        long maxMs = BuildConfig.HAS_CAR_LITE_MODE ? 320L : 480L;
+        long durMs = Math.max(minMs, Math.min(maxMs, minMs + (long) (delta * 0.42f)));
+        lyricScrollAnimator = android.animation.ValueAnimator.ofInt(startY, targetY);
+        lyricScrollAnimator.setDuration(durMs);
+        lyricScrollAnimator.setInterpolator(new android.view.animation.DecelerateInterpolator(2.2f));
+        lyricScrollAnimator.addUpdateListener(anim -> {
+            if (lyricScroll != null) {
+                lyricScroll.scrollTo(0, (Integer) anim.getAnimatedValue());
+            }
+        });
+        lyricScrollAnimator.start();
+    }
+
+    private void triggerAppleLyricWave(int activeIdx, int scrollDeltaPx) {
+        if (BuildConfig.HAS_CAR_LITE_MODE || lyricRows == null || !uiAnimationsEnabledCached) return;
+        if (!isPortraitUi || !portraitLyricsExpanded || Math.abs(scrollDeltaPx) < dp(6)) return;
+        float maxShift = Math.max(-dp(10), Math.min(dp(10), scrollDeltaPx * 0.18f));
+        int count = lyricRows.getChildCount();
+        int start = Math.max(0, activeIdx - 4);
+        int end = Math.min(count - 1, activeIdx + 4);
+        for (int i = start; i <= end; i++) {
+            if (i == activeIdx) continue;
+            View row = lyricRows.getChildAt(i);
+            if (!(row instanceof TextView)) continue;
+            int dist = Math.abs(i - activeIdx);
+            float shift = maxShift * (1f - dist * 0.14f);
+            long delayMs = dist * 24L;
+            row.animate().cancel();
+            row.setTranslationY(shift);
+            row.animate().translationY(0f).setStartDelay(delayMs).setDuration(320L)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(2.0f)).start();
+        }
+    }
+
     private void recenterActiveLyric() {
         if (lyricScroll == null || lyricRows == null || lastLyricIndex < 0
                 || lastLyricIndex >= lyricRows.getChildCount()) return;
@@ -2226,8 +2347,8 @@ public class MainActivity extends Activity {
             if (sh <= 0) return;
             int pt = lyricScroll.getPaddingTop();
             int innerH = sh - pt - lyricScroll.getPaddingBottom();
-            int targetY = target.getTop() + target.getHeight() / 2 - innerH / 2;
-            lyricScroll.smoothScrollTo(0, Math.max(0, targetY));
+            int targetY = computeLyricTargetScrollY(target, innerH);
+            animateLyricScrollTo(targetY, false);
         }, 80);
     }
 
@@ -2524,7 +2645,9 @@ public class MainActivity extends Activity {
             eggQuoteView.setVisibility(showEq ? View.VISIBLE : View.GONE);
         }
         boolean animOn = PlaybackPrefs.isAnimationsEnabled(this);
+        updateLyricFadingEdge();
         if (discView != null) {
+            discView.animate().cancel();
             if (animOn) {
                 if (portraitLyricsExpanded) discView.triggerSyncPulse();
                 discView.animate()
@@ -2540,6 +2663,7 @@ public class MainActivity extends Activity {
         }
         if (trackTitleView != null && trackTitleView.getParent() instanceof View) {
             View mid = (View) trackTitleView.getParent();
+            mid.animate().cancel();
             if (portraitLyricsExpanded) {
                 if (animOn) {
                     mid.animate().alpha(0f).translationY(-dp(18)).setDuration(170).withEndAction(() -> {
@@ -2560,11 +2684,25 @@ public class MainActivity extends Activity {
                 }
             }
         }
-        if (lyricScroll != null && portraitLyricsExpanded) {
-            lyricScroll.postDelayed(() -> {
-                lastLyricIndex = -2;
-                syncProgressAndLyrics();
-            }, 120);
+        if (lyricScroll != null) {
+            if (lyricExpandSyncRunnable != null) {
+                lyricScroll.removeCallbacks(lyricExpandSyncRunnable);
+                lyricExpandSyncRunnable = null;
+            }
+            if (portraitLyricsExpanded) {
+                lyricExpandSyncRunnable = () -> {
+                    lyricExpandSyncRunnable = null;
+                    if (!portraitLyricsExpanded || lyricRows == null) return;
+                    lyricManualScrollCooldownUntilMs = 0L;
+                    syncProgressAndLyrics();
+                    refreshActiveLyricStyle();
+                    recenterActiveLyric();
+                };
+                lyricScroll.postDelayed(lyricExpandSyncRunnable, 120);
+            } else {
+                refreshActiveLyricStyle();
+                refreshLyricTextSizes();
+            }
         }
     }
 
@@ -2875,6 +3013,7 @@ public class MainActivity extends Activity {
         boolean isUnit00 = (currentUiTheme == EvaThemeViews.THEME_MAGI_2);
         if (hudBg != null) {
             hudBg.setAnimationsEnabled(uiAnimationsEnabledCached);
+            hudBg.setAmbientStyle(PlaybackPrefs.getAmbientStyle(this));
             hudBg.setAmbientBlurEnabled(PlaybackPrefs.isAmbientBlurEnabled(this));
             hudBg.setEmergencyMode(emergency);
             if (discView != null) discView.setEmergencyMode(emergency);
@@ -3159,6 +3298,7 @@ public class MainActivity extends Activity {
         closePlaylistDrawer();
         refreshSettingsOffsetUi();
         if (settingsCoverModeRefresher != null) settingsCoverModeRefresher.run();
+        refreshSettingsUpdateFooter();
         updateOverlayPanelWidths(isPortraitUi);
         settingsOverlay.setVisibility(View.VISIBLE);
         settingsOverlay.bringToFront();
@@ -3233,7 +3373,7 @@ public class MainActivity extends Activity {
         body.setPadding(dp(14), dp(8), dp(14), dp(16));
 
         // === SECTION I: 系統與終端行為 ===
-        LinearLayout sec1 = addCollapsibleSector(body, "SECTOR 01 // 系統與終端行為", "4項", false, Color.rgb(184, 168, 240));
+        LinearLayout sec1 = addCollapsibleSector(body, "SECTOR 01 // 系統與終端行為", BuildConfig.HAS_CAR_LITE_MODE ? "4項" : "3項", false, Color.rgb(184, 168, 240));
 
         addSettingLabel(sec1, "01 // 畫面方向（橫豎屏無縫切換）");
         LinearLayout oriRow = new LinearLayout(this);
@@ -3291,11 +3431,12 @@ public class MainActivity extends Activity {
         final BoolCallback[] syncAnimBtn = new BoolCallback[1];
         final BoolCallback[] syncBlurBtn = new BoolCallback[1];
         final BoolCallback[] syncAtAutoBtn = new BoolCallback[1];
+        if (BuildConfig.HAS_CAR_LITE_MODE) {
         final BoolCallback[] syncWakeFrontBtn = new BoolCallback[1];
         final LinearLayout wakeFrontWrap = new LinearLayout(this);
         wakeFrontWrap.setOrientation(LinearLayout.VERTICAL);
         wakeFrontWrap.setPadding(dp(16), 0, 0, 0);
-        wakeFrontWrap.setVisibility(PlaybackPrefs.isCarLiteMode(this) ? View.VISIBLE : View.GONE);
+        wakeFrontWrap.setVisibility(View.VISIBLE);
 
         addSettingToggleRow(sec1, "04 // 車機輕量模式（一鍵省內存 + 喚醒續播）",
                 PlaybackPrefs.isCarLiteMode(this),
@@ -3335,9 +3476,7 @@ public class MainActivity extends Activity {
                                 Toast.LENGTH_SHORT).show();
                     } else {
                         PlaybackPrefs.setCarLiteMode(MainActivity.this, false);
-                        PlaybackPrefs.setWakeBringToFront(MainActivity.this, false);
-                        if (syncWakeFrontBtn[0] != null) syncWakeFrontBtn[0].onChanged(false);
-                        wakeFrontWrap.setVisibility(View.GONE);
+                        wakeFrontWrap.setVisibility(View.VISIBLE);
                         if (discView != null) discView.setCarLiteMode(false);
                         boolean[] snap = PlaybackPrefs.consumeCarLiteSnapshot(MainActivity.this);
                         if (snap != null) {
@@ -3373,10 +3512,12 @@ public class MainActivity extends Activity {
                 PlaybackPrefs.isWakeBringToFront(this),
                 enabled -> PlaybackPrefs.setWakeBringToFront(MainActivity.this, enabled));
         sec1.addView(wakeFrontWrap, new LinearLayout.LayoutParams(-1, -2));
+        }
 
         // === SECTION II: 外觀與動力渲染 ===
         LinearLayout sec2 = addCollapsibleSector(body, "SECTOR 02 // 外觀與動力渲染", "10項", false, Color.rgb(184, 168, 240));
 
+        // 01-04: 核心外觀標籤組（純 pill 選項，高頻齊整）
         addSettingLabel(sec2, "01 // 機體主題配色（即時切換）");
         LinearLayout themeRow = new LinearLayout(this);
         themeRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -3405,26 +3546,27 @@ public class MainActivity extends Activity {
         refreshOptionGroup(themeBtns, UiThemeSpec.displayIndexOf(PlaybackPrefs.getUiTheme(this)));
         sec2.addView(themeRow, new LinearLayout.LayoutParams(-1, -2));
 
-        addSettingLabel(sec2, "02 // 進度條樣式（即時切換）");
-        LinearLayout seekStyleRow = new LinearLayout(this);
-        seekStyleRow.setOrientation(LinearLayout.HORIZONTAL);
-        final String[] seekLabels = {"懸浮軌", "同步格", "警示紋", "雙軌"};
-        final Button[] seekBtns = seekBtnsRef;
-        for (int i = 0; i < 4; i++) {
+        addSettingLabel(sec2, "02 // 右上角 NERV 徽標（即時切換）");
+        LinearLayout nervBadgeRow = new LinearLayout(this);
+        nervBadgeRow.setOrientation(LinearLayout.HORIZONTAL);
+        final String[] nervBadgeLabels = {"經典純標", "三機專屬"};
+        final Button[] nervBadgeBtns = new Button[2];
+        for (int i = 0; i < 2; i++) {
             final int idx = i;
-            seekBtns[i] = makeHexPillButton(seekLabels[i], Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
-                PlaybackPrefs.setSeekBarStyle(MainActivity.this, idx);
-                refreshOptionGroup(seekBtns, idx);
-                if (seekBar != null) applyEvaSeekBarStyle(seekBar);
-                Toast.makeText(MainActivity.this, ZhConverter.tr("進度軌協議已切換：" + seekBtns[idx].getText()), Toast.LENGTH_SHORT).show();
+            nervBadgeBtns[i] = makeHexPillButton(ZhConverter.tr(nervBadgeLabels[i]), Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
+                PlaybackPrefs.setNervBadgeMode(MainActivity.this, idx);
+                refreshOptionGroup(nervBadgeBtns, idx);
+                updateNervBadgeDrawable();
+                Toast.makeText(MainActivity.this, ZhConverter.tr("NERV 徽標系列：" + nervBadgeLabels[idx]), Toast.LENGTH_SHORT).show();
             });
-            seekBtns[i].setTextSize(stText(10.5f));
+            nervBadgeBtns[i].setTextSize(stText(10.5f));
+            nervBadgeBtns[i].setSingleLine(true);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(34), 1f);
-            if (i > 0) lp.setMargins(dp(5), 0, 0, 0);
-            seekStyleRow.addView(seekBtns[i], lp);
+            if (i > 0) lp.setMargins(dp(6), 0, 0, 0);
+            nervBadgeRow.addView(nervBadgeBtns[i], lp);
         }
-        refreshOptionGroup(seekBtns, PlaybackPrefs.getSeekBarStyle(this));
-        sec2.addView(seekStyleRow, new LinearLayout.LayoutParams(-1, -2));
+        refreshOptionGroup(nervBadgeBtns, PlaybackPrefs.getNervBadgeMode(this));
+        sec2.addView(nervBadgeRow, new LinearLayout.LayoutParams(-1, -2));
 
         TextView coverModeLbl = new TextView(this);
         coverModeLbl.setText("03 // 封面顯示模式（手動鎖定優先）");
@@ -3456,34 +3598,29 @@ public class MainActivity extends Activity {
         settingsCoverModeRefresher.run();
         sec2.addView(coverModeRow, new LinearLayout.LayoutParams(-1, -2));
 
-        addSettingToggleRow(sec2, "04 // 夜航護眼濾鏡（低對比暗琥珀）",
-                PlaybackPrefs.isNightMode(this),
-                enabled -> {
-                    PlaybackPrefs.setNightMode(MainActivity.this, enabled);
-                    refreshActiveLyricStyle();
-                    applyUiTheme();
-                });
+        addSettingLabel(sec2, "04 // 進度條樣式（即時切換）");
+        LinearLayout seekStyleRow = new LinearLayout(this);
+        seekStyleRow.setOrientation(LinearLayout.HORIZONTAL);
+        final String[] seekLabels = {"懸浮軌", "同步格", "警示紋", "雙軌"};
+        final Button[] seekBtns = seekBtnsRef;
+        for (int i = 0; i < 4; i++) {
+            final int idx = i;
+            seekBtns[i] = makeHexPillButton(seekLabels[i], Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
+                PlaybackPrefs.setSeekBarStyle(MainActivity.this, idx);
+                refreshOptionGroup(seekBtns, idx);
+                if (seekBar != null) applyEvaSeekBarStyle(seekBar);
+                Toast.makeText(MainActivity.this, ZhConverter.tr("進度軌協議已切換：" + seekBtns[idx].getText()), Toast.LENGTH_SHORT).show();
+            });
+            seekBtns[i].setTextSize(stText(10.5f));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(34), 1f);
+            if (i > 0) lp.setMargins(dp(5), 0, 0, 0);
+            seekStyleRow.addView(seekBtns[i], lp);
+        }
+        refreshOptionGroup(seekBtns, PlaybackPrefs.getSeekBarStyle(this));
+        sec2.addView(seekStyleRow, new LinearLayout.LayoutParams(-1, -2));
 
-        syncStripesBtn[0] = addSettingToggleRowWithSync(sec2, "05 // 常駐 EMERGENCY 警戒條紋",
-                PlaybackPrefs.isEmergencyStripes(this),
-                enabled -> {
-                    PlaybackPrefs.setEmergencyStripes(MainActivity.this, enabled);
-                    PlaybackPrefs.updateCarLiteSnapshotStripesIfActive(MainActivity.this, enabled);
-                    applyCombatAndEmergencyState();
-                });
-
-        syncAnimBtn[0] = addSettingToggleRowWithSync(sec2, "06 // LCL 同步環與歌詞動效",
-                PlaybackPrefs.isAnimationsEnabled(this),
-                enabled -> {
-                    PlaybackPrefs.setAnimationsEnabled(MainActivity.this, enabled);
-                    PlaybackPrefs.updateCarLiteSnapshotAnimIfActive(MainActivity.this, enabled);
-                    uiAnimationsEnabledCached = enabled;
-                    uiRuntimeFlagsInitialized = true;
-                    if (!enabled && discView != null) discView.resetAtField();
-                    updatePlayStateUI(svcPlaying);
-                });
-
-        syncBlurBtn[0] = addSettingToggleRowWithSync(sec2, "07 // 封面氛圍模糊底（低功耗背景）",
+        // 05-07: 背景氛圍與 AT 力場配對模組（開關緊跟樣式）
+        syncBlurBtn[0] = addSettingToggleRowWithSync(sec2, "05 // 封面氛圍模糊底（低功耗背景）",
                 PlaybackPrefs.isAmbientBlurEnabled(this),
                 enabled -> {
                     PlaybackPrefs.setAmbientBlurEnabled(MainActivity.this, enabled);
@@ -3497,7 +3634,36 @@ public class MainActivity extends Activity {
                     applyUiTheme();
                 });
 
-        syncAtAutoBtn[0] = addSettingToggleRowWithSync(sec2, "08 // 切歌自動展開 AT 力場",
+        {
+            LinearLayout ambientStyleRow = new LinearLayout(this);
+            ambientStyleRow.setOrientation(LinearLayout.HORIZONTAL);
+            ambientStyleRow.setPadding(dp(12), 0, 0, dp(4));
+            final String[] ambientStyleLabels = {"柔光模糊", "流光極光", "戰術網格"};
+            final Button[] ambientStyleBtns = new Button[3];
+            for (int i = 0; i < 3; i++) {
+                final int idx = i;
+                ambientStyleBtns[i] = makeHexPillButton(ZhConverter.tr(ambientStyleLabels[i]), Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
+                    PlaybackPrefs.setAmbientStyle(MainActivity.this, idx);
+                    refreshOptionGroup(ambientStyleBtns, idx);
+                    if (hudBg != null) {
+                        hudBg.setAmbientStyle(idx);
+                        if (PlaybackPrefs.isAmbientBlurEnabled(MainActivity.this) && currentCoverBitmap != null) {
+                            hudBg.setAmbientBlurSource(currentCoverBitmap);
+                        }
+                    }
+                    Toast.makeText(MainActivity.this, ZhConverter.tr("背景氛圍模式：" + ambientStyleLabels[idx]), Toast.LENGTH_SHORT).show();
+                });
+                ambientStyleBtns[i].setTextSize(stText(10.5f));
+                ambientStyleBtns[i].setSingleLine(true);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(32), 1f);
+                if (i > 0) lp.setMargins(dp(6), 0, 0, 0);
+                ambientStyleRow.addView(ambientStyleBtns[i], lp);
+            }
+            refreshOptionGroup(ambientStyleBtns, PlaybackPrefs.getAmbientStyle(this));
+            sec2.addView(ambientStyleRow, new LinearLayout.LayoutParams(-1, -2));
+        }
+
+        syncAtAutoBtn[0] = addSettingToggleRowWithSync(sec2, "06 // 切歌自動展開 AT 力場",
                 PlaybackPrefs.isAtFieldAutoDeployEnabled(this),
                 enabled -> {
                     PlaybackPrefs.setAtFieldAutoDeployEnabled(MainActivity.this, enabled);
@@ -3505,7 +3671,7 @@ public class MainActivity extends Activity {
                     if (!enabled && discView != null) discView.resetAtField();
                 });
 
-        addSettingLabel(sec2, "09 // AT 力場樣式（即時切換）");
+        addSettingLabel(sec2, "07 // AT 力場樣式（即時切換）");
         LinearLayout atStyleRow = new LinearLayout(this);
         atStyleRow.setOrientation(LinearLayout.HORIZONTAL);
         final String[] atStyleLabels = {"絕對屏障", "經典力場", "撕裂突破"};
@@ -3528,27 +3694,33 @@ public class MainActivity extends Activity {
         refreshOptionGroup(atStyleBtns, PlaybackPrefs.getAtFieldStyle(this));
         sec2.addView(atStyleRow, new LinearLayout.LayoutParams(-1, -2));
 
-        addSettingLabel(sec2, "10 // 右上角 NERV 徽標（即時切換）");
-        LinearLayout nervBadgeRow = new LinearLayout(this);
-        nervBadgeRow.setOrientation(LinearLayout.HORIZONTAL);
-        final String[] nervBadgeLabels = {"經典純標", "三機專屬"};
-        final Button[] nervBadgeBtns = new Button[2];
-        for (int i = 0; i < 2; i++) {
-            final int idx = i;
-            nervBadgeBtns[i] = makeHexPillButton(ZhConverter.tr(nervBadgeLabels[i]), Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
-                PlaybackPrefs.setNervBadgeMode(MainActivity.this, idx);
-                refreshOptionGroup(nervBadgeBtns, idx);
-                updateNervBadgeDrawable();
-                Toast.makeText(MainActivity.this, ZhConverter.tr("NERV 徽標系列：" + nervBadgeLabels[idx]), Toast.LENGTH_SHORT).show();
-            });
-            nervBadgeBtns[i].setTextSize(stText(10.5f));
-            nervBadgeBtns[i].setSingleLine(true);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(34), 1f);
-            if (i > 0) lp.setMargins(dp(6), 0, 0, 0);
-            nervBadgeRow.addView(nervBadgeBtns[i], lp);
-        }
-        refreshOptionGroup(nervBadgeBtns, PlaybackPrefs.getNervBadgeMode(this));
-        sec2.addView(nervBadgeRow, new LinearLayout.LayoutParams(-1, -2));
+        // 08-10: 視覺開關與濾鏡（純右側開關收底，整潔對齊）
+        syncAnimBtn[0] = addSettingToggleRowWithSync(sec2, "08 // LCL 同步環與歌詞動效",
+                PlaybackPrefs.isAnimationsEnabled(this),
+                enabled -> {
+                    PlaybackPrefs.setAnimationsEnabled(MainActivity.this, enabled);
+                    PlaybackPrefs.updateCarLiteSnapshotAnimIfActive(MainActivity.this, enabled);
+                    uiAnimationsEnabledCached = enabled;
+                    uiRuntimeFlagsInitialized = true;
+                    if (!enabled && discView != null) discView.resetAtField();
+                    updatePlayStateUI(svcPlaying);
+                });
+
+        addSettingToggleRow(sec2, "09 // 夜航護眼濾鏡（低對比暗琥珀）",
+                PlaybackPrefs.isNightMode(this),
+                enabled -> {
+                    PlaybackPrefs.setNightMode(MainActivity.this, enabled);
+                    refreshActiveLyricStyle();
+                    applyUiTheme();
+                });
+
+        syncStripesBtn[0] = addSettingToggleRowWithSync(sec2, "10 // 常駐 EMERGENCY 警戒條紋",
+                PlaybackPrefs.isEmergencyStripes(this),
+                enabled -> {
+                    PlaybackPrefs.setEmergencyStripes(MainActivity.this, enabled);
+                    PlaybackPrefs.updateCarLiteSnapshotStripesIfActive(MainActivity.this, enabled);
+                    applyCombatAndEmergencyState();
+                });
 
         // === SECTION III: 言语同调与解析模块（默认收起，点击展开） ===
         // SECTOR 03 unified collapsible card
@@ -3999,18 +4171,31 @@ public class MainActivity extends Activity {
         flLp.setMargins(0, 0, 0, dp(12));
         verFooter.addView(footerLine, flLp);
 
-        String verName = "3.33.33";
+        String verName = BuildConfig.VERSION_NAME;
         try {
             String pkgVer = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
             if (pkgVer != null && !pkgVer.trim().isEmpty()) verName = pkgVer.trim();
         } catch (Exception ignored) {}
+        updateBaseVerName = verName;
 
         TextView verTitle = new TextView(this);
+        verTitle.setTag(ZhConverter.TAG_NO_CONVERT);
         verTitle.setText("LCL Sound " + verName);
         verTitle.setTextColor(Color.rgb(240, 236, 255));
         verTitle.setTextSize(stText(14));
         verTitle.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
         verTitle.setGravity(Gravity.CENTER);
+        verTitle.setPadding(dp(8), dp(4), dp(8), dp(4));
+        verTitle.setOnClickListener(v -> {
+            if (cachedUpdateInfo != null) {
+                updateTrioArmed = true;
+                refreshSettingsUpdateFooter();
+                if (settingsScroll != null) {
+                    settingsScroll.post(() -> settingsScroll.fullScroll(View.FOCUS_DOWN));
+                }
+            }
+        });
+        updateVerTitleView = verTitle;
         verFooter.addView(verTitle, new LinearLayout.LayoutParams(-1, -2));
 
         TextView verSub = new TextView(this);
@@ -4056,18 +4241,27 @@ public class MainActivity extends Activity {
             });
             iconBadgeImg.setClipToOutline(true);
         }
+        iconBadgeCol.setClickable(true);
+        iconBadgeImg.setClickable(true);
+        View.OnClickListener trioUpdateClick = v -> handleTrioUpdateClick();
+        iconBadgeImg.setOnClickListener(trioUpdateClick);
+        iconBadgeCol.setOnClickListener(trioUpdateClick);
+        updateBadgeImgView = iconBadgeImg;
         iconBadgeCol.addView(iconBadgeImg, new LinearLayout.LayoutParams(dp(60), dp(60)));
 
         TextView iconBadgeLbl = new TextView(this);
+        iconBadgeLbl.setTag(ZhConverter.TAG_NO_CONVERT);
         iconBadgeLbl.setText("ICON ARCHIVE");
         iconBadgeLbl.setTextColor(EvaThemeViews.COLOR_AMBER);
         iconBadgeLbl.setTextSize(stText(7.5f));
         iconBadgeLbl.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         iconBadgeLbl.setGravity(Gravity.CENTER);
         iconBadgeLbl.setPadding(0, dp(4), 0, 0);
+        updateBadgeLabelView = iconBadgeLbl;
         iconBadgeCol.addView(iconBadgeLbl, new LinearLayout.LayoutParams(-2, -2));
 
         verFooter.addView(iconBadgeCol, ibColLp);
+        refreshSettingsUpdateFooter();
 
         body.addView(verFooter, new LinearLayout.LayoutParams(-1, -2));
 
@@ -5464,8 +5658,27 @@ public class MainActivity extends Activity {
         if (!ioExecutor.isShutdown()) ioExecutor.execute(() -> {
             // All file/metadata/cover/database work is deliberately kept off the UI thread.
             final MetadataHelper.TrackMeta meta = MetadataHelper.getOrLoadCached(MainActivity.this, targetPath);
-            final File lyricFile = LyricsParser.findLyrics(new File(targetPath));
-            final List<LyricLine> parsed = lyricFile != null ? LyricsParser.parse(lyricFile) : new ArrayList<>();
+            PrefetchedLyrics cachedLrc;
+            synchronized (lyricPrefetchCache) {
+                cachedLrc = lyricPrefetchCache.get(targetPath);
+            }
+            File resolvedLyricFile = null;
+            List<LyricLine> resolvedParsed = null;
+            if (cachedLrc != null) {
+                if (cachedLrc.file == null) {
+                    resolvedLyricFile = null;
+                    resolvedParsed = cachedLrc.lines;
+                } else if (cachedLrc.file.isFile() && cachedLrc.file.lastModified() == cachedLrc.lastModified) {
+                    resolvedLyricFile = cachedLrc.file;
+                    resolvedParsed = cachedLrc.lines;
+                }
+            }
+            if (resolvedParsed == null) {
+                resolvedLyricFile = LyricsParser.findLyrics(new File(targetPath));
+                resolvedParsed = resolvedLyricFile != null ? LyricsParser.parse(resolvedLyricFile) : new ArrayList<>();
+            }
+            final File lyricFile = resolvedLyricFile;
+            final List<LyricLine> parsed = resolvedParsed;
             final MetadataHelper.DisplayCover displayCover =
                     MetadataHelper.resolveDisplayCover(MainActivity.this, targetPath, meta);
             final int coverMode = PlaybackPrefs.getCoverDisplayMode(MainActivity.this);
@@ -5496,13 +5709,10 @@ public class MainActivity extends Activity {
                     trackTitleView.setTranslationY(-dp(6));
                     trackTitleView.animate().alpha(1f).translationY(0f).setDuration(220).start();
                 }
-                if (discView != null) {
-                    if (uiAnimationsEnabledCached
-                            && PlaybackPrefs.isAtFieldAutoDeployEnabled(MainActivity.this)) {
-                        discView.triggerAtTrackSwitchDeploy();
-                    } else {
-                        discView.resetAtField();
-                    }
+                if (discView != null
+                        && (!uiAnimationsEnabledCached
+                        || !PlaybackPrefs.isAtFieldAutoDeployEnabled(MainActivity.this))) {
+                    discView.resetAtField();
                 }
                 updateAudioSpecPills(meta.audioSpec);
                 currentDisplayCoverSource = displayCover != null ? displayCover.coverSource : meta.coverSource;
@@ -5510,6 +5720,18 @@ public class MainActivity extends Activity {
                 sendCoverOverrideToService(targetPath, coverMode, presetIdx);
                 applyLyrics(lyricFile, parsed, meta);
                 maybeShowEggQuote(targetPath, displayCover, coverMode, presetIdx, fileSize, lastModified);
+                if (discView != null
+                        && uiAnimationsEnabledCached
+                        && PlaybackPrefs.isAtFieldAutoDeployEnabled(MainActivity.this)) {
+                    discView.post(() -> {
+                        if (discView != null
+                                && targetPath.equals(loadedTrackPath)
+                                && uiAnimationsEnabledCached
+                                && PlaybackPrefs.isAtFieldAutoDeployEnabled(MainActivity.this)) {
+                            discView.triggerAtTrackSwitchDeploy();
+                        }
+                    });
+                }
                 if (parsed.isEmpty() && PlaybackPrefs.isAutoOnlineLyrics(MainActivity.this)
                         && !PlaybackPrefs.isLyricAutoSearchBlocked(MainActivity.this, targetPath)
                         && !targetPath.equals(lastAutoSearchedPath)) {
@@ -5576,8 +5798,9 @@ public class MainActivity extends Activity {
         currentCoverBitmap = bmp;
         discView.setBitmap(bmp);
         if (hudBg != null) {
+            hudBg.setAmbientStyle(PlaybackPrefs.getAmbientStyle(this));
             hudBg.setAmbientBlurEnabled(PlaybackPrefs.isAmbientBlurEnabled(this));
-            hudBg.setAmbientBlurSource(bmp);
+            hudBg.setAmbientBlurSource(bmp, loadedTrackPath);
         }
         applyUiTheme();
     }
@@ -5811,9 +6034,10 @@ public class MainActivity extends Activity {
         int lvl = PlaybackPrefs.getLyricSizeLevel(this);
         if (combat && !isPortraitUi) return active ? 30 : 15;
         if (combat && isPortraitUi) return active ? 26 : 14;
-        if (lvl == 2) return active ? 22 : 18;
-        if (lvl == 1) return active ? 20 : 16;
-        return active ? 18 : 14;
+        int fullBoost = (active && isPortraitUi && portraitLyricsExpanded) ? 4 : 0;
+        if (lvl == 2) return active ? (22 + fullBoost) : 18;
+        if (lvl == 1) return active ? (20 + fullBoost) : 16;
+        return active ? (18 + fullBoost) : 14;
     }
 
     private void refreshLyricTextSizes() {
@@ -5930,6 +6154,7 @@ public class MainActivity extends Activity {
             if (active >= 0 && active < lyricRows.getChildCount()) {
                 View curView = lyricRows.getChildAt(active);
                 if (curView instanceof EvaThemeViews.EvaLyricTextView) {
+                    if (curView.getAlpha() < 0.99f && !animOn) curView.setAlpha(1f);
                     EvaThemeViews.EvaLyricTextView ev = (EvaThemeViews.EvaLyricTextView) curView;
                     long lineStart = currentLyrics.get(active).timeMs;
                     long lineEnd = (active + 1 < currentLyrics.size())
@@ -5985,21 +6210,31 @@ public class MainActivity extends Activity {
                                 .setInterpolator(new OvershootInterpolator(1.35f)).start();
                         ev.startDecodeReveal(EvaThemeViews.COLOR_AMBER);
                     } else if (animOn) {
-                        ev.setAlpha(0.45f);
-                        ev.setTranslationX(-dp(8));
-                        ev.setScaleX(1f);
-                        ev.setScaleY(1f);
-                        ev.animate().alpha(1f).translationX(0f).setDuration(180).start();
+                        ev.animate().cancel();
+                        ev.setTranslationX(0f);
+                        ev.setAlpha(0.62f);
+                        boolean fsPop = isPortraitUi && portraitLyricsExpanded;
+                        float startScale = fsPop ? 0.94f : 0.97f;
+                        ev.setScaleX(startScale);
+                        ev.setScaleY(startScale);
+                        ev.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(fsPop ? 260 : 240)
+                                .setInterpolator(fsPop ? new OvershootInterpolator(1.1f) : new android.view.animation.DecelerateInterpolator(2.0f)).start();
                     } else {
+                        ev.setTranslationX(0f);
                         ev.setScaleX(1f);
                         ev.setScaleY(1f);
                     }
                 }
+                final int activeForWave = active;
                 lyricScroll.post(() -> {
+                    if (lyricScroll == null || target.getParent() != lyricRows) return;
+                    if (android.os.SystemClock.uptimeMillis() < lyricManualScrollCooldownUntilMs) return;
                     int innerH = lyricScroll.getHeight() - lyricScroll.getPaddingTop() - lyricScroll.getPaddingBottom();
                     if (innerH <= 0) return;
-                    int targetY = target.getTop() + target.getHeight() / 2 - innerH / 2;
-                    lyricScroll.smoothScrollTo(0, Math.max(0, targetY));
+                    int targetY = computeLyricTargetScrollY(target, innerH);
+                    int scrollDelta = targetY - lyricScroll.getScrollY();
+                    animateLyricScrollTo(targetY, false);
+                    triggerAppleLyricWave(activeForWave, scrollDelta);
                 });
             }
         }
@@ -6009,18 +6244,17 @@ public class MainActivity extends Activity {
         if (lyricRows == null) return;
         if (!uiRuntimeFlagsInitialized) refreshUiRuntimeFlags();
         boolean combatCard = uiCombatModeCached;
-        if (combatCard || currentLyrics.isEmpty()) {
+        if (combatCard || currentLyrics.isEmpty() || prevIdx < 0) {
             refreshActiveLyricStyle();
             return;
         }
         boolean isUnit02 = (currentUiTheme == EvaThemeViews.THEME_MAGI_3);
         boolean isUnit00 = (currentUiTheme == EvaThemeViews.THEME_MAGI_2);
         int count = lyricRows.getChildCount();
-        if (prevIdx >= 0 && prevIdx < count) {
-            applyLyricRowStyle(prevIdx, lyricRows.getChildAt(prevIdx), curIdx, isUnit02, isUnit00, false);
-        }
-        if (curIdx >= 0 && curIdx < count && curIdx != prevIdx) {
-            applyLyricRowStyle(curIdx, lyricRows.getChildAt(curIdx), curIdx, isUnit02, isUnit00, false);
+        int lo = Math.max(0, Math.min(prevIdx, curIdx) - 4);
+        int hi = Math.min(count - 1, Math.max(prevIdx, curIdx) + 4);
+        for (int i = lo; i <= hi; i++) {
+            applyLyricRowStyle(i, lyricRows.getChildAt(i), curIdx, isUnit02, isUnit00, false);
         }
     }
 
@@ -6126,6 +6360,7 @@ public class MainActivity extends Activity {
                         tv.setLayoutParams(wlp);
                     }
                 }
+                int dist = effActive >= 0 ? Math.abs(i - effActive) : 2;
                 if (sel) {
                     tv.setText(raw);
                     tv.setCompoundDrawables(null, null, null, null);
@@ -6144,11 +6379,19 @@ public class MainActivity extends Activity {
                     }
                     tv.setBackground(new EvaThemeViews.SlantedLyricBarDrawable(acc, getResources().getDisplayMetrics().density, true, barSecondary));
                     tv.setTextColor(isNight ? Color.rgb(232, 168, 73) : Color.WHITE);
+                    tv.setAlpha(1f);
+                    tv.setScaleX(1f);
+                    tv.setScaleY(1f);
                 } else {
                     tv.setText(raw);
                     tv.setCompoundDrawables(null, null, null, null);
                     tv.setBackgroundColor(Color.TRANSPARENT);
                     tv.setTextColor(EvaThemeViews.COLOR_TEXT_MUTED);
+                    float depthAlpha = dist == 1 ? 0.68f : (dist == 2 ? 0.42f : 0.24f);
+                    float depthScale = dist == 1 ? 0.96f : (dist == 2 ? 0.93f : 0.91f);
+                    tv.setAlpha(depthAlpha);
+                    tv.setScaleX(depthScale);
+                    tv.setScaleY(depthScale);
                 }
                 tv.setTextSize(getLyricFontSize(sel));
                 tv.setTypeface(Typeface.SERIF, sel ? Typeface.BOLD : Typeface.NORMAL);
@@ -6404,6 +6647,320 @@ public class MainActivity extends Activity {
             ov.removeAllViews();
             applySystemBarsPreference();
         }
+    }
+
+    private void scheduleSilentUpdateCheck() {
+        AppUpdateManager.checkForUpdates(this, false, new AppUpdateManager.CheckCallback() {
+            @Override public void onUpdateAvailable(AppUpdateManager.UpdateInfo info) {
+                cachedUpdateInfo = info;
+                refreshSettingsUpdateFooter();
+            }
+            @Override public void onNoUpdate(String currentVersion) {}
+            @Override public void onError(String message) {}
+        });
+    }
+
+    private void refreshSettingsUpdateFooter() {
+        if (updateVerTitleView != null) {
+            String base = "LCL Sound " + updateBaseVerName;
+            if (cachedUpdateInfo != null) {
+                android.text.SpannableString ss = new android.text.SpannableString(base + "  NEW");
+                int start = base.length() + 2;
+                int end = ss.length();
+                ss.setSpan(new android.text.style.ForegroundColorSpan(EvaThemeViews.COLOR_GREEN),
+                        start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ss.setSpan(new android.text.style.RelativeSizeSpan(0.76f),
+                        start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ss.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
+                        start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                updateVerTitleView.setText(ss);
+            } else {
+                updateVerTitleView.setText(base);
+            }
+        }
+        if (updateBadgeLabelView != null) {
+            if (updateCheckingUi) {
+                updateBadgeLabelView.setText(ZhConverter.tr("檢查版本中..."));
+                updateBadgeLabelView.setTextColor(EvaThemeViews.COLOR_GREEN);
+            } else if (cachedUpdateInfo != null && updateTrioArmed) {
+                updateBadgeLabelView.setText(ZhConverter.tr("觸控更新 // " + cachedUpdateInfo.tagName));
+                updateBadgeLabelView.setTextColor(EvaThemeViews.COLOR_EMERGENCY_RED);
+            } else if (cachedUpdateInfo != null) {
+                updateBadgeLabelView.setText(ZhConverter.tr("發現新版 // " + cachedUpdateInfo.tagName));
+                updateBadgeLabelView.setTextColor(EvaThemeViews.COLOR_GREEN);
+            } else {
+                updateBadgeLabelView.setText("ICON ARCHIVE");
+                updateBadgeLabelView.setTextColor(EvaThemeViews.COLOR_AMBER);
+            }
+        }
+        if (updateBadgeImgView != null) {
+            if (cachedUpdateInfo != null && updateTrioArmed && PlaybackPrefs.isAnimationsEnabled(this)) {
+                if (updateBadgePulseAnimator == null) {
+                    updateBadgePulseAnimator = android.animation.ObjectAnimator.ofFloat(updateBadgeImgView, "alpha", 1f, 0.58f);
+                    updateBadgePulseAnimator.setDuration(680L);
+                    updateBadgePulseAnimator.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+                    updateBadgePulseAnimator.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+                }
+                if (!updateBadgePulseAnimator.isRunning()) updateBadgePulseAnimator.start();
+            } else {
+                if (updateBadgePulseAnimator != null) {
+                    updateBadgePulseAnimator.cancel();
+                }
+                updateBadgeImgView.setAlpha(1f);
+            }
+        }
+    }
+
+    private void handleTrioUpdateClick() {
+        if (AppUpdateManager.isDownloading()) {
+            if (cachedUpdateInfo != null) {
+                Toast.makeText(this, ZhConverter.tr("正在後台下載更新 " + cachedUpdateInfo.tagName + "..."), Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+        if (cachedUpdateInfo != null) {
+            showUpdateEmergencyOverlay(cachedUpdateInfo);
+            return;
+        }
+        if (updateCheckingUi) return;
+        updateCheckingUi = true;
+        refreshSettingsUpdateFooter();
+        AppUpdateManager.checkForUpdates(this, true, new AppUpdateManager.CheckCallback() {
+            @Override public void onUpdateAvailable(AppUpdateManager.UpdateInfo info) {
+                updateCheckingUi = false;
+                cachedUpdateInfo = info;
+                updateTrioArmed = true;
+                refreshSettingsUpdateFooter();
+                showUpdateEmergencyOverlay(info);
+            }
+            @Override public void onNoUpdate(String currentVersion) {
+                updateCheckingUi = false;
+                updateTrioArmed = false;
+                refreshSettingsUpdateFooter();
+                Toast.makeText(MainActivity.this,
+                        ZhConverter.tr("已是最新版本：v" + currentVersion), Toast.LENGTH_SHORT).show();
+            }
+            @Override public void onError(String message) {
+                updateCheckingUi = false;
+                refreshSettingsUpdateFooter();
+                Toast.makeText(MainActivity.this,
+                        ZhConverter.tr("版本檢查失敗：" + message), Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void showUpdateEmergencyOverlay(final AppUpdateManager.UpdateInfo info) {
+        if (rootFrame == null || info == null) return;
+        dismissEmergencyOverlay();
+
+        boolean animOn = PlaybackPrefs.isAnimationsEnabled(this);
+        final FrameLayout root = new FrameLayout(this);
+        root.setClickable(true);
+        root.setFocusable(true);
+        root.setFocusableInTouchMode(true);
+        root.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_UP) v.performClick();
+            return true;
+        });
+
+        EvaThemeViews.EvaEmergencyAlertBackdropView bg = new EvaThemeViews.EvaEmergencyAlertBackdropView(this, animOn);
+        root.addView(bg, new FrameLayout.LayoutParams(-1, -1));
+
+        final LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setClickable(true);
+        card.setPadding(dp(20), dp(16), dp(20), dp(16));
+        card.setBackground(new EvaThemeViews.ChamferButtonDrawable(
+                Color.argb(238, 10, 4, 8), EvaThemeViews.COLOR_EMERGENCY_RED, dp(10),
+                Math.max(2f, 1.8f * getResources().getDisplayMetrics().density), false));
+
+        TextView secLine = new TextView(this);
+        secLine.setText("SECURITY LEVEL: EEE   //   SYSTEM UPDATE");
+        secLine.setTextColor(EvaThemeViews.COLOR_AMBER);
+        secLine.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        secLine.setTextSize(10.5f);
+        secLine.setGravity(Gravity.CENTER);
+        card.addView(secLine, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView titleView = new TextView(this);
+        titleView.setText(ZhConverter.tr("檢測到新版本 // " + info.tagName));
+        titleView.setTextColor(Color.WHITE);
+        titleView.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+        titleView.setTextSize(17f);
+        titleView.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(-1, -2);
+        tLp.setMargins(0, dp(8), 0, dp(10));
+        card.addView(titleView, tLp);
+
+        View sep = new View(this);
+        sep.setBackgroundColor(Color.argb(170, 236, 48, 56));
+        LinearLayout.LayoutParams sepLp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
+        sepLp.setMargins(0, 0, 0, dp(12));
+        card.addView(sep, sepLp);
+
+        String flavorTag = BuildConfig.HAS_CAR_LITE_MODE ? "carLite" : "full";
+        String sizeText = info.apkSizeBytes > 0 ? (" · " + AppUpdateManager.formatBytes(info.apkSizeBytes)) : "";
+        String noteText = (info.releaseNotes != null && !info.releaseNotes.isEmpty())
+                ? ("\n\n" + info.releaseNotes) : "";
+        final TextView bodyView = new TextView(this);
+        bodyView.setText(ZhConverter.tr(
+                "當前：v" + BuildConfig.VERSION_NAME + "  →  新版：v" + info.versionName + " (" + flavorTag + ")" + sizeText
+                + "\n覆蓋安裝將完整保留所有設定與歌單。" + noteText));
+        bodyView.setTextColor(Color.rgb(236, 226, 232));
+        bodyView.setTextSize(12.5f);
+        bodyView.setLineSpacing(dp(3), 1f);
+        bodyView.setGravity(Gravity.CENTER);
+        bodyView.setMaxLines(8);
+        bodyView.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(-1, -2);
+        bLp.setMargins(0, 0, 0, dp(14));
+        card.addView(bodyView, bLp);
+
+        // Inline foreground download progress UI (hidden until download starts)
+        final LinearLayout progWrap = new LinearLayout(this);
+        progWrap.setOrientation(LinearLayout.VERTICAL);
+        progWrap.setVisibility(View.GONE);
+        final TextView progText = new TextView(this);
+        progText.setTextColor(EvaThemeViews.COLOR_GREEN);
+        progText.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        progText.setTextSize(12f);
+        progText.setGravity(Gravity.CENTER);
+        progText.setPadding(0, 0, 0, dp(6));
+        progWrap.addView(progText, new LinearLayout.LayoutParams(-1, -2));
+
+        final android.widget.ProgressBar progBar = new android.widget.ProgressBar(
+                this, null, android.R.attr.progressBarStyleHorizontal);
+        progBar.setMax(100);
+        progBar.setProgress(0);
+        LinearLayout.LayoutParams pbLp = new LinearLayout.LayoutParams(-1, dp(10));
+        pbLp.setMargins(0, 0, 0, dp(14));
+        progWrap.addView(progBar, pbLp);
+        card.addView(progWrap, new LinearLayout.LayoutParams(-1, -2));
+
+        final LinearLayout actionRow = new LinearLayout(this);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        actionRow.setGravity(Gravity.CENTER);
+
+        final boolean[] inBgMode = {false};
+        final Button btnAbort = makeDrawerChamferButton(ZhConverter.tr("作戰中止"), false, v -> {
+            if (AppUpdateManager.isDownloading()) {
+                AppUpdateManager.cancelDownload();
+            }
+            dismissEmergencyOverlay();
+        });
+        btnAbort.setTextSize(12f);
+        btnAbort.setBackground(new EvaThemeViews.ChamferButtonDrawable(
+                Color.argb(195, 22, 22, 28), Color.argb(190, 168, 174, 188), dp(6),
+                Math.max(1.5f, 1.3f * getResources().getDisplayMetrics().density)));
+        LinearLayout.LayoutParams aLp = new LinearLayout.LayoutParams(0, dp(40), 1f);
+        aLp.setMargins(0, 0, dp(6), 0);
+        actionRow.addView(btnAbort, aLp);
+
+        final Button btnBg = makeDrawerChamferButton(ZhConverter.tr("後台下載"), false, null);
+        btnBg.setTextSize(12f);
+        btnBg.setBackground(new EvaThemeViews.ChamferButtonDrawable(
+                Color.argb(200, 26, 20, 42), EvaThemeViews.COLOR_AMBER, dp(6),
+                Math.max(1.5f, 1.3f * getResources().getDisplayMetrics().density)));
+        LinearLayout.LayoutParams bgLp = new LinearLayout.LayoutParams(0, dp(40), 1f);
+        bgLp.setMargins(0, 0, dp(6), 0);
+        actionRow.addView(btnBg, bgLp);
+
+        final Button btnExec = new Button(this);
+        btnExec.setText(ZhConverter.tr(info.apkUrl != null && !info.apkUrl.isEmpty() ? "立即更新" : "瀏覽器打開"));
+        btnExec.setTextColor(Color.WHITE);
+        btnExec.setTextSize(12f);
+        btnExec.setTypeface(null, Typeface.BOLD);
+        btnExec.setSingleLine(true);
+        btnExec.setBackground(new EvaThemeViews.ChamferButtonDrawable(
+                Color.argb(230, 152, 20, 26), EvaThemeViews.COLOR_EMERGENCY_RED, dp(6),
+                Math.max(1.5f, 1.5f * getResources().getDisplayMetrics().density)));
+        actionRow.addView(btnExec, new LinearLayout.LayoutParams(0, dp(40), 1.1f));
+        card.addView(actionRow, new LinearLayout.LayoutParams(-1, -2));
+
+        final TextView browserLink = new TextView(this);
+        browserLink.setText(ZhConverter.tr("無法直連？點此用瀏覽器開啟 Release 頁面"));
+        browserLink.setTextColor(Color.argb(190, 180, 198, 224));
+        browserLink.setTextSize(10.5f);
+        browserLink.setGravity(Gravity.CENTER);
+        browserLink.setPadding(dp(4), dp(10), dp(4), dp(2));
+        browserLink.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(info.htmlUrl)));
+            } catch (Throwable ignored) {}
+            dismissEmergencyOverlay();
+        });
+        card.addView(browserLink, new LinearLayout.LayoutParams(-1, -2));
+
+        final Runnable[] startDlHolder = new Runnable[1];
+        startDlHolder[0] = () -> {
+            if (info.apkUrl == null || info.apkUrl.isEmpty()) {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(info.htmlUrl))); } catch (Throwable ignored) {}
+                dismissEmergencyOverlay();
+                return;
+            }
+            progWrap.setVisibility(View.VISIBLE);
+            progText.setText(ZhConverter.tr("DOWNLOADING 0%"));
+            btnExec.setEnabled(false);
+            btnExec.setAlpha(0.45f);
+            btnBg.setText(ZhConverter.tr("轉入後台"));
+            btnAbort.setText(ZhConverter.tr("取消下載"));
+            AppUpdateManager.startDownload(MainActivity.this, info, inBgMode[0], new AppUpdateManager.DownloadCallback() {
+                @Override public void onProgress(int percent, long downloadedBytes, long totalBytes) {
+                    if (inBgMode[0]) return;
+                    progBar.setProgress(percent);
+                    String sz = AppUpdateManager.formatBytes(downloadedBytes)
+                            + (totalBytes > 0 ? " / " + AppUpdateManager.formatBytes(totalBytes) : "");
+                    progText.setText("DOWNLOADING " + percent + "%  ·  " + sz);
+                }
+                @Override public void onCompleted(java.io.File apkFile) {
+                    if (!inBgMode[0]) dismissEmergencyOverlay();
+                    if (!AppUpdateManager.launchInstaller(MainActivity.this, apkFile)) {
+                        Toast.makeText(MainActivity.this, ZhConverter.tr("無法拉起安裝器，請點擊通知或瀏覽器安裝"), Toast.LENGTH_LONG).show();
+                    }
+                }
+                @Override public void onCancelled() {
+                    if (!inBgMode[0]) dismissEmergencyOverlay();
+                    Toast.makeText(MainActivity.this, ZhConverter.tr("已取消更新下載"), Toast.LENGTH_SHORT).show();
+                }
+                @Override public void onError(String message) {
+                    if (!inBgMode[0]) {
+                        progText.setText(ZhConverter.tr("下載失敗：" + message));
+                        btnExec.setEnabled(true);
+                        btnExec.setAlpha(1f);
+                        btnExec.setText(ZhConverter.tr("重試下載"));
+                    } else {
+                        Toast.makeText(MainActivity.this, ZhConverter.tr("後台下載失敗：" + message), Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        };
+
+        btnExec.setOnClickListener(v -> startDlHolder[0].run());
+        btnBg.setOnClickListener(v -> {
+            if (info.apkUrl == null || info.apkUrl.isEmpty()) {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(info.htmlUrl))); } catch (Throwable ignored) {}
+                dismissEmergencyOverlay();
+                return;
+            }
+            inBgMode[0] = true;
+            if (!AppUpdateManager.isDownloading()) {
+                startDlHolder[0].run();
+            }
+            dismissEmergencyOverlay();
+            Toast.makeText(MainActivity.this, ZhConverter.tr("已轉入後台下載，完成後自動拉起安裝"), Toast.LENGTH_SHORT).show();
+        });
+
+        final FrameLayout.LayoutParams cLp = new FrameLayout.LayoutParams(dp(336), -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        root.addView(card, cLp);
+
+        emergencyOverlay = root;
+        emergencyCardView = card;
+        emergencyBgView = bg;
+        emgInsetT = PlaybackPrefs.isShowStatusBar(this) ? getStatusBarHeightFallback() : 0;
+        emgInsetB = 0; emgInsetL = 0; emgInsetR = 0;
+        bg.setSafeInsets(emgInsetT, emgInsetB, emgInsetL, emgInsetR);
+        updateEmergencyCardLayout();
+        rootFrame.addView(root, new FrameLayout.LayoutParams(-1, -1));
     }
 
     private void showEvaEmergencyConfirmDialog(String codeLine, String targetTitle, String message,

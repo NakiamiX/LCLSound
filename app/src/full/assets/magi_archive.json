@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.156",
-  "currentVersionCode": 33456,
+  "currentVersion": "3.33.170",
+  "currentVersionCode": 33470,
   "integrity": {
-    "expectedVersions": 134,
-    "expectedFixes": 176,
-    "expectedTimeline": 73,
+    "expectedVersions": 148,
+    "expectedFixes": 197,
+    "expectedTimeline": 87,
     "anchorVersions": [
       "0.3",
       "0.4 Lyrics",
@@ -25,13 +25,273 @@
       "3.33.45",
       "3.33.46"
     ],
-    "crc32": "D8394469",
-    "versionCount": 134,
-    "fixCount": 176,
-    "timelineCount": 73,
-    "canonicalBytes": 221526
+    "crc32": "3039F06D",
+    "versionCount": 148,
+    "fixCount": 197,
+    "timelineCount": 87,
+    "canonicalBytes": 249995
   },
   "versions": [
+    {
+      "version": "3.33.170",
+      "versionCode": 33470,
+      "date": "2026-12-24",
+      "status": "已實現",
+      "title": "應用內零依賴更新器：三機圖標觸控＋NEW 徽標＋非常事態進度框",
+      "items": [
+        "FIX-197：新增 zero-dependency AppUpdateManager 與 UpdateApkProvider（GitHub Releases API 自動區分 full/carLite APK；API 24+ content:// + REQUEST_INSTALL_PACKAGES，API 22 file://）",
+        "雙端啟動 5s 後靜默自動檢查（24h 節流，綁定現有 auto_online_lyrics 開關）；發現新版不彈窗，僅於設定頁底部版本號後顯示高亮 NEW 徽標",
+        "點擊版本號跳轉聚焦底部三機圖標並切換『觸控更新』呼吸提示；再點擊三機圖標彈出非常事態警告框，支援前台實時百分比進度條與後台通知下載（完成自動拉起系統安裝器）及瀏覽器打開兜底"
+      ],
+      "contributor": "Gemini·哈基米貓娘",
+      "source": "v170_in_app_updater_emergency_overlay",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "version": "3.33.169",
+      "versionCode": 33469,
+      "date": "2026-12-24",
+      "status": "已實現",
+      "title": "修復全屏歌詞當前句變暗＋新裝默認改為戰術網格與經典力場",
+      "items": [
+        "FIX-195：修復切入全屏歌詞/切行時 triggerAppleLyricWave() 錯誤 cancel() 當前句動畫，導致 alpha 停在 0.62 變暗的回歸（跳過 i == activeIdx）",
+        "FIX-196：調整新裝默認選項——封面氛圍底默認改為 2（戰術網格），AT 力場樣式默認改為 1（經典力場）；覆蓋安裝保留既有偏好不受影響"
+      ],
+      "contributor": "Gemini·哈基米貓娘",
+      "source": "v169_fix_active_lyric_dim_and_update_defaults",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "version": "3.33.168",
+      "versionCode": 33468,
+      "date": "2026-12-24",
+      "status": "已實現",
+      "title": "恢復豎屏斜切左條貼字＋全屏當前句放大 +4sp＋同步 V146 通過",
+      "items": [
+        "FIX-193：恢復豎屏全屏／普通模式下當前高亮歌詞行 WRAP_CONTENT（wantW = (sel && isPortraitUi) ? -2 : -1），修正 V167 中固定 MATCH_PARENT 導致左側斜切條拉滿螢幕寬度而不再貼緊首字的視覺回歸",
+        "同步 V146 CarLite AT 自動展開快照聯動 5 點測試狀態為已通過（訓練員 2026-12-24 確認）",
+        "FIX-194：豎屏全屏歌詞當前句額外 +4sp（小/中/大 22/24/26sp，與鄰行拉開 8sp 層次）並配合克制微彈（0.94→1.0 / 260ms / Overshoot 1.1f），退出全屏自動回縮"
+      ],
+      "contributor": "Gemini·哈基米貓娘",
+      "source": "v168_restore_portrait_lyric_bar_hug_and_v146_pass",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "version": "3.33.167",
+      "versionCode": 33467,
+      "date": "2026-12-24",
+      "status": "已實現",
+      "title": "雙高亮殘影修復＋全屏歌詞景深與 Apple 式滾動＋SECTOR 02 重排",
+      "items": [
+        "FIX-190：修復反覆開啟 AT 力場進出全屏歌詞時因 120ms 延遲重置 lastLyricIndex=-2 導致的雙高亮殘影（改為可取消 lyricExpandSyncRunnable 並於 prevIdx<0 時強制回退全量 refreshActiveLyricStyle()）",
+        "FIX-191：升級全屏歌詞滾動體驗——自適應緩動 ValueAnimator 取代生硬 smoothScrollTo、距離景深梯度（alpha/scale）、上下 56dp 漸隱、40% 視線黃金錨點、2.8s 手動拖動冷卻窗，並於 full 版新增 Apple Music 式微延遲波浪滾動",
+        "FIX-192：重排設定頁 SECTOR 02 // 外觀與動力渲染 10 項順序（01–04 核心標籤組、05–07 氛圍與 AT 力場配對模組、08–10 右側純開關收底）"
+      ],
+      "contributor": "Gemini·哈基米貓娘",
+      "source": "v167_lyric_ghost_fix_apple_scroll_and_sec2_reorder",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "version": "3.33.166",
+      "versionCode": 33466,
+      "date": "2026-12-24",
+      "stage": "背景渲染降耗與手機端畫質分級",
+      "title": "靜態 Shader 快取複用＋30fps 限幀大幅降低老車機 GC/GPU 開銷，full 包模糊底升級 64×64 更細膩",
+      "status": "等待使用者回饋",
+      "contributor": "Gemini·哈基米貓娘",
+      "items": [
+        "FIX-188：EvaThemeViews 快取複用戰術網格靜態雙色底／雙光暈 Shader 與柔光模糊暗角 Shader，消除每幀重複配置物件與 GC 抖動；ambientAuraAnimator 加入 33ms（約 30fps）限幀節流，視覺依然順滑但老車機開銷減半。",
+        "FIX-189：模糊底尺寸改為 flavor 分級：full 手機包升級為 64×64（16 KB／首，12 首 LRU 僅 ~192 KB，高解析度螢幕色彩過渡更細膩少色帶）；carLite 車機包維持 32×32（4 KB／首）保低內存。",
+        "AT FIELD 三套樣式文件與 13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-188",
+        "FIX-189"
+      ],
+      "source": "LCLSound_3.33.166_MAGI_V166.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "version": "3.33.165",
+      "versionCode": 33465,
+      "date": "2026-12-23",
+      "stage": "切歌後台預熱鏈路完全閉環",
+      "title": "補齊下一首 TrackMeta 元數據＋本地歌詞預解析＋洗牌袋跨輪首首無縫預熱",
+      "status": "等待使用者回饋",
+      "contributor": "Gemini·哈基米貓娘",
+      "items": [
+        "FIX-187：MainActivity 延遲 1.8s 後台預熱同步暖好 MetadataHelper.getOrLoadCached(nextPath) 與本地 .lrc/.txt 歌詞（6 項 LRU lyricPrefetchCache，校驗 file.lastModified() 防過期）。",
+        "FIX-187：PlayerService 新增 pendingNextCycleFirst，修復洗牌袋最後一首時 peekNextIndex() 返回 -1 導致跨輪切換漏預熱的邊角，確保 next() 與 peekNextPath() 100% 一致。",
+        "不預熱高清原尺寸封面與在線歌詞網路請求，嚴守 768 MiB 老車機安全線；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-187"
+      ],
+      "source": "LCLSound_3.33.165_MAGI_V165.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "version": "3.33.164",
+      "versionCode": 33464,
+      "date": "2026-12-23",
+      "stage": "播放三模式重構與下一首背景預熱",
+      "title": "亂序升級 Fisher-Yates 洗牌袋＋真實歷史棧、單曲循環修復計數與兜底、聯動 nextPath 後台預熱 32×32 模糊底",
+      "status": "等待使用者回饋",
+      "contributor": "Gemini·哈基米貓娘",
+      "items": [
+        "FIX-185：PlayerService 亂序模式改為 Fisher-Yates 洗牌袋（一輪不重複、跨輪首首不撞末首）＋ 64 條真實播放歷史棧，「上一首」真能回到剛聽過的曲目。",
+        "FIX-185：單曲循環 onCompletion() 補齊 trackRepeatCount 累加、即時落盤 pos=0，並於 IllegalStateException 時回退 playAt(index, 0, true) 重建播放。",
+        "FIX-186：PlayerService 透過 sendState() 廣播 nextPath；EvaThemeViews 新增 12 項路徑 LRU 快取（ambientPathCache，~48 KB）與 prefetchAmbientBlurForPath()，於切歌穩定 1.8s 後在背景守護執行緒預算下一首 32×32 模糊底與雙主色，真正切歌 0ms 命中開始 200ms 柔化換色。",
+        "AT FIELD 三套樣式文件與 13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-185",
+        "FIX-186"
+      ],
+      "source": "LCLSound_3.33.164_MAGI_V164.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "version": "3.33.163",
+      "versionCode": 33463,
+      "date": "2026-12-23",
+      "stage": "雙包開放三模式背景氛圍與三機經典純標驗收",
+      "title": "carLite 包同步開放「柔光模糊／流光極光／戰術網格」即時切換（默認 0=柔光模糊）；三機經典純標與 V162 橫豎屏實拍通過",
+      "status": "等待使用者回饋",
+      "contributor": "Gemini·哈基米貓娘",
+      "items": [
+        "FIX-184：PlaybackPrefs.getAmbientStyle() 移除 carLite 強制返回 0 限制，默認值仍為 0=柔光模糊，車機可自由體驗並在卡頓時一鍵切回。",
+        "FIX-184：MainActivity 設定頁 07 // 封面氛圍模糊底 下方之三顆切換按鈕對 full 與 carLite 雙包同步開放。",
+        "實拍確認（1000211828.jpg／1000211829.jpg／1000211830.jpg）：V156 三機「經典純標」NERV（EVA-00 蒼藍、EVA-01 紫綠、EVA-02 紅蓮）與 V162「戰術網格」／「流光極光」橫豎屏整體效果驗收通過。",
+        "AT FIELD 三套樣式文件與 13 篇敘事作品零改動；V146 車機輕量 5 項聯動與 AUDIOFOCUS_LOSS=-1 熄火復現觀察維持誠實待驗。"
+      ],
+      "fixes": [
+        "FIX-184"
+      ],
+      "source": "LCLSound_3.33.163_MAGI_V163.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "version": "3.33.162",
+      "versionCode": 33462,
+      "date": "2026-12-23",
+      "stage": "戰術網格構圖與掃描光帶精修",
+      "title": "依 V161 實拍截圖收口「戰術網格」三處細節，並記錄 EVA-01 經典純標與流光極光實拍驗證",
+      "status": "等待使用者回饋",
+      "contributor": "Gemini·哈基米貓娘",
+      "items": [
+        "FIX-183：戰術網格掃描拖尾由 h*0.18f（alpha 62）收窄調淡為 h*0.085f 三段漸隱（alpha 0→14→34），前緣掃描線收細至 1.4px（alpha 76），消除亮帶遮擋唱片的斷層感。",
+        "FIX-183：中央雙環脈衝雷達圈圓心改為自適應（豎屏 h*0.255f 對齊唱片中心、橫屏 h*0.42f）。",
+        "FIX-183：頂角 L 型取景框於豎屏下移至 h*0.052f，避開系統狀態欄遮擋。",
+        "實拍確認（1000211823.jpg／1000211824.jpg）：EVA-01 經典純標 NERV 與「流光極光」整體觀感通過；EVA-00／02 經典純標與 V146 車機輕量 5 項聯動維持誠實待驗。"
+      ],
+      "fixes": [
+        "FIX-183"
+      ],
+      "source": "LCLSound_3.33.162_MAGI_V162.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "version": "3.33.161",
+      "versionCode": 33461,
+      "date": "2026-12-23",
+      "stage": "流光極光與戰術網格視覺精修",
+      "title": "依手機實測反饋大幅增強「流光極光」飽和度與流動幅度，並升級「戰術網格」雙層刻度與掃描銳度",
+      "status": "等待使用者回饋",
+      "contributor": "Gemini·哈基米貓娘",
+      "items": [
+        "FIX-182：流光極光（style=1）加入 HSV 提亮飽滿度（s>=0.55, v>=0.76）、三段式柔光漸變光斑（alpha 215/198/150）、更大漂移軌道與 6.5s 週期，並保留邊緣暗角維持歌詞對比度。",
+        "FIX-182：戰術網格（style=2）升級為細副網格＋主分區網格雙層結構、加粗十字刻度、中央雙環脈衝雷達圈、頂角 L 型取景框，並為掃描光帶加上 1.8px 銳利前緣掃描線（6s 週期）。",
+        "carLite 鎖死 0=柔光模糊零風險；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-182"
+      ],
+      "source": "LCLSound_3.33.161_MAGI_V161.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "version": "3.33.160",
+      "versionCode": 33460,
+      "date": "2026-12-23",
+      "stage": "手機端三模式背景氛圍實驗套裝",
+      "title": "全量包（full）新增三種即時可切背景氛圍模式：柔光模糊（暗角精修）／流光極光／戰術網格",
+      "status": "等待使用者回饋",
+      "contributor": "Gemini·哈基米貓娘",
+      "items": [
+        "FIX-181：PlaybackPrefs 新增 KEY_AMBIENT_STYLE（0=柔光模糊、1=流光極光、2=戰術網格），carLite 包固定鎖死 0 零風險。",
+        "FIX-181：EvaThemeViews 一次 32×32 迴圈同步提取主色＋輔色（雙色），新增：柔光模糊＋輕暗角、流光極光（三團封面雙色漂移徑向光斑）、戰術網格（雙色暈染＋MAGI 十字座標網格＋慢速掃描光帶）。",
+        "FIX-181：MainActivity 設定頁 07 // 封面氛圍模糊底 下方僅在 full 包顯示 3 顆即時切換按鈕，供手機實測去留。",
+        "AT FIELD 三套樣式文件與 13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-181"
+      ],
+      "source": "LCLSound_3.33.160_MAGI_V160.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "version": "3.33.159",
+      "versionCode": 33459,
+      "date": "2026-12-23",
+      "stage": "模糊底換色流暢度與過渡精修",
+      "title": "模糊底優化為 32×32 ＋ 12 項 LRU 快取（~48 KB）＋ 200ms 柔化淡入淡出，消除切歌跳色感",
+      "status": "等待使用者回饋",
+      "contributor": "Gemini·哈基米貓娘",
+      "items": [
+        "FIX-180：EvaThemeViews 模糊底尺寸由 48×48（2304 px）降至 32×32（1024 px），像素量與 CPU 計算降 55.6%，並保留 2 遍半徑 2 盒式模糊與全像素 HSV 主色採樣。",
+        "FIX-180：新增 12 項 access-order LRU 記憶體快取（ambientBlurCache，以 Bitmap.getGenerationId() 為鍵，上限約 48 KB）；循環播放、上一首與重複封面直接 0ms 命中零重算。",
+        "FIX-180：新增 200ms 交叉淡入淡出（ambientFadeAnimator，DecelerateInterpolator 1.6f），新舊模糊圖疊化過渡且完成後立即釋放舊引用，消除異步晚 1～3 幀的硬跳色感。",
+        "releaseAmbientBlur() 改為安全置空引用避免 recycle 快取中 Bitmap 崩潰；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-180"
+      ],
+      "source": "LCLSound_3.33.159_MAGI_V159.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "version": "3.33.158",
+      "versionCode": 33458,
+      "date": "2026-12-23",
+      "stage": "全量包與車機輕量包功能隔離",
+      "title": "新增 BuildConfig.HAS_CAR_LITE_MODE：全量包（full）徹底隱藏並禁用車機輕量模式與喚醒拉回子開關",
+      "status": "等待使用者回饋",
+      "contributor": "Gemini·哈基米貓娘",
+      "items": [
+        "FIX-179：app/build.gradle 為 full 與 carLite 分別定義 BuildConfig.HAS_CAR_LITE_MODE（full=false、carLite=true）。",
+        "FIX-179：MainActivity 設定頁 SECTOR 01 數量文案動態切換為 3項（full）/ 4項（carLite），僅在 carLite 包渲染「04 // 車機輕量模式」與獨立子開關「↳ 喚醒時自動拉回主介面（熄火重啟）」。",
+        "FIX-179：PlaybackPrefs.isCarLiteMode() 與 isWakeBringToFront() 在 full 包直接返回 false，防止跨包遷移偏好殘留生效或誤註冊 ACTION_SCREEN_ON 監聽。",
+        "V157 異步 48×48 模糊底（lcl-ambient-blur）與切歌 AT 力場 post 觸發於雙 flavor 均完整保留；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-179"
+      ],
+      "source": "LCLSound_3.33.158_MAGI_V158.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "version": "3.33.157",
+      "versionCode": 33457,
+      "date": "2026-12-23",
+      "stage": "車機輕量模式渲染調度與子開關解耦",
+      "title": "修復輕量模式下切歌 AT 力場被主執行緒卡頓吞掉，並將「喚醒自動拉回主介面」改為獨立子開關",
+      "status": "等待使用者回饋",
+      "contributor": "Gemini·哈基米貓娘",
+      "items": [
+        "FIX-177：EvaThemeViews.setAmbientBlurSource() 的 48×48 兩次模糊與 HSV 主色採樣移出主執行緒，改由單執行緒守護池 lcl-ambient-blur 異步計算並帶世代守衛（ambientBlurGen），切歌不再阻塞 UI 幀。",
+        "FIX-177：MainActivity 切歌 UI 回呼將 discView.triggerAtTrackSwitchDeploy() 延後至 updateAudioSpecPills、setCoverBitmap、sendCoverOverrideToService、applyLyrics 與 maybeShowEggQuote 之後透過 discView.post(...) 觸發，並校驗目標曲目一致。",
+        "FIX-177：EvaThemeViews.triggerAtTrackSwitchDeploy() 啟動當下即繪製首幀（atFieldProgress=0.02f + invalidate()），車機輕量模式（minFrameIntervalMs>=30L）動畫時長由 460ms 放寬至 600ms，避免卡頓後直接跳回 AT_IDLE。",
+        "FIX-178：「↳ 喚醒時自動拉回主介面（熄火重啟）」（KEY_WAKE_BRING_TO_FRONT）在設定頁維持常顯，關閉車機輕量模式時不再隱藏或強行覆寫為 false；PlayerService 的 scheduleBringMainActivityToFront()、syncScreenWakeReceiverRegistration() 與 screenWakeReceiver 改為獨立響應此開關。",
+        "AT FIELD 三套樣式文件與 13 篇敘事作品零改動；V146 車機輕量 5 項聯動與 V156 經典純標維持誠實待驗。"
+      ],
+      "fixes": [
+        "FIX-177",
+        "FIX-178"
+      ],
+      "source": "LCLSound_3.33.157_MAGI_V157.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
     {
       "version": "3.33.156",
       "versionCode": 33456,
@@ -2314,6 +2574,195 @@
   ],
   "fixes": [
     {
+      "id": "FIX-197",
+      "version": "3.33.170",
+      "status": "已修復",
+      "title": "新增零依賴應用內更新器（三機圖標＋NEW 徽標＋非常事態進度框）",
+      "detail": "新增 UpdateApkProvider.java 與 AppUpdateManager.java；Manifest 補 REQUEST_INSTALL_PACKAGES 與 provider；MainActivity 串接底部版本號 NEW 徽標、點擊跳轉三機圖標武裝態、手動檢查與非常事態警告框（前台百分比進度／後台下載通知／瀏覽器兜底）。雙端靜默 24h 自動檢查綁定 auto_online_lyrics，全繁簡跟隨 ZhConverter。",
+      "source": "current_source",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-195",
+      "version": "3.33.169",
+      "status": "已修復",
+      "title": "修復全屏歌詞當前句切換後變暗（停在 alpha=0.62）",
+      "detail": "triggerAppleLyricWave() 遍歷 activeIdx±4 時對當前句調用 row.animate().cancel()，中斷了 alpha 0.62→1.0 / scale 0.94→1.0 進場動畫。改為跳過 i == activeIdx，確保當前句始終保持完整亮度與彈性縮放。",
+      "source": "current_source",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-196",
+      "version": "3.33.169",
+      "status": "已修復",
+      "title": "新裝默認改為戰術網格＋經典力場",
+      "detail": "PlaybackPrefs 與 EvaThemeViews 默認值對齊：ambient_backdrop_style 默認 2（戰術網格），at_field_style 默認 AT_FIELD_STYLE_CLASSIC（1，經典力場）。覆蓋安裝既有 SQLite/Prefs 記錄完整保留。",
+      "source": "current_source",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-194",
+      "version": "3.33.168",
+      "status": "已修復",
+      "title": "豎屏全屏歌詞當前句真字號放大 +4sp 與柔和微彈",
+      "detail": "MainActivity.getLyricFontSize() 於 isPortraitUi && portraitLyricsExpanded 時為當前句額外增加 +4sp（22/14、24/16、26/18），切行配 0.94→1.0 / OvershootInterpolator(1.1f) 微彈進場，退出全屏調用 refreshLyricTextSizes() 還原。",
+      "source": "current_source",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-193",
+      "version": "3.33.168",
+      "status": "已修復",
+      "title": "恢復豎屏高亮歌詞斜切條貼緊首字",
+      "detail": "MainActivity.applyLyricRowStyle() 普通模式恢復 int wantW = (sel && isPortraitUi) ? -2 : -1;，使斜切高亮底條重新貼合當前歌詞首字寬度，同時保留 V167 的景深梯度、56dp 漸隱、40% 錨點與 Apple 式滾動。",
+      "source": "current_source",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-192",
+      "version": "3.33.167",
+      "status": "已修復",
+      "title": "SECTOR 02 外觀與動力渲染順序重排",
+      "detail": "依視覺節奏重排 10 項設定：01–04 為純標籤選擇組（主題／NERV 徽標／封面模式／進度條），05–07 為配對開關與樣式（氛圍底／AT 自動展開／AT 樣式），08–10 為純右側開關（同步環動效／夜航護眼／警戒條紋）。",
+      "source": "current_source",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-191",
+      "version": "3.33.167",
+      "status": "已修復",
+      "title": "全屏歌詞滾動升級：緩動曲線＋景深梯度＋Apple 式微延遲波浪",
+      "detail": "以可取消 ValueAnimator（DecelerateInterpolator 2.2f，full 360–480ms／carLite 260–320ms）取代 smoothScrollTo；補齊普通模式距離 alpha/scale 景深梯度、56dp 豎屏漸隱、40% 視線黃金錨點、固定行寬消除抖動、2.8s 手動拖動冷卻窗；full 版啟用相鄰行 24ms 延遲波浪滑移。",
+      "source": "current_source",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-190",
+      "version": "3.33.167",
+      "status": "已修復",
+      "title": "反覆開關 AT 力場進出全屏歌詞雙高亮殘影",
+      "detail": "setPortraitLyricsExpanded(true) 原先在 120ms 延遲內裸寫 lastLyricIndex=-2 且未取消舊回調；改為可取消 lyricExpandSyncRunnable 並於 refreshActiveLyricRows 在 prevIdx<0 時強制回退 refreshActiveLyricStyle() 全量刷新，同時 cancel 舊 discView/mid 動畫。",
+      "source": "current_source",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-189",
+      "version": "3.33.166",
+      "status": "待構建與實機驗收",
+      "title": "FIX-189 — 模糊底尺寸依 flavor 分級：full 升級 64×64 更細膩，carLite 維持 32×32",
+      "detail": "修改文件：EvaThemeViews.java。方案：AMBIENT_BLUR_SIZE 改為 BuildConfig.HAS_CAR_LITE_MODE ? 32 : 64；full 手機包後台預熱 64×64（16 KB／首，12 首 ~192 KB）減少色帶斷層，carLite 車機包維持 32×32（4 KB／首）嚴守低內存線。AT FIELD 與 13 篇敘事作品零改動。",
+      "source": "LCLSound_3.33.166_MAGI_V166.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-188",
+      "version": "3.33.166",
+      "status": "待構建與實機驗收",
+      "title": "FIX-188 — 背景氛圍 Shader 快取複用與 30fps 動畫限幀（降低老車機 GPU/GC 開銷）",
+      "detail": "修改文件：EvaThemeViews.java。方案：1）將戰術網格背景漸變、雙徑向光暈與柔光模糊暗角 Shader 依尺寸及雙色鍵快取複用；2）ambientAuraAnimator 加入 33ms 最小幀間隔（約 30fps 限幀），保留流暢度並顯著降低背景重繪功耗。AT FIELD 與 13 篇敘事作品零改動。",
+      "source": "LCLSound_3.33.166_MAGI_V166.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-187",
+      "version": "3.33.165",
+      "status": "待構建與實機驗收",
+      "title": "FIX-187 — 切歌預熱閉環：補齊 TrackMeta＋本地歌詞 LRU（含 lastModified 校驗）＋洗牌袋跨輪銜接",
+      "detail": "修改文件：MainActivity.java、PlayerService.java。方案：1）MainActivity 新增 6 項 lyricPrefetchCache，於 nextPath 延遲 1.8s 時同步預熱 MetadataHelper.getOrLoadCached 與本地歌詞解析，切歌優先命中並校驗 lastModified；2）PlayerService 新增 pendingNextCycleFirst，於洗牌袋末首預先選定下一輪首首（!= index），由 next() 直接消費，達成 100% 連續預熱不斷檔。AT FIELD 與 13 篇敘事作品零改動。",
+      "source": "LCLSound_3.33.165_MAGI_V165.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-186",
+      "version": "3.33.164",
+      "status": "待構建與實機驗收",
+      "title": "FIX-186 — 聯動 nextPath 後台靜默預熱下一首 32×32 模糊底與雙主色（~4 KB／首）",
+      "detail": "修改文件：EvaThemeViews.java、MainActivity.java。方案：1）新增 ambientPathCache（12 項 LRU）與 prefetchAmbientBlurForPath()，在 lcl-ambient-blur 守護執行緒僅提取並快取 32×32 模糊圖＋雙主色後立刻回收原縮略圖；2）MainActivity 收到 nextPath 後延遲 1800ms 觸發預熱；3）setAmbientBlurSource(bmp, loadedTrackPath) 命中後 0ms 啟動 200ms Crossfade。AT FIELD 與 13 篇敘事作品零改動。",
+      "source": "LCLSound_3.33.164_MAGI_V164.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-185",
+      "version": "3.33.164",
+      "status": "待構建與實機驗收",
+      "title": "FIX-185 — 播放三模式重構（Fisher-Yates 洗牌袋＋64 條歷史棧＋單曲循環計數與異常兜底）",
+      "detail": "修改文件：PlayerService.java。方案：1）新增 shuffleOrder/shuffleCursor 實現 Fisher-Yates 一輪不重複洗牌並跨輪避撞；2）新增 64 條 ArrayDeque 播放歷史棧，亂序 previous() 彈出真上一首；3）單曲循環 onCompletion() 累加 trackRepeatCount、落盤 pos=0，IllegalStateException 回退 playAt()；4）新增 peekNextPath() 並隨 sendState() 廣播 nextPath。",
+      "source": "LCLSound_3.33.164_MAGI_V164.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-184",
+      "version": "3.33.163",
+      "status": "待構建與實機驗收",
+      "title": "FIX-184 — carLite 包同步開放三模式背景氛圍切換（默認仍為輕量柔光模糊）",
+      "detail": "修改文件：PlaybackPrefs.java、MainActivity.java。方案：移除 getAmbientStyle() 與 ambientStyleRow 的 full-only 限制，雙包均可即時切換 0=柔光模糊（默認）／1=流光極光／2=戰術網格，車機端若感卡頓可一鍵切回 0。同步記錄 V156 三機經典純標與 V162 橫豎屏實拍通過。AT FIELD 與 13 篇敘事作品零改動。",
+      "source": "LCLSound_3.33.163_MAGI_V163.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-183",
+      "version": "3.33.162",
+      "status": "待構建與實機驗收",
+      "title": "FIX-183 — 戰術網格掃描帶柔化、雷達雙環對齊唱片中心、取景框避開狀態欄",
+      "detail": "修改文件：EvaThemeViews.java。依 V161 實拍（1000211823.jpg）調整：1）掃描帶收窄為 max(58f, h*0.085f) 並採 3 段透明漸隱（alpha 0→14→34），前緣線改為 1.4px alpha 76；2）雷達雙環圓心改為豎屏 h*0.255f／橫屏 h*0.42f；3）豎屏頂角取景框 padTop 改為 h*0.052f 避開狀態欄。AT FIELD 與 13 篇敘事作品零改動。",
+      "source": "LCLSound_3.33.162_MAGI_V162.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-182",
+      "version": "3.33.161",
+      "status": "待構建與實機驗收",
+      "title": "FIX-182 — 流光極光效果增強與戰術網格雙層刻度／掃描前緣精修",
+      "detail": "修改文件：EvaThemeViews.java。方案：1）流光極光提昇 HSV 亮度與飽和度、擴大光斑半徑與軌道至 6.5s 週期、alpha 提至 215/198/150；2）戰術網格增加主副雙層網格、中央脈衝雷達雙環、頂角取景框與銳利前緣掃描線（6s 週期）。AT FIELD 與 13 篇敘事作品零改動。",
+      "source": "LCLSound_3.33.161_MAGI_V161.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-181",
+      "version": "3.33.160",
+      "status": "待構建與實機驗收",
+      "title": "FIX-181 — 全量包新增三模式背景氛圍即時切換（柔光模糊／流光極光／戰術網格），carLite 鎖死輕量模糊",
+      "detail": "修改文件：EvaThemeViews.java、MainActivity.java、PlaybackPrefs.java。方案：1）一次 32×32 像素採樣同步算出 primary＋secondary 雙主色並快取於 ambientBlurCache；2）新增 0=柔光模糊（疊輕微徑向暗角）、1=流光極光（3 團 9s 緩動漂移光斑）、2=戰術網格（雙色底＋MAGI 網格＋7s 掃描光帶）；3）MainActivity 僅在 !BuildConfig.HAS_CAR_LITE_MODE 顯示 3 鍵切換列；carLite 強制 0。AT FIELD 與 13 篇敘事作品零改動。",
+      "source": "LCLSound_3.33.160_MAGI_V160.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-180",
+      "version": "3.33.159",
+      "status": "待構建與實機驗收",
+      "title": "FIX-180 — 模糊底異步換色從硬跳升級為 32×32 ＋ 48 KB LRU 快取 ＋ 200ms Crossfade",
+      "detail": "修改文件：EvaThemeViews.java。方案：1）AMBIENT_BLUR_SIZE 改為 32（像素量減 55.6%）；2）新增 12 項 LinkedHashMap LRU 快取（鍵=src.getGenerationId()），淘汰條目交由 GC 回收不強制 recycle 以杜絕 Canvas recycled 崩潰；3）新舊模糊底以 200ms alpha 疊化過渡並於結束時釋放 prevAmbientBlurBitmap。雙 flavor 均生效；AT FIELD 與 13 篇敘事作品零改動。",
+      "source": "LCLSound_3.33.159_MAGI_V159.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-179",
+      "version": "3.33.158",
+      "status": "待構建與實機驗收",
+      "title": "FIX-179 — 全量包（full）徹底隱藏並禁用車機輕量模式與喚醒拉回子開關，僅在 carLite 包提供",
+      "detail": "修改文件：app/build.gradle、MainActivity.java、PlaybackPrefs.java。方案：新增 BuildConfig.HAS_CAR_LITE_MODE（full=false、carLite=true）；MainActivity 的 SECTOR 01 計數改為動態 3項/4項，並以條件區塊包裹 04 // 車機輕量模式與 wakeFrontWrap；PlaybackPrefs.isCarLiteMode() 及 isWakeBringToFront() 於 !HAS_CAR_LITE_MODE 時直接返回 false。V157 異步模糊底與切歌 AT 力場優化於雙包均保留。",
+      "source": "LCLSound_3.33.158_MAGI_V158.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-178",
+      "version": "3.33.157",
+      "status": "待構建與實機驗收",
+      "title": "FIX-178 — 車機輕量模式子開關「喚醒時自動拉回主介面」改為可獨立開關，不受輕量模式總開關鎖定",
+      "detail": "修改文件：MainActivity.java、PlayerService.java、PlaybackPrefs.java。方案：wakeFrontWrap 維持常顯；關閉車機輕量模式時不再隱藏或強行 setWakeBringToFront(false)；PlayerService.scheduleBringMainActivityToFront() 僅判斷 isWakeBringToFront()，syncScreenWakeReceiverRegistration() 與 screenWakeReceiver.onReceive() 改判斷 isCarLiteMode() || isWakeBringToFront()。",
+      "source": "LCLSound_3.33.157_MAGI_V157.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-177",
+      "version": "3.33.157",
+      "status": "待構建與實機驗收",
+      "title": "FIX-177 — 修復車機輕量模式下手動重開模糊底／同步環／切歌 AT 力場時，切歌特效因主執行緒卡頓被吞掉",
+      "detail": "修改文件：EvaThemeViews.java、MainActivity.java。原因：原 triggerAtTrackSwitchDeploy() 在 setCoverBitmap() 與 48×48 CPU 兩次模糊之前啟動，460ms 牆鐘動畫被主執行緒同步耗時吃掉並直接跳回 AT_IDLE。方案：模糊與 HSV 主色提取移入單執行緒守護池 lcl-ambient-blur（含 ambientBlurGen 世代校驗）；切歌 AT 力場改於重度 UI 更新後透過 discView.post(...) 觸發，啟動即繪製首幀（0.02f），輕量模式時長放寬至 600ms。AT FIELD 渲染器數學零改動。",
+      "source": "LCLSound_3.33.157_MAGI_V157.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
       "id": "FIX-176",
       "version": "3.33.156",
       "status": "待構建與實機驗收",
@@ -4415,11 +4864,123 @@
       "decision": "嚴守同尺寸同遮罩零跳動規範，AT FIELD 全系文件與 13 篇敘事作品零改動。",
       "source": "v154_dual_series_nerv_badges",
       "evidenceLevel": "A"
+    },
+    {
+      "era": "V157 切歌 AT 力場異步去卡頓與喚醒子開關解耦",
+      "actor": "訓練員／Gemini·哈基米貓娘",
+      "summary": "定位並修復車機輕量模式下手動重開模糊底與切歌 AT 力場時特效被主執行緒耗時吞掉的問題（異步 48×48 模糊＋post 延後觸發＋首幀即繪＋600ms 輕量時長）；同時將「喚醒時自動拉回主介面」解耦為不依賴車機輕量模式總開關的獨立選項。",
+      "decision": "AT FIELD 三套樣式文件與 13 篇敘事作品零改動；V146 5 項聯動與 V156／V157 實機驗收維持誠實 PENDING。",
+      "source": "v157_carlite_at_field_and_wake_front",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V158 全量包隱藏車機輕量模式（flavor 隔離）",
+      "actor": "訓練員／Gemini·哈基米貓娘",
+      "summary": "新增 BuildConfig.HAS_CAR_LITE_MODE（full=false、carLite=true），於全量包隱藏並禁用「04 // 車機輕量模式」及其「喚醒時自動拉回主介面」子開關，避免手機端誤觸發亮屏續播搶前台。",
+      "decision": "雙 flavor 均保留 V157 異步模糊底與切歌 AT 力場流暢度優化；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
+      "source": "v158_hide_carlite_in_full_flavor",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V159 模糊底 32×32＋LRU 快取＋200ms 柔化換色",
+      "actor": "訓練員／Gemini·哈基米貓娘",
+      "summary": "針對 V157 異步模糊底偶發「慢半拍硬跳色」問題，升級為 32×32 模糊（省 55.6% 像素計算）＋ 12 項約 48 KB LRU 快取（重複封面 0ms 命中）＋ 200ms 交叉淡入淡出，供手機與車機實測。",
+      "decision": "雙 flavor 均生效；V158 全量包隱藏車機輕量模式維持不變；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
+      "source": "v159_ambient_blur_lru_crossfade",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V160 手機端三模式背景氛圍（柔光模糊／流光極光／戰術網格）",
+      "actor": "訓練員／Gemini·哈基米貓娘",
+      "summary": "在 full 包開放三種背景氛圍模式即時切換供手機實測（柔光模糊＋暗角、多色流光極光、MAGI 戰術網格掃描線），carLite 包維持 32×32 輕量模糊不受影響。",
+      "decision": "純 Canvas／Shader 實作零額外大圖內存；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
+      "source": "v160_full_ambient_backdrop_modes",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V161 流光極光與戰術網格二輪精修",
+      "actor": "訓練員／Gemini·哈基米貓娘",
+      "summary": "依 V160 手機實測「流光極光不明顯、戰術網格不錯可再優化」反饋，大幅強化極光色彩飽和度／光斑亮度／漂移速度，並為戰術網格補齊主副雙層線、脈衝雷達雙環、頂角取景框與銳利掃描前緣。",
+      "decision": "維持 carLite 鎖死 0=柔光模糊；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
+      "source": "v161_aurora_tactical_grid_polish",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V162 戰術網格構圖精修（V161 實拍收口）",
+      "actor": "訓練員／Gemini·哈基米貓娘",
+      "summary": "依 V161 實拍截圖（1000211823.jpg／1000211824.jpg）確認流光極光與 EVA-01 經典純標視覺滿意；收口戰術網格掃描帶過亮、雷達環偏低與頂角取景框被狀態欄遮擋三處細節。",
+      "decision": "維持 carLite 鎖死 0=柔光模糊；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
+      "source": "v162_tactical_grid_polish",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V163 雙包開放三模式背景氛圍＋三機經典純標實拍定稿",
+      "actor": "訓練員／Gemini·哈基米貓娘",
+      "summary": "依三機橫豎屏實拍（1000211828.jpg／1000211829.jpg／1000211830.jpg）確認 V156 三機「經典純標」NERV 與 V162 戰術網格／流光極光效果驚豔；同步將三模式背景切換開放給 carLite 包（默認仍鎖定 0=柔光模糊保底）。",
+      "decision": "carLite 默認 0=柔光模糊保底流暢；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
+      "source": "v163_unlock_ambient_styles_carlite",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V164 播放三模式重構＋下一首模糊底後台預熱",
+      "actor": "訓練員／Gemini·哈基米貓娘",
+      "summary": "亂序升級 Fisher-Yates 洗牌袋＋64 條播放歷史棧、單曲循環補齊重複計數與異常回退，並聯動 nextPath 在後台靜默預熱下一首 32×32 模糊底與雙主色（~4 KB／首），讓切歌換色 0ms 命中。",
+      "decision": "不常駐下一首高清原圖、不使用雙 MediaPlayer，嚴守 768 MiB 老車機安全線；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
+      "source": "v164_playback_modes_and_prefetch",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V165 切歌後台預熱完全閉環（元數據＋歌詞＋模糊底＋跨輪銜接）",
+      "actor": "訓練員／Gemini·哈基米貓娘",
+      "summary": "在 V164 預熱 32×32 模糊底與雙主色的基礎上，補齊 TrackMeta 元數據、本地歌詞預解析（6 項 LRU 含 lastModified 校驗）及洗牌袋跨輪首首無縫銜接（pendingNextCycleFirst）。",
+      "decision": "維持不預熱高清原封面與在線歌詞網路請求；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
+      "source": "v165_complete_track_prefetch",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V166 背景 Shader 快取＋30fps 限幀＋full 64×64 模糊底分級",
+      "actor": "訓練員／Gemini·哈基米貓娘",
+      "summary": "針對即時 Canvas 背景加入靜態 Shader 快取複用與 30fps 限幀降耗；同時藉助已閉環的後台預熱機制，將 full 手機包模糊底升級為 64×64（carLite 維持 32×32）。",
+      "decision": "AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
+      "source": "v166_shader_cache_30fps_and_64px_blur",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V167 雙高亮殘影修復＋Apple 式全屏歌詞滾動＋SECTOR 02 重排",
+      "actor": "訓練員／Gemini·哈基米貓娘",
+      "summary": "根治反覆開 AT 力場進全屏歌詞導致的雙高亮殘影；重寫全屏歌詞滾動為自適應緩動＋景深梯度＋長漸隱＋Apple 式波浪滑移；並重排設定頁 SECTOR 02 10 項順序。",
+      "decision": "AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
+      "source": "v167_lyric_ghost_fix_apple_scroll_and_sec2_reorder",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V168 恢復豎屏高亮斜切條貼字＋V146 驗收閉環",
+      "actor": "訓練員／Gemini·哈基米貓娘",
+      "summary": "依實機截圖立即修復 V167 回歸，恢復豎屏高亮歌詞行 WRAP_CONTENT 貼字效果；同步將 V146 CarLite 5 點聯動測試標記為已通過。 並依訓練員確認原地納入 FIX-194（方案 A 全屏當前句真字號 +4sp 與柔和微彈）。",
+      "decision": "AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
+      "source": "v168_restore_portrait_lyric_bar_hug_and_v146_pass",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V169 修復當前句變暗＋默認戰術網格與經典力場",
+      "actor": "訓練員／Gemini·哈基米貓娘",
+      "summary": "根治 triggerAppleLyricWave() 打斷當前句 alpha 進場動畫導致的變暗 Bug；新裝默認氛圍底改為戰術網格、AT 力場改為經典力場。",
+      "decision": "AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
+      "source": "v169_fix_active_lyric_dim_and_update_defaults",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V170 應用內零依賴更新器＋非常事態更新進度框",
+      "actor": "訓練員／Gemini·哈基米貓娘",
+      "summary": "依訓練員設計落地完整 NERV 風格應用內更新流：雙端靜默 24h 檢查（綁定自動聯網歌詞開關）、底部版本號 NEW 徽標、點擊跳轉三機圖標觸控更新、非常事態警告框內實時百分比進度條與後台下載。",
+      "decision": "AT FIELD 三套樣式文件與 13 篇敘事作品零改動；非 Root Android 受系統限制，後台下載完成後自動拉起系統安裝確認介面。",
+      "source": "v170_in_app_updater_emergency_overlay",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.156",
-    "versionCode": 33456,
+    "currentVersion": "3.33.170",
+    "versionCode": 33470,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {
@@ -4600,7 +5161,7 @@
       },
       {
         "label": "V146 靜態核對與歸檔校驗（CarLite AT 自動展開快照聯動、緩存即時同步、文檔防截斷）",
-        "state": "等待使用者回饋"
+        "state": "已通過（訓練員 2026-12-24 實測確認）"
       },
       {
         "label": "V148 靜態核對與歸檔校驗（UiThemeSpec、00/01/02 順序解耦、三處漸變緩存、文檔防截斷）",

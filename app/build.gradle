@@ -24,8 +24,8 @@ android {
         applicationId 'com.lclsound.player'
         minSdk 22
         targetSdk 28
-        versionCode 33456
-        versionName '3.33.156'
+        versionCode 33470
+        versionName '3.33.170'
     }
 
     signingConfigs {
@@ -59,10 +59,12 @@ android {
         full {
             dimension 'edition'
             buildConfigField 'boolean', 'HAS_ARCHIVE', 'true'
+            buildConfigField 'boolean', 'HAS_CAR_LITE_MODE', 'false'
         }
         carLite {
             dimension 'edition'
             buildConfigField 'boolean', 'HAS_ARCHIVE', 'false'
+            buildConfigField 'boolean', 'HAS_CAR_LITE_MODE', 'true'
         }
     }
 

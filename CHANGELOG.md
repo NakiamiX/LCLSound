@@ -1,3 +1,112 @@
+## 3.33.170 (33470) — 2026-12-24
+- **應用內零依賴更新器（`FIX-197`）**：
+  - 新增 `AppUpdateManager.java` 與零依賴 `UpdateApkProvider.java`，對接 GitHub Releases API 自動區分 `full` / `carLite` 包；Manifest 補 `REQUEST_INSTALL_PACKAGES` 與 `UpdateApkProvider`（API 24+ `content://`，API 22 `file://`）。
+  - 雙端啟動 `5s` 後靜默檢查更新（`24h` 節流，綁定現有 `auto_online_lyrics` 開關），有新版不主動彈窗，僅在設定頁底部版本號後顯示高亮 `NEW` 徽標。
+  - 點擊版本號跳轉聚焦底部三機圖標並切換『觸控更新』呼吸提示；點按三機圖標拉起手動檢查或進入非常事態警告框，支援前台實時百分比進度條、後台通知下載完成自動拉起安裝器及瀏覽器兜底；文案全量跟隨繁簡切換。
+- **保護邊界**：AT Field 三套樣式文件與 13 篇敘事作品零改動。
+
+## 3.33.169 (33469) — 2026-12-24
+- **當前句變暗修復（`FIX-195`）**：
+  - `MainActivity.triggerAppleLyricWave()` 跳過 `i == activeIdx`，避免 `row.animate().cancel()` 打斷當前高亮句 `alpha 0.62 → 1.0` / `scale 0.94 → 1.0` 進場動畫導致亮度停留在暗態。
+- **新裝默認對齊（`FIX-196`）**：
+  - `PlaybackPrefs` 與 `EvaThemeViews` 新裝默認值調整為：封面氛圍底 `2`（**戰術網格**）、AT 力場樣式 `1`（**經典力場**）；覆蓋安裝保留既有使用者設定。
+- **保護邊界**：AT Field 三套樣式文件與 13 篇敘事作品零改動。
+
+## 3.33.168 (33468) — 2026-12-24
+- **視覺回歸修復（`FIX-193`）**：
+  - 恢復 `MainActivity.applyLyricRowStyle()` 普通模式 `wantW = (sel && isPortraitUi) ? -2 : -1;`，使豎屏當前高亮歌詞的左側斜切條重新貼緊首字，完整保留 V167 的景深梯度、56dp 漸隱、40% 黃金錨點與 Apple 式滾動。
+- **全屏當前句放大（`FIX-194`）**：
+  - 豎屏全屏模式下當前高亮句額外 `+4sp`（`22/14`、`24/16`、`26/18`），切行配 `0.94 → 1.0`（`260ms`，`OvershootInterpolator(1.1f)`）柔和微彈，退出全屏自動回縮。
+- **驗收狀態同步**：`V146` CarLite AT 自動展開快照聯動 5 點測試已由訓練員確認通過並寫入 `systemStatus`。
+- **保護邊界**：AT Field 三套樣式文件與 13 篇敘事作品零改動。
+
+## 3.33.167 (33467) — 2026-12-24
+- **雙高亮殘影修復（`FIX-190`）**：
+  - `MainActivity.setPortraitLyricsExpanded(true)` 改用可取消 `lyricExpandSyncRunnable`，移除 120ms 延遲內裸寫 `lastLyricIndex = -2`，並在切換前先 `cancel()` 舊 `discView` / `mid` 動畫。
+  - `refreshActiveLyricRows(prevIdx, curIdx)` 在 `prevIdx < 0` 時自動回退全量 `refreshActiveLyricStyle()`，徹底杜絕反覆開關 AT 力場進出全屏歌詞後的殘影雙高亮。
+- **全屏歌詞滾動升級（`FIX-191`）**：
+  - 以可取消 `ValueAnimator`（`DecelerateInterpolator(2.2f)`，`full` `360–480ms`／`carLite` `260–320ms`）取代原生 `ScrollView.smoothScrollTo`。
+  - 普通模式補齊按距離 `dist` 的透明度＋縮放景深梯度（`0.68/0.42/0.24` 與 `0.96/0.93/0.91`）、豎屏全屏 `56dp` 上下漸隱、`40%` 視線黃金錨點、固定行寬防抖與 `2.8s` 手動拖動冷卻窗。
+  - `full` 版新增 Apple Music 式相鄰行 `24ms` 微延遲波浪滾動（`carLite` 維持關閉保幀率）。
+- **設定頁重排（`FIX-192`）**：
+  - 重排 `SECTOR 02 // 外觀與動力渲染` 10 項順序：`01–04` 核心標籤組（主題／NERV 徽標／封面模式／進度條）、`05–07` 氛圍與 AT 力場配對模組、`08–10` 右側純開關收底。
+- **保護邊界**：AT Field 三套樣式文件與 13 篇敘事作品零改動。
+
+## 3.33.166 (33466) — 2026-12-24
+- **背景渲染降耗（`FIX-188`）**：
+  - `EvaThemeViews` 快取複用戰術網格靜態底色漸變、雙徑向光暈與柔光模糊暗角 Shader，消除每幀重複配置與 GC 抖動。
+  - `ambientAuraAnimator` 加入 `33ms`（約 `30fps`）限幀節流，顯著降低老車機背景動畫開銷。
+- **模糊底解析度分級（`FIX-189`）**：
+  - `full` 手機包升級為 **`64×64`**（`16 KB`/首，12 首 ~`192 KB`），高解析度螢幕色彩過渡更細膩少色帶；`carLite` 車機包維持 **`32×32`**（`4 KB`/首）保低內存。
+- **AT FIELD 三套樣式文件與 13 篇敘事作品零改動**。
+
+## 3.33.165 (33465) — 2026-12-23
+- **切歌後台預熱完全閉環（`FIX-187`）**：
+  - `MainActivity` 於 `nextPath` 延遲 `1.8s` 預熱任務中，同步預載 `MetadataHelper.getOrLoadCached(nextPath)` 與本地 `.lrc`／`.txt` 歌詞解析（`6` 項 `lyricPrefetchCache` LRU，切歌命中時校驗 `file.lastModified()` 防過期）。
+  - `PlayerService` 新增 `pendingNextCycleFirst`，修復洗牌袋最後一首時 `peekNextIndex()` 返回 `-1` 的跨輪邊角，確保 `next()` 與 `peekNextPath()` 100% 一致。
+- 維持不預熱高清原封面與在線歌詞網路請求；**AT FIELD 三套樣式文件與 13 篇敘事作品零改動**。
+
+## 3.33.164 (33464) — 2026-12-23
+- **播放三模式全面重構（`FIX-185`）**：
+  - 亂序模式由純隨機升級為 **Fisher-Yates 洗牌袋**（一輪不重複、跨輪首首不撞末首）。
+  - 新增上限 `64` 條的真實播放歷史棧（`playHistory`），亂序下點擊「上一首」真正回到剛聽過的曲目。
+  - 單曲循環 `onCompletion()` 補齊 `trackRepeatCount++`、即時落盤 `pos=0`，並在 `IllegalStateException` 時回退 `playAt(index, 0, true)` 重建播放。
+  - 新增 `peekNextPath()` 並透過 `sendState()` 廣播 `nextPath`。
+- **下一首模糊底與雙主色後台預熱（`FIX-186`）**：
+  - `EvaThemeViews` 新增 12 項路徑 LRU 快取（`ambientPathCache`，約 `48 KB`）與 `prefetchAmbientBlurForPath()`，在後台執行緒僅快取 `32×32` 模糊圖＋雙主色後立即釋放原縮略圖。
+  - `MainActivity` 收到 `nextPath` 後延遲 `1.8s` 靜默預熱，切歌時 `setAmbientBlurSource(bmp, loadedTrackPath)` 直接 **0ms 命中** 啟動 `200ms` 柔化換色。
+- **AT FIELD 三套樣式文件與 13 篇敘事作品零改動**。
+
+## 3.33.163 (33463) — 2026-12-23
+- **`carLite` 包同步開放三模式背景氛圍切換（`FIX-184`）**：
+  - `PlaybackPrefs.getAmbientStyle()` 與 `MainActivity` 切換列不再限制 `full` 包，雙包皆可即時切換 `柔光模糊`／`流光極光`／`戰術網格`；**默認仍為 `0=柔光模糊`**，車機若覺卡頓可一鍵切回。
+- **實拍定稿**：`1000211828.jpg`／`1000211829.jpg`／`1000211830.jpg` 確認 **V156 三機「經典純標」NERV** 與 **V162 `戰術網格`／`流光極光`** 橫豎屏效果通過。
+- **AT FIELD 三套樣式文件與 13 篇敘事作品零改動**。
+
+## 3.33.162 (33462) — 2026-12-23
+- **戰術網格構圖與掃描光帶精修（`FIX-183`）**：
+  - 掃描拖尾收窄柔化為 `max(58f, h*0.085f)` 三段漸隱（`alpha 0→14→34`），前緣線收細至 `1.4px`（`alpha 76`）。
+  - 中央雙環脈衝雷達圈圓心改為自適應（豎屏 `h*0.255f` 對齊唱片中心、橫屏 `h*0.42f`）。
+  - 豎屏頂角 L 型取景框下移至 `h*0.052f`，避開狀態欄遮擋。
+- 實拍（`1000211823.jpg`／`1000211824.jpg`）確認 `EVA-01` 經典純標與「流光極光」觀感佳；**AT FIELD 三套樣式文件與 13 篇敘事作品零改動**。
+
+## 3.33.161 (33461) — 2026-12-23
+- **流光極光與戰術網格視覺精修（`FIX-182`）**：
+  - **流光極光**：加入 HSV 飽和度與亮度提昇，三段式柔光漸變光斑 alpha 提至 `215/198/150`，擴大漂移軌道並縮短至 `6.5s` 週期，流動感明顯且邊緣暗角護住歌詞對比。
+  - **戰術網格**：升級為細副網格＋主分區網格雙層結構、中央脈衝雷達雙環、頂角 MAGI 取景 L 框，並為掃描光帶加上 `1.8px` 銳利前緣掃描線（`6s` 週期）。
+- **AT FIELD 三套樣式文件與 13 篇敘事作品零改動**；`carLite` 維持鎖死 `0=柔光模糊`。
+
+## 3.33.160 (33460) — 2026-12-23
+- **全量包三模式背景氛圍實驗套裝（`FIX-181`）**：
+  - `PlaybackPrefs` 新增 `KEY_AMBIENT_STYLE`（`0=柔光模糊`、`1=流光極光`、`2=戰術網格`），`carLite` 包固定返回 `0` 零風險。
+  - `EvaThemeViews` 於 `32×32` 採樣時同步提取封面主色＋輔色（雙色），並實作三套純 Canvas 背景：`柔光模糊`（疊加輕微徑向暗角）、`流光極光`（3 團封面雙色慢速漂移光斑）、`戰術網格`（雙色暈染＋MAGI 座標網格＋掃描光帶）。
+  - `MainActivity` 僅在 `full` 包的 `07 // 封面氛圍模糊底` 下方顯示 3 顆即時切換按鈕，供手機實測後決定保留或精修。
+- **AT FIELD 三套樣式文件與 13 篇敘事作品零改動**。
+
+## 3.33.159 (33459) — 2026-12-23
+- **模糊底換色流暢度精修（`FIX-180`）**：
+  - `EvaThemeViews` 模糊底由 `48×48` 改為 `32×32`（像素與計算量減少 **55.6%**），柔光氛圍保持不變。
+  - 新增 12 項 LRU 記憶體快取（約 **48 KB**，以 `Bitmap.getGenerationId()` 為鍵），重複封面、循環播放與上一首切換 **0ms 命中零重算**。
+  - 新增 `200ms` 新舊模糊圖交叉淡入淡出（Crossfade），消除異步計算晚 1～3 幀的硬跳色感；`releaseAmbientBlur()` 改為安全置空引用避免 recycle 快取中點陣圖。
+- **AT FIELD 三套樣式文件與 13 篇敘事作品零改動**。
+
+## 3.33.158 (33458) — 2026-12-23
+- **全量包隱藏並禁用車機輕量模式（`FIX-179`）**：
+  - `app/build.gradle` 新增 `BuildConfig.HAS_CAR_LITE_MODE`（`full = false`、`carLite = true`）。
+  - `MainActivity` 設定頁 `SECTOR 01 // 系統與終端行為` 數量文案動態顯示 `3項`（`full`）/ `4項`（`carLite`），`04 // 車機輕量模式` 與 `↳ 喚醒時自動拉回主介面（熄火重啟）` 僅在 `carLite` 包呈現。
+  - `PlaybackPrefs.isCarLiteMode()` 與 `isWakeBringToFront()` 在 `full` 包直接返回 `false`，避免跨包偏好殘留或手機端誤註冊 `ACTION_SCREEN_ON` 監聽。
+- V157 異步 48×48 模糊底與切歌 AT 力場延後觸發於雙 flavor 均完整保留；**AT FIELD 三套樣式文件與 13 篇敘事作品零改動**。
+
+## 3.33.157 (33457) — 2026-12-23
+- **修復車機輕量模式下切歌 AT 力場被卡頓吞掉（`FIX-177`）**：
+  - `EvaThemeViews.setAmbientBlurSource()` 的 48×48 兩次模糊與 HSV 主色提取移至單執行緒守護池 `lcl-ambient-blur` 異步計算，並加入 `ambientBlurGen` 世代守衛，切歌不再卡住主執行緒。
+  - `MainActivity` 切歌 UI 回呼將 `discView.triggerAtTrackSwitchDeploy()` 延後至 `updateAudioSpecPills`、`setCoverBitmap`、`sendCoverOverrideToService`、`applyLyrics` 與 `maybeShowEggQuote` 之後透過 `discView.post(...)` 觸發。
+  - `triggerAtTrackSwitchDeploy()` 啟動當下即繪製首幀（`atFieldProgress = 0.02f` + `invalidate()`），車機輕量模式（`minFrameIntervalMs >= 30L`）動畫時長由 `460ms` 放寬至 `600ms`。
+- **喚醒拉回主介面子開關獨立化（`FIX-178`）**：
+  - 設定頁 `04 // 車機輕量模式` 下方「↳ 喚醒時自動拉回主介面（熄火重啟）」（`KEY_WAKE_BRING_TO_FRONT`）維持常顯，關閉車機輕量模式不再隱藏或強制關閉。
+  - `PlayerService` 的 `scheduleBringMainActivityToFront()` 改為獨立判斷 `isWakeBringToFront()`；`syncScreenWakeReceiverRegistration()` 與 `screenWakeReceiver` 改判斷 `isCarLiteMode() || isWakeBringToFront()`。
+- **AT FIELD 三套樣式文件與 13 篇敘事作品零改動**；`V146` 5 項聯動與 `V156`／`V157` 實機測試維持誠實 `PENDING`。
+
 ## 3.33.156 (33456) — 2026-12-23
 - **「原作三人」重做為「經典純標」（`FIX-176`）**：
   - 刪除舊版 `nerv_pilot_unit00.webp`、`nerv_pilot_unit01.webp` 與 `nerv_asuka_logo.webp`，程式碼零殘留引用。

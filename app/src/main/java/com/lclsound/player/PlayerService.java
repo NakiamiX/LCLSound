@@ -154,6 +154,12 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     private boolean playingTempList = false;
     private int index = -1;
     private int playMode = MODE_LOOP_ALL;
+    private final ArrayList<Integer> shuffleOrder = new ArrayList<>();
+    private int shuffleCursor = -1;
+    private int shuffleQueueSnapshotSize = -1;
+    private int pendingNextCycleFirst = -1;
+    private static final int MAX_PLAY_HISTORY = 64;
+    private final java.util.ArrayDeque<Integer> playHistory = new java.util.ArrayDeque<>();
     private int pendingSeekMs = 0;
     private int consecutiveErrors = 0;
     private float curVolume = 1.0f;
@@ -983,8 +989,89 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     public String getCurrentTitle() { return currentTitle; }
     public int getPlayMode() { return playMode; }
 
+    private void rebuildShuffleBag(int currentIdx, int avoidFirstIdx) {
+        shuffleOrder.clear();
+        pendingNextCycleFirst = -1;
+        int n = paths.size();
+        shuffleQueueSnapshotSize = n;
+        if (n <= 0) {
+            shuffleCursor = -1;
+            return;
+        }
+        for (int i = 0; i < n; i++) {
+            shuffleOrder.add(i);
+        }
+        java.util.Collections.shuffle(shuffleOrder, random);
+        if (avoidFirstIdx >= 0 && n > 1 && shuffleOrder.get(0) == avoidFirstIdx) {
+            int swapWith = 1 + random.nextInt(n - 1);
+            int tmp = shuffleOrder.get(0);
+            shuffleOrder.set(0, shuffleOrder.get(swapWith));
+            shuffleOrder.set(swapWith, tmp);
+        }
+        if (currentIdx >= 0 && currentIdx < n) {
+            // Place current track at slot 0 so every remaining track plays once before reshuffling.
+            int pos = shuffleOrder.indexOf(currentIdx);
+            if (pos > 0) {
+                shuffleOrder.set(pos, shuffleOrder.get(0));
+                shuffleOrder.set(0, currentIdx);
+            }
+            shuffleCursor = 0;
+        } else {
+            shuffleCursor = -1;
+        }
+    }
+
+    private void ensureShuffleBagValid() {
+        int n = paths.size();
+        if (shuffleQueueSnapshotSize != n || shuffleOrder.size() != n) {
+            rebuildShuffleBag(index, -1);
+        } else if (n > 0 && (shuffleCursor < 0 || shuffleCursor >= n
+                || shuffleOrder.get(shuffleCursor) != index)) {
+            int found = shuffleOrder.indexOf(index);
+            if (found >= 0) shuffleCursor = found;
+            else rebuildShuffleBag(index, -1);
+        }
+    }
+
+    private int peekNextIndex() {
+        int n = paths.size();
+        if (n <= 1) return -1;
+        if (playMode == MODE_REPEAT_ONE) return -1;
+        if (playMode == MODE_SHUFFLE) {
+            ensureShuffleBagValid();
+            int nextCur = shuffleCursor + 1;
+            if (nextCur < shuffleOrder.size()) {
+                return shuffleOrder.get(nextCur);
+            }
+            if (pendingNextCycleFirst < 0 || pendingNextCycleFirst >= n || pendingNextCycleFirst == index) {
+                int cand = random.nextInt(n);
+                if (cand == index) cand = (cand + 1) % n;
+                pendingNextCycleFirst = cand;
+            }
+            return pendingNextCycleFirst;
+        }
+        return (index + 1) % n;
+    }
+
+    public String peekNextPath() {
+        if (playMode == MODE_REPEAT_ONE || paths.size() <= 1) return "";
+        int ni = peekNextIndex();
+        if (ni >= 0 && ni < paths.size()) return paths.get(ni);
+        return "";
+    }
+
+    private void pushPlayHistory(int idx) {
+        if (idx < 0 || idx >= paths.size()) return;
+        if (!playHistory.isEmpty() && playHistory.peekLast() == idx) return;
+        if (playHistory.size() >= MAX_PLAY_HISTORY) playHistory.pollFirst();
+        playHistory.addLast(idx);
+    }
+
     public int cyclePlayMode() {
         playMode = (playMode + 1) % 3;
+        if (playMode == MODE_SHUFFLE) {
+            rebuildShuffleBag(index, -1);
+        }
         PlaybackPrefs.savePlayMode(this, playMode);
         sendState();
         return playMode;
@@ -1053,11 +1140,23 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         if (paths.isEmpty()) return;
         int target;
         if (playMode == MODE_SHUFFLE && paths.size() > 1) {
-            target = index;
-            while (target == index) target = random.nextInt(paths.size());
+            ensureShuffleBagValid();
+            int nextCur = shuffleCursor + 1;
+            if (nextCur >= shuffleOrder.size()) {
+                int forcedFirst = pendingNextCycleFirst;
+                if (forcedFirst >= 0 && forcedFirst < paths.size() && forcedFirst != index) {
+                    rebuildShuffleBag(forcedFirst, index);
+                } else {
+                    rebuildShuffleBag(-1, index);
+                }
+                nextCur = 0;
+            }
+            shuffleCursor = nextCur;
+            target = shuffleOrder.get(shuffleCursor);
         } else {
             target = (index + 1) % paths.size();
         }
+        if (target != index) pushPlayHistory(index);
         playAt(target, 0, true);
     }
 
@@ -1068,8 +1167,24 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         } else {
             int target;
             if (playMode == MODE_SHUFFLE && paths.size() > 1) {
-                target = index;
-                while (target == index) target = random.nextInt(paths.size());
+                int popped = -1;
+                while (!playHistory.isEmpty()) {
+                    int candidate = playHistory.pollLast();
+                    if (candidate >= 0 && candidate < paths.size() && candidate != index) {
+                        popped = candidate;
+                        break;
+                    }
+                }
+                if (popped >= 0) {
+                    target = popped;
+                    int posInBag = shuffleOrder.indexOf(target);
+                    if (posInBag >= 0) shuffleCursor = posInBag;
+                } else {
+                    ensureShuffleBagValid();
+                    int prevCur = (shuffleCursor - 1 + shuffleOrder.size()) % shuffleOrder.size();
+                    shuffleCursor = prevCur;
+                    target = shuffleOrder.get(shuffleCursor);
+                }
             } else {
                 target = (index - 1 + paths.size()) % paths.size();
             }
@@ -1182,13 +1297,16 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 }
                 if (playMode == MODE_REPEAT_ONE) {
                     try {
+                        trackRepeatCount++;
                         mp.seekTo(0);
                         mp.start();
                         mpState = MP_STARTED;
+                        PlaybackPrefs.savePlayback(PlayerService.this, currentPath, 0);
                         startPlaybackTickers();
                         sendState();
                     } catch (IllegalStateException e) {
-                        logEvent("repeatOne restart err=" + e.getMessage());
+                        logEvent("repeatOne restart err=" + e.getMessage() + " fallback=playAt");
+                        playAt(index, 0, true);
                     }
                 } else {
                     next();
@@ -1383,7 +1501,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     }
 
     private void scheduleBringMainActivityToFront(final String reason) {
-        if (!PlaybackPrefs.isCarLiteMode(this) || !PlaybackPrefs.isWakeBringToFront(this)) return;
+        if (!PlaybackPrefs.isWakeBringToFront(this)) return;
         long nowElapsed = android.os.SystemClock.elapsedRealtime();
         if (nowElapsed - lastBringFrontElapsedMs < BRING_FRONT_COOLDOWN_MS) {
             logEvent("[WakeResume] bringToFront cooldown reason=" + reason);
@@ -1392,8 +1510,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         cancelBringFront();
         bringFrontRunnable = () -> {
             bringFrontRunnable = null;
-            if (!PlaybackPrefs.isCarLiteMode(PlayerService.this)
-                    || !PlaybackPrefs.isWakeBringToFront(PlayerService.this)
+            if (!PlaybackPrefs.isWakeBringToFront(PlayerService.this)
                     || userPaused
                     || PlaybackPrefs.isUserPaused(PlayerService.this)) {
                 logEvent("[WakeResume] bringToFront aborted by guard reason=" + reason);
@@ -1416,7 +1533,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     }
 
     private void syncScreenWakeReceiverRegistration() {
-        if (PlaybackPrefs.isCarLiteMode(this)) {
+        if (PlaybackPrefs.isCarLiteMode(this) || PlaybackPrefs.isWakeBringToFront(this)) {
             registerScreenWakeReceiver();
         } else {
             unregisterScreenWakeReceiver();
@@ -1440,8 +1557,10 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         screenWakeReceiver = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
                 if (intent == null || !Intent.ACTION_SCREEN_ON.equals(intent.getAction())) return;
-                if (!PlaybackPrefs.isCarLiteMode(PlayerService.this)) return;
-                dispatchAutoResume("screen_on_car_lite", true, false);
+                boolean carLite = PlaybackPrefs.isCarLiteMode(PlayerService.this);
+                boolean wakeFront = PlaybackPrefs.isWakeBringToFront(PlayerService.this);
+                if (!carLite && !wakeFront) return;
+                dispatchAutoResume(carLite ? "screen_on_car_lite" : "screen_on_wake", true, false);
             }
         };
         try {
@@ -1698,6 +1817,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         i.putExtra("title", currentTitle);
         i.putExtra("artist", currentArtist);
         i.putExtra("path", currentPath);
+        i.putExtra("nextPath", peekNextPath());
         i.putExtra("playing", isPlaying() || (pendingPlay && mpState == MP_PREPARING));
         i.putExtra("playMode", playMode);
         i.putExtra("position", getCurrentPosition());

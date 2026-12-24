@@ -1,0 +1,406 @@
+package com.lclsound.player;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Locale;
+
+/**
+ * Lightweight zero-dependency GitHub Releases updater for LCL Sound.
+ * - Matches full vs carLite APK asset automatically via BuildConfig.HAS_CAR_LITE_MODE.
+ * - Supports 24h throttled silent auto-checks (gated on PlaybackPrefs.isAutoOnlineLyrics).
+ * - Supports foreground progress callback + background Notification download progress.
+ * - Launches system installer using UpdateApkProvider (API 24+) or file:// (API 22-23).
+ */
+public final class AppUpdateManager {
+    private static final String RELEASES_API = "https://api.github.com/repos/NakiamiX/LCLSound/releases/latest";
+    private static final String PREF_NAME = "lcl_update_prefs";
+    private static final String KEY_LAST_CHECK_MS = "last_check_ms";
+    private static final long AUTO_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L;
+    private static final String NOTIF_CHANNEL_ID = "lcl_update_channel";
+    private static final int NOTIF_ID = 9337;
+    private static final String UPDATE_DIR = "updates";
+    private static final String USER_AGENT = "LCLSound-Updater/" + BuildConfig.VERSION_NAME;
+
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static volatile boolean checking = false;
+    private static volatile boolean downloading = false;
+    private static volatile boolean cancelRequested = false;
+
+    public static final class UpdateInfo {
+        public final String tagName;
+        public final String versionName;
+        public final String htmlUrl;
+        public final String apkUrl;
+        public final String apkName;
+        public final long apkSizeBytes;
+        public final String releaseNotes;
+
+        public UpdateInfo(String tagName, String versionName, String htmlUrl,
+                          String apkUrl, String apkName, long apkSizeBytes, String releaseNotes) {
+            this.tagName = tagName;
+            this.versionName = versionName;
+            this.htmlUrl = htmlUrl;
+            this.apkUrl = apkUrl;
+            this.apkName = apkName;
+            this.apkSizeBytes = apkSizeBytes;
+            this.releaseNotes = releaseNotes;
+        }
+    }
+
+    public interface CheckCallback {
+        void onUpdateAvailable(UpdateInfo info);
+        void onNoUpdate(String currentVersion);
+        void onError(String message);
+    }
+
+    public interface DownloadCallback {
+        void onProgress(int percent, long downloadedBytes, long totalBytes);
+        void onCompleted(File apkFile);
+        void onCancelled();
+        void onError(String message);
+    }
+
+    public static boolean isDownloading() {
+        return downloading;
+    }
+
+    public static void cancelDownload() {
+        cancelRequested = true;
+    }
+
+    public static String normalizeVersion(String raw) {
+        if (raw == null) return "";
+        String s = raw.trim();
+        if (s.startsWith("v") || s.startsWith("V")) s = s.substring(1).trim();
+        return s;
+    }
+
+    /** Returns > 0 if remote > local, 0 if equal, < 0 if remote < local. */
+    public static int compareVersions(String remoteRaw, String localRaw) {
+        String r = normalizeVersion(remoteRaw);
+        String l = normalizeVersion(localRaw);
+        if (r.equals(l)) return 0;
+        String[] rp = r.split("[^0-9]+");
+        String[] lp = l.split("[^0-9]+");
+        int n = Math.max(rp.length, lp.length);
+        for (int i = 0; i < n; i++) {
+            int rv = 0, lv = 0;
+            if (i < rp.length && !rp[i].isEmpty()) {
+                try { rv = Integer.parseInt(rp[i]); } catch (NumberFormatException ignored) {}
+            }
+            if (i < lp.length && !lp[i].isEmpty()) {
+                try { lv = Integer.parseInt(lp[i]); } catch (NumberFormatException ignored) {}
+            }
+            if (rv != lv) return Integer.compare(rv, lv);
+        }
+        return 0;
+    }
+
+    public static String formatBytes(long bytes) {
+        if (bytes <= 0L) return "0 MB";
+        return String.format(Locale.US, "%.1f MB", bytes / (1024f * 1024f));
+    }
+
+    public static void checkForUpdates(final Context ctx, final boolean manual, final CheckCallback cb) {
+        if (ctx == null || checking) return;
+        final Context appCtx = ctx.getApplicationContext();
+        final SharedPreferences sp = appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        if (!manual) {
+            if (!PlaybackPrefs.isAutoOnlineLyrics(appCtx)) return;
+            long last = sp.getLong(KEY_LAST_CHECK_MS, 0L);
+            if (System.currentTimeMillis() - last < AUTO_CHECK_INTERVAL_MS) return;
+        }
+        checking = true;
+        Thread t = new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(RELEASES_API);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(12000);
+                conn.setRequestProperty("Accept", "application/vnd.github+json");
+                conn.setRequestProperty("User-Agent", USER_AGENT);
+                int code = conn.getResponseCode();
+                if (code < 200 || code >= 300) {
+                    throw new RuntimeException("HTTP " + code);
+                }
+                BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+                br.close();
+
+                JSONObject json = new JSONObject(sb.toString());
+                String tag = json.optString("tag_name", "").trim();
+                String ver = normalizeVersion(tag);
+                String htmlUrl = json.optString("html_url", "https://github.com/NakiamiX/LCLSound/releases").trim();
+                String body = json.optString("body", "").trim();
+                if (body.length() > 260) body = body.substring(0, 260) + "...";
+
+                sp.edit().putLong(KEY_LAST_CHECK_MS, System.currentTimeMillis()).apply();
+
+                String curVer = BuildConfig.VERSION_NAME;
+                if (ver.isEmpty() || compareVersions(ver, curVer) <= 0) {
+                    if (cb != null) MAIN.post(() -> cb.onNoUpdate(curVer));
+                    return;
+                }
+
+                JSONArray assets = json.optJSONArray("assets");
+                String matchedUrl = "";
+                String matchedName = "";
+                long matchedSize = 0L;
+                String singleApkUrl = "";
+                String singleApkName = "";
+                long singleApkSize = 0L;
+                int apkCount = 0;
+
+                if (assets != null) {
+                    for (int i = 0; i < assets.length(); i++) {
+                        JSONObject a = assets.optJSONObject(i);
+                        if (a == null) continue;
+                        String name = a.optString("name", "").trim();
+                        String dl = a.optString("browser_download_url", "").trim();
+                        long sz = a.optLong("size", 0L);
+                        String low = name.toLowerCase(Locale.US);
+                        if (!low.endsWith(".apk") || dl.isEmpty()) continue;
+                        apkCount++;
+                        singleApkUrl = dl;
+                        singleApkName = name;
+                        singleApkSize = sz;
+                        if (BuildConfig.HAS_CAR_LITE_MODE) {
+                            if (low.contains("carlite")) {
+                                matchedUrl = dl; matchedName = name; matchedSize = sz;
+                                break;
+                            }
+                        } else {
+                            if (low.contains("full") && !low.contains("carlite")) {
+                                matchedUrl = dl; matchedName = name; matchedSize = sz;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (matchedUrl.isEmpty() && apkCount == 1) {
+                    matchedUrl = singleApkUrl;
+                    matchedName = singleApkName;
+                    matchedSize = singleApkSize;
+                }
+                final UpdateInfo info = new UpdateInfo(tag, ver, htmlUrl, matchedUrl, matchedName, matchedSize, body);
+                if (cb != null) MAIN.post(() -> cb.onUpdateAvailable(info));
+            } catch (Throwable e) {
+                if (cb != null) {
+                    final String msg = e.getMessage() != null ? e.getMessage() : "Network error";
+                    MAIN.post(() -> cb.onError(msg));
+                }
+            } finally {
+                if (conn != null) conn.disconnect();
+                checking = false;
+            }
+        }, "lcl-app-updater");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    public static void startDownload(final Context ctx, final UpdateInfo info,
+                                     final boolean backgroundNotif, final DownloadCallback cb) {
+        if (ctx == null || info == null || info.apkUrl == null || info.apkUrl.isEmpty()) {
+            if (cb != null) cb.onError("Missing APK URL");
+            return;
+        }
+        if (downloading) return;
+        final Context appCtx = ctx.getApplicationContext();
+        downloading = true;
+        cancelRequested = false;
+
+        Thread t = new Thread(() -> {
+            HttpURLConnection conn = null;
+            FileOutputStream fos = null;
+            File partFile = null;
+            try {
+                File dir = new File(appCtx.getCacheDir(), UPDATE_DIR);
+                if (!dir.exists()) dir.mkdirs();
+                // Clean old cached APKs
+                File[] old = dir.listFiles();
+                if (old != null) {
+                    for (File f : old) {
+                        if (f.isFile() && (f.getName().endsWith(".apk") || f.getName().endsWith(".part"))) {
+                            f.delete();
+                        }
+                    }
+                }
+                String safeName = (info.apkName != null && info.apkName.endsWith(".apk"))
+                        ? info.apkName.replaceAll("[^a-zA-Z0-9._-]", "_")
+                        : ("LCLSound_" + info.versionName + ".apk");
+                final File finalFile = new File(dir, safeName);
+                partFile = new File(dir, safeName + ".part");
+
+                URL url = new URL(info.apkUrl);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setInstanceFollowRedirects(true);
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(25000);
+                conn.setRequestProperty("User-Agent", USER_AGENT);
+                int code = conn.getResponseCode();
+                if (code < 200 || code >= 300) {
+                    throw new RuntimeException("HTTP " + code);
+                }
+                long total = conn.getContentLength();
+                if (total <= 0L) total = info.apkSizeBytes;
+
+                InputStream is = conn.getInputStream();
+                fos = new FileOutputStream(partFile);
+                byte[] buf = new byte[16384];
+                long got = 0L;
+                int lastPct = -1;
+                long lastNotifyMs = 0L;
+                int read;
+                while ((read = is.read(buf)) != -1) {
+                    if (cancelRequested) {
+                        throw new InterruptedException("cancelled");
+                    }
+                    fos.write(buf, 0, read);
+                    got += read;
+                    int pct = total > 0L ? (int) Math.min(100L, (got * 100L) / total) : -1;
+                    long now = System.currentTimeMillis();
+                    if (pct != lastPct || now - lastNotifyMs >= 250L) {
+                        lastPct = pct;
+                        lastNotifyMs = now;
+                        final int fpct = Math.max(0, pct);
+                        final long fgot = got;
+                        final long ftot = total;
+                        if (backgroundNotif) {
+                            postProgressNotification(appCtx, info.versionName, fpct, fgot, ftot);
+                        }
+                        if (cb != null) MAIN.post(() -> cb.onProgress(fpct, fgot, ftot));
+                    }
+                }
+                fos.flush();
+                fos.close();
+                fos = null;
+                is.close();
+
+                if (!partFile.renameTo(finalFile)) {
+                    throw new RuntimeException("Rename failed");
+                }
+                if (backgroundNotif) {
+                    postInstallReadyNotification(appCtx, info.versionName, finalFile);
+                }
+                if (cb != null) MAIN.post(() -> cb.onCompleted(finalFile));
+            } catch (InterruptedException ie) {
+                if (partFile != null && partFile.exists()) partFile.delete();
+                clearNotification(appCtx);
+                if (cb != null) MAIN.post(cb::onCancelled);
+            } catch (Throwable e) {
+                if (partFile != null && partFile.exists()) partFile.delete();
+                clearNotification(appCtx);
+                final String msg = e.getMessage() != null ? e.getMessage() : "Download error";
+                if (cb != null) MAIN.post(() -> cb.onError(msg));
+            } finally {
+                try { if (fos != null) fos.close(); } catch (Throwable ignored) {}
+                if (conn != null) conn.disconnect();
+                downloading = false;
+            }
+        }, "lcl-app-updater-dl");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    public static Intent buildInstallIntent(Context ctx, File apkFile) {
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        Uri uri;
+        if (Build.VERSION.SDK_INT >= 24) {
+            uri = UpdateApkProvider.getUriForApk(ctx, apkFile);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } else {
+            uri = Uri.fromFile(apkFile);
+        }
+        intent.setDataAndType(uri, "application/vnd.android.package-archive");
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return intent;
+    }
+
+    public static boolean launchInstaller(Context ctx, File apkFile) {
+        if (ctx == null || apkFile == null || !apkFile.isFile()) return false;
+        try {
+            ctx.startActivity(buildInstallIntent(ctx, apkFile));
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static NotificationManager ensureChannel(Context ctx) {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null && Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel ch = new NotificationChannel(
+                    NOTIF_CHANNEL_ID, "LCL Sound Update", NotificationManager.IMPORTANCE_LOW);
+            ch.setShowBadge(false);
+            nm.createNotificationChannel(ch);
+        }
+        return nm;
+    }
+
+    private static void postProgressNotification(Context ctx, String ver, int pct, long got, long total) {
+        NotificationManager nm = ensureChannel(ctx);
+        if (nm == null) return;
+        try {
+            Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
+                    ? new Notification.Builder(ctx, NOTIF_CHANNEL_ID)
+                    : new Notification.Builder(ctx);
+            b.setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentTitle(ZhConverter.tr("LCL Sound 下載更新 v" + ver))
+                    .setContentText(pct + "% · " + formatBytes(got) + (total > 0 ? " / " + formatBytes(total) : ""))
+                    .setOngoing(true)
+                    .setProgress(100, pct, total <= 0);
+            nm.notify(NOTIF_ID, b.build());
+        } catch (Throwable ignored) {}
+    }
+
+    private static void postInstallReadyNotification(Context ctx, String ver, File apkFile) {
+        NotificationManager nm = ensureChannel(ctx);
+        if (nm == null) return;
+        try {
+            Intent installIntent = buildInstallIntent(ctx, apkFile);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            PendingIntent pi = PendingIntent.getActivity(ctx, 0, installIntent, flags);
+            Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
+                    ? new Notification.Builder(ctx, NOTIF_CHANNEL_ID)
+                    : new Notification.Builder(ctx);
+            b.setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentTitle(ZhConverter.tr("LCL Sound v" + ver + " 下載完成"))
+                    .setContentText(ZhConverter.tr("點擊安裝更新（覆蓋安裝保留所有設定）"))
+                    .setAutoCancel(true)
+                    .setContentIntent(pi);
+            nm.notify(NOTIF_ID, b.build());
+        } catch (Throwable ignored) {}
+    }
+
+    public static void clearNotification(Context ctx) {
+        if (ctx == null) return;
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) {
+            try { nm.cancel(NOTIF_ID); } catch (Throwable ignored) {}
+        }
+    }
+}

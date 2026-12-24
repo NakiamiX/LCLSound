@@ -326,8 +326,9 @@ public final class PlaybackPrefs {
         setSharedConfigBool(ctx, KEY_AUTO_RESUME, enabled);
     }
 
-    /** Sub-option under Car Lite Mode: defaults ON when Car Lite is enabled, OFF otherwise. */
+    /** Independent wake-to-front option (carLite flavor only; defaults ON when Car Lite is enabled, OFF otherwise). */
     public static boolean isWakeBringToFront(Context ctx) {
+        if (!BuildConfig.HAS_CAR_LITE_MODE) return false;
         return getSharedConfigBool(ctx, KEY_WAKE_BRING_TO_FRONT, isCarLiteMode(ctx));
     }
 
@@ -336,7 +337,8 @@ public final class PlaybackPrefs {
     }
 
     public static boolean isCarLiteMode(Context ctx) {
-        return getSharedConfigBool(ctx, KEY_CAR_LITE_MODE, !BuildConfig.HAS_ARCHIVE);
+        if (!BuildConfig.HAS_CAR_LITE_MODE) return false;
+        return getSharedConfigBool(ctx, KEY_CAR_LITE_MODE, true);
     }
 
     public static void updateCarLiteSnapshotAnimIfActive(Context ctx, boolean anim) {
@@ -630,6 +632,17 @@ public final class PlaybackPrefs {
         setSharedConfigBool(ctx, KEY_AMBIENT_BLUR, enabled);
     }
 
+    private static final String KEY_AMBIENT_STYLE = "ambient_backdrop_style";
+
+    /** Backdrop visual style: 0=柔光模糊 (default), 1=流光極光, 2=戰術網格. Available in both full and carLite flavors. */
+    public static int getAmbientStyle(Context ctx) {
+        return getSharedConfigInt(ctx, KEY_AMBIENT_STYLE, 2, 0, 2);
+    }
+
+    public static void setAmbientStyle(Context ctx, int style) {
+        setSharedConfigInt(ctx, KEY_AMBIENT_STYLE, style, 0, 2);
+    }
+
     private static final String KEY_AT_AUTO_DEPLOY = "at_field_auto_deploy";
 
     public static boolean isAtFieldAutoDeployEnabled(Context ctx) {
@@ -646,7 +659,7 @@ public final class PlaybackPrefs {
     private static final String KEY_AT_FIELD_STYLE = "at_field_style";
 
     public static int getAtFieldStyle(Context ctx) {
-        return getSharedConfigInt(ctx, KEY_AT_FIELD_STYLE, AT_FIELD_STYLE_ABSOLUTE_BARRIER, 0, 2);
+        return getSharedConfigInt(ctx, KEY_AT_FIELD_STYLE, AT_FIELD_STYLE_CLASSIC, 0, 2);
     }
 
     public static void setAtFieldStyle(Context ctx, int style) {
