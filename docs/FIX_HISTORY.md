@@ -4,8 +4,44 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
-| `FIX-138` | 切歌 AT 力場自動展開缺少用戶開關，無法兼顧靜音互動與切歌常開 | `3.33.135` | 新增 `KEY_AT_AUTO_DEPLOY`（預設 `false`）、`SECTOR 02` 第 `12` 項開關及 `AT_AUTO_DEPLOY=7` 非跳轉四層展開，關閉時保留 `resetAtField()` | 待構建與實機驗收 | 源碼靜態核對 |
-| `FIX-137` | AT 力場需二次按壓才能蓄力、提示遮擋封面，且橫屏無障礙文案與 TalkBack 進歌詞路徑未對齊 | `3.33.135` | 新增約 `160ms` `autoChargeTask`、動態 `contentDescription`、`deployAtFromArmed()` 及外置居中提示文案 | 待構建與實機驗收 | 源碼靜態核對 |
+| `FIX-174` | 右上角固定紅色明日香 NERV 徽標，切換至 `EVA-00`/`EVA-01` 時串色 | `3.33.154` | 套用原遮罩補齊「原作三人」與「三機專屬」雙系列共 6 枚透明 WebP 徽標，新增 `KEY_NERV_BADGE_MODE` 與 `SECTOR 02` 第 10 項即時切換 | 待構建與實機驗收 | `v154_dual_series_nerv_badges` |
+| `FIX-173` | 死海文書「修復日誌」卡片左窄欄擠壓標題，與「版本迭代」排版層級不一致 | `3.33.153` | `addFixCard()` 改為與 `addVersionCard()` 一致的全寬標題 → `[狀態徽章] 版本號` → 詳情正文垂直堆疊排版 | 已修復（實機驗收） | `v153_theme2_baseline_closure_and_fix_card_layout` |
+| `FIX-172` | V151 三機截圖顯示 `EVA-01` 底欄偏暗、進度條缺紫綠呼應，`01/02` 反光弧偏弱且豎屏折行歌詞略偏右 | `3.33.152` | 提亮 `EVA-01` `strokeMuted` 至 `argb(175,132,86,224)` 並啟用紫→綠進度條；補 `01/02` 唱片暗色分隔環與微提反光弧；豎屏選中歌詞左右 padding 對稱 `dp(18)` | 已修復（實機驗收） | `v152_secondary_ui_and_screenshot_polish` |
+| `FIX-171` | `DeadSeaScrollsDialog` 外殼硬編碼三元顏色未接入 `UiThemeSpec`，通知欄背景寫死 `#0D0B16` | `3.33.152` | 外殼改由 `UiThemeSpec.of(uiTheme)` 統一讀取；通知欄背景改為中性深曜黑 `#0B0D12` | 已修復（實機驗收） | `v152_secondary_ui_and_screenshot_polish` |
+| `FIX-170` | `EVA-00 蒼藍` 面板與副文案冷白秩序感層次偏近通用藍 | `3.33.151` | 壓深 `UNIT_00` 深海軍藍玻璃底（`214/6,13,24`）、調整冷青白邊框與銀藍副文案，並啟用冷白→冰藍豎向漸變歌詞主條 | 已修復（實機驗收） | `v151_lyric_bar_gradient_and_eva00_polish` |
+| `FIX-169` | V149/V150 歌詞高亮條頂邊橫線右端突兀斷頭，且與上方分割線產生重複線條干擾 | `3.33.151` | 移除頂邊 `drawLine` 與 `edgePaint`，改為緩存式雙色豎向 `LinearGradient` 斜切主條（`EVA-01` 紫→綠、`EVA-02` 橙→紅、`EVA-00` 冷白→冰藍） | 已修復（實機驗收） | `v151_lyric_bar_gradient_and_eva00_polish` |
+| `FIX-168` | `EVA-02 紅蓮` 面板與歌詞高亮缺乏黑紅橙層次，易顯得純紅扁平 | `3.33.150` | 壓深 `UNIT_02` 炭紅玻璃底（`218/18,8,9`）、強化橙紅邊框（`188/255,86,48`）與暖灰玫副文案；為非緊急／非夜航 `EVA-02` 歌詞條啟用琥珀橙頂邊速度線 | 已修復（實機驗收） | `v150_disc_halo2_and_eva02_polish` |
+| `FIX-167` | 唱片外圍僅為分段描邊弧，三機光暈氛圍與玻璃盤面質感不足 | `3.33.150` | `LclSyncTurntableView` 新增緩存式零每幀分配 `RadialGradient` + `SweepGradient` 三機差異化光暈與鏡面反光弧，暫停／CarLite 下零後台重繪 | 已修復（實機驗收） | `v150_disc_halo2_and_eva02_polish` |
+| `FIX-166` | `EVA-01 懸浮` 缺乏紫綠雙能層次細節，面板與當前歌詞高亮仍沿用 1.0 配色 | `3.33.149` | 精修 `UiThemeSpec.UNIT_01` 紫黑玻璃面板與副文案對比度；為 `SlantedLyricBarDrawable` 新增預分配 `edgePaint` 頂邊髮絲線，僅對非緊急／非夜航 `EVA-01` 啟用柔和紫色上沿 | 已修復（實機驗收） | `v149_eva01_polish_and_dead_branch_cleanup` |
+| `FIX-165` | `MainActivity` 多處保留恆為 `true` 的 `isFloat`/`magi3` 死分支且未消費 `UiThemeSpec` 令牌 | `3.33.149` | 移除不可達分支並精簡 `applyLyricRowStyle` 簽名，`applyUiTheme()` 改由 `UiThemeSpec.of(currentUiTheme)` 讀取 `primary`/`panelFill`/`panelStroke`/`roundPlayButton` | 已修復（實機驗收） | `v149_eva01_polish_and_dead_branch_cleanup` |
+| `FIX-164` | `EvaThemeViews` 三處漸變 Shader 於繪製熱路徑反覆新建或未將 `accentColor` 納入緩存鍵 | `3.33.148` | `SlantedLyricBarDrawable` 按 `(w, accentColor)` 緩存、`FloatingSlantSeekBarDrawable` 按 `(left, right, start, end)` 緩存、`EmergencyAlertOverlayView` 徑向漸變按 `(w, h)` 緩存 | 已修復（實機驗收） | 源碼靜態核對 |
+| `FIX-163` | 設置頁主題按鈕順序（`02/00/01`）未遵循固定規格（`00/01/02`）且直接重排會破壞老用戶存儲 ID | `3.33.148` | `MainActivity` 改用 `UiThemeSpec.DISPLAY_ORDER = {1, 2, 0}` 與 `displayIndexOf()` 解耦顯示順序與存儲 ID，升級零錯位、默認仍為初號機 `2` | 已修復（實機驗收） | 源碼靜態核對 |
+| `FIX-162` | 缺乏統一的三主題 2.0 不可變令牌契約，不利於後續消除硬編碼顏色 | `3.33.148` | 新增 `UiThemeSpec.java` 統一收口三主題色彩、邊框、藥丸按鈕與進度條令牌（零每幀分配） | 已修復（實機驗收） | 源碼靜態核對 |
+| `FIX-161` | 開啟車機輕量模式時，`08 // 切歌自動展開 AT 力場` 未聯動關閉仍顯示 `ACTIVE`，且 `uiAnimationsEnabledCached` 未即時同步 | `3.33.146` | `PlaybackPrefs` 擴增 `KEY_CAR_LITE_PREV_AT_AUTO`（兼容舊快照），`MainActivity` 綁定 `syncAtAutoBtn` 並即時同步動效緩存與 `discView.resetAtField()` | 已修復 | V147 審查確認靜態路徑完備 |
+| `FIX-160` | 設置頁沿用全局連續編號，新增 AT 力場選項後 `SECTOR 02`（`12`/`13`）與 `SECTOR 03`（`12`/`13`）發生撞號 | `3.33.145` | 改為各折疊區塊內部獨立從 `01` 起編：`SECTOR 01`（`01`–`04`）、`SECTOR 02`（`01`–`09`）、`SECTOR 03`（`01`–`06`）、`SECTOR 05`（`01`） | 已修復 | 實機截圖確認編號正確 |
+| `FIX-159` | 撕裂突破初版缺乏膜面拉斷張力、掰開過沖重量感、內外層撕裂視差與裂尖應力聚焦 | `3.33.144` | `BreachAtFieldRenderer.java` 新增跨縫張力細絲（逐條崩斷）、`easeBreachOpen`（`4.2%` 過沖）、五層剪切微滯後（最高 `14%`）與裂尖細針高光（零 GC、API 22 安全） | 已修復 | 靜態核對與預覽通過（未接獲異常） |
+| `FIX-158` | 各 AT 力場渲染器重複定義 `AT_*` 狀態常數且缺乏統一介面契約 | `3.33.144` | 新增 `AtFieldRenderer.java` 單一來源介面，`ClassicAtFieldRenderer` 與 `BreachAtFieldRenderer` 實現該介面，`EvaThemeViews` 以介面持有並維持 V138 零改動回退 | 已修復 | 靜態核對通過（未接獲異常） |
+| `FIX-157` | 缺乏獨立的第三槽位「撕裂突破」空間剪切力場渲染器 | `3.33.143` | 新增獨立 `BreachAtFieldRenderer.java`：沿約 `-15°` 輕微斜軸雙瓣錯位剪切撕裂、5 層透視八邊形與琥珀紅受壓裂緣（零 GC、零粒子、API 22 安全） | 已修復 | 訓練員實機驗收通過 |
+| `FIX-156` | AT 力場切換器僅支援 2 槽位，且英文長標籤於窄屏／車機三鍵並排易擁擠 | `3.33.143` | 擴展 `PlaybackPrefs` 至 `0..2`、`EvaThemeViews` 隔離調度與 `try/catch` 回退 V138、`MainActivity` 第 13 項改為三顆單行緊湊中文短名按鈕（`絕對屏障` / `經典力場` / `撕裂突破`） | 已修復 | 訓練員實機驗收通過 |
+| `FIX-155` | V141 CLASSIC 五層間距偏均勻，保持期缺少細微光學動態與受壓色散層次 | `3.33.142` | 指數透視間距、直邊玻璃切面掠光（`drawFacetSheen`）與脈衝峰值瞬時微色散（零 GC、V138 零改動） | 已修復 | 訓練員實機驗收通過 |
+| `FIX-154` | V140 CLASSIC 混用圓弧與波浪八邊形且分塊斷開，偏離原作硬朗正八邊形氣質 | `3.33.141` | 參考 TV 第 19 話力天使名場面重寫為 5 層同軸銳利 22.5° 正八邊形四通道光學輝光帶與透明間隔（零 GC） | 已修復 | 源碼靜態核對 |
+| `FIX-153` | CLASSIC 缺乏連續四階段物理演化（顯現／防禦保持／逐層滯後干涉／非對稱崩解） | `3.33.140` | 展開進度劃分為四階段：錯峰撐開、克制保持、逐層滯後干涉波、非對稱缺口斷開與內縮崩解 | 已修復 | 源碼靜態核對 |
+| `FIX-152` | CLASSIC 初版邊界偏均勻同心八邊形，透明膜層缺乏空間折射與縱深視差 | `3.33.140` | 重構為 5 層獨立中心視差交替結構、64 點擾動八邊形分 8 段繪製及錯位光學折射細弧膜層（零 GC） | 待構建與實機驗收 | 源碼靜態核對 |
+| `FIX-151` | 缺乏獨立於 V138 ABSOLUTE BARRIER 的第二 AT 力場渲染器插槽與異常回退保護 | `3.33.139` | 新增獨立類 `ClassicAtFieldRenderer` 實現多層干涉邊界與近透明膜層初版，並以 `try/catch` 安全回退至未改動的 V138 | 已修復 | 源碼靜態核對 |
+| `FIX-150` | AT 力場樣式無法在設置頁切換，無法在不改動 V138 默認效果的前提下擴展新方案 | `3.33.139` | `PlaybackPrefs` 新增 `at_field_style`（默認 `0`），`SECTOR 02` 新增「`13 // AT 力場樣式（即時切換）`」並即時重置同步 | 待構建與實機驗收 | 源碼靜態核對 |
+| `FIX-149` | AT 膜面網格全屏瞬間出現，缺少從唱片中心向外建立的生成過程 | `3.33.138` | 將六邊形膜面裁切於同步擴張的八邊形邊界內，使用預建網格 Path 與重用的八點裁切 Path，隨屏障半徑由中心向外揭示 | 源碼靜態檢查通過，待 TRAINER 驗收 | V137.1 源碼差異核對 |
+| `FIX-148` | AT 屏障完成後立即交接，穩定展示時間不足 | `3.33.138` | 全屏展開調整為 `1180ms`，擴張完成後保留約 `200ms` FIELD STABILIZATION，再以短尾段淡出並沿用既有 HANDOFF | 源碼靜態檢查通過，待 TRAINER 驗收 | V137.1 源碼差異核對 |
+| `FIX-147` | 屏障擴張與膜面顯示不同步，視覺像邊框與背景網格分別出現 | `3.33.138` | 將雙層八邊形邊界與膜面揭示綁定同一 eased radius，採平滑起步／收束曲線；不新增渲染元件 | 源碼靜態檢查通過，待 TRAINER 驗收 | V137.1 源碼差異核對 |
+| `FIX-146` | 全屏 AT 展開缺少屏障穩定態與完整視覺交接節奏 | `3.33.137` | 展開動畫調整為 `680ms`，尾段形成短暫 FIELD STABILIZATION，再沿用既有 HANDOFF 回調進入歌詞頁；CarLite 復用既有節流策略 | 源碼靜態檢查通過，待 TRAINER 驗收 | V137 源碼差異核對 |
+| `FIX-145` | AT 屏障缺少能量節點傳遞與膜面結構，視覺仍偏衝擊波 | `3.33.137` | 八頂點按展開進度依序點亮；加入低透明度稀疏六邊形能量膜，網格 Path 僅在 View 尺寸變化時預建 | 源碼靜態檢查通過，待 TRAINER 驗收 | V137 源碼差異核對 |
+| `FIX-144` | AT 全屏展開仍呈現為普通八邊形擴散線，缺少屏障輪廓 | `3.33.137` | DEPLOYING 改為雙層平行八邊形屏障邊界，加入短促 CORE IGNITION 與邊界光學間距 | 源碼靜態檢查通過，待 TRAINER 驗收 | V137 源碼差異核對 |
+| `FIX-143` | 全屏 AT 展開半徑以屏幕對角線估算，唱片偏心時可能無法覆蓋最遠角落；幀統計混用 Animator 回調 | `3.33.136` | 以唱片中心至四角最大距離及正八邊形方向支撐半徑計算終點；在 `onDraw()` 記錄實際 Canvas 幀間隔 | 已通過（TRAINER 驗收） | V136 驗收通過 |
+| `FIX-142` | 220ms 切歌防抖提前返回，可能令上一首 AT 動畫殘留覆蓋新曲目 | `3.33.136` | 新曲目事件優先，先遞增 `atGeneration` 並取消舊動畫，再啟動當前曲目動畫 | 已通過（TRAINER 驗收） | V136 驗收通過 |
+| `FIX-141` | 總動效關閉、CarLite 關閉動效或 Activity 暫停時未必清理 AT 狀態 | `3.33.136` | 動效關閉、切歌及 `onPause()` 統一呼叫 `resetAtField()`；自動展開受總動效開關約束 | 已通過（TRAINER 驗收） | V136 驗收通過 |
+| `FIX-140` | AT 長按從延遲任務執行時才起算，IDLE／RIPPLE 與 ARMED 的實際長按時間不一致，短按未統一走 click 語義 | `3.33.136` | 從首次 `ACTION_DOWN` 保存單調時鐘起點；550ms 統一閾值；ACTION_UP 補判定；短按呼叫 `performClick()` | 已通過（TRAINER 驗收） | V136 驗收通過 |
+| `FIX-139` | `setPortraitLyricsExpanded()` 引用未定義 `portrait`，造成 Java 編譯阻斷 | `3.33.136` | 改用既有 `isPortraitUi` 欄位生成方向文案 | 已通過（TRAINER 驗收） | V136 驗收通過 |
+| `FIX-138` | 切歌 AT 力場自動展開缺少用戶開關，無法兼顧靜音互動與切歌常開 | `3.33.135` | 新增 `KEY_AT_AUTO_DEPLOY`（預設 `false`）、`SECTOR 02` 第 `12` 項開關及 `AT_AUTO_DEPLOY=7` 非跳轉四層展開，關閉時保留 `resetAtField()` | 已通過（TRAINER 驗收） | 源碼靜態核對 |
+| `FIX-137` | AT 力場需二次按壓才能蓄力、提示遮擋封面，且橫屏無障礙文案與 TalkBack 進歌詞路徑未對齊 | `3.33.135` | 新增約 `160ms` `autoChargeTask`、動態 `contentDescription`、`deployAtFromArmed()` 及外置居中提示文案 | 已通過（TRAINER 驗收） | 源碼靜態核對 |
 | `FIX-136` | 全螢幕 AT 展開與切歌自動觸發可能造成額外開銷或過期回調誤跳轉 | `3.33.134` | 移除切歌自動完整展開改為 `resetAtField()`；`DEPLOYING` 精簡為兩層八邊形並臨時用 `postInvalidateOnAnimation()` 後恢復 `30ms` 節流，補 `atGeneration`、幀間隔日誌及 `onPause`/`onConfigurationChanged` 清理 | 已修復 | 源碼靜態核對 |
 | `FIX-135` | 唱片封面缺乏分階段 AT 力場互動入口，易與既有操作或無障礙語意衝突 | `3.33.134` | 在唯一 `LclSyncTurntableView` 實現七態互動與單調時鐘 `550ms` 蓄力；補齊 `touchSlop`／多指／`CANCEL` 清理、`performClick()` 與無障礙提示，動效關閉直進歌詞頁 | 已修復 | 源碼靜態核對 |
 | `FIX-134` | AT 力場每幀分配陣列並計算 32 次三角函數，缺乏節流與不可見跳過 | `3.33.133` | 靜態配色常數、預建單位正八邊形 `Path` 與 `cos`/`sin` 查表，復用 `minFrameIntervalMs`（30ms/15ms）節流與可見性／220ms 防抖 | 已修復 | 源碼靜態核對 |

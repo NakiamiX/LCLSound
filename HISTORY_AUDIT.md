@@ -1,3 +1,5 @@
+- **V156 (`3.33.156` / `33456`, 2026-12-23)**: `FIX-176` — 刪除舊版 `nerv_pilot_unit00/01.webp` 與 `nerv_asuka_logo.webp`，重做為官方無字 SVG「經典純標」系列（`nerv_classic_unit00/01/02.webp`）；全量 6 枚新徽標統一壓縮為 `280×262` RGBA WebP（`q=85, alpha=90`，`134.0 KB`）；按鈕文案改為 `經典純標`；轉正 V155／`FIX-175`；AT FIELD 與 13 篇敘事零改動。
+- **V155 (`3.33.155` / `33455`, 2026-12-23)**: `FIX-175` — 刪除舊版三機機甲 `nerv_unit_00/01/02.webp`，替換為定稿 `v7d` 官方無字 SVG 遮罩 × 三機吉祥物徽標（鯨魚娘 `v7b`、哈基米 `0.96x`、白龍娘 `0.94x` 奶白銀髮紅橙角 `O O` 流口水）；原作三人暫定保留；AT FIELD 與 13 篇敘事零改動。
 # HISTORY_AUDIT — 历史版本与修复整合审计报告
 
 ## 资料来源
@@ -194,3 +196,86 @@
 - 歸檔統計：`versions=114`、`fixes=138`、`timeline=54`、`narrative_works=13`、`CRC32=84B90B71`、`canonicalBytes=176842`。
 - 變更範圍：優化 AT 力場一按到底蓄力、提示文案外置居中、橫豎屏動態無障礙與 TalkBack 展開，並新增「12 // 切歌自動展開 AT 力場」開關（預設關閉）。
 - 打包修復：統一使用 `relative_to()` 保留 `.github`／`.gitignore`／`.gitattributes` 前導點。
+
+## V139（3.33.139 / 33439）階段審計（2026-12-23）
+- 歸檔統計：`versions=118`、`fixes=151`、`timeline=59`、`narrative_works=13`、`CRC32=C7C3C155`、`canonicalBytes=186859`。
+- 變更範圍：新增 `at_field_style` 切換器（默認 `ABSOLUTE BARRIER`、第二項 `CLASSIC`）及獨立 `ClassicAtFieldRenderer.java`（含異常安全回退）；V138 `ABSOLUTE BARRIER` 原始實現零改動。
+- 歸檔衛生：收斂 V135–V138 `versions[].status` 為短枚舉、補齊 `V137`/`V138` `timeline` 節點、打包排除 `scripts/__pycache__/`。
+
+## V140（3.33.140 / 33440）階段審計（2026-12-23）
+- 歸檔統計：`versions=119`、`fixes=153`、`timeline=60`、`narrative_works=13`、`CRC32=37FABA39`、`canonicalBytes=189789`。
+- 保護驗證：`EvaThemeViews.java`、`MainActivity.java`、`PlaybackPrefs.java` 與 V139 位元組完全一致；V138 `ABSOLUTE BARRIER` 零改動。
+- 變更範圍：僅重構 `ClassicAtFieldRenderer.java`，未實現特殊機制（侵蝕、反轉、異常空間、Anti-AT FIELD、精神攻擊）。
+
+## V141（3.33.141 / 33441）階段審計（2026-12-23）
+- 歸檔統計：`versions=120`、`fixes=154`、`timeline=61`、`narrative_works=13`、`CRC32=2DF5FD27`、`canonicalBytes=191767`。
+- 保護驗證：`EvaThemeViews.java`、`MainActivity.java`、`PlaybackPrefs.java` 與 V140／V139 位元組完全一致。
+
+## V142（3.33.142 / 33442）階段審計（2026-12-23）
+- 歸檔統計：`versions=121`、`fixes=155`、`timeline=62`、`narrative_works=13`、`CRC32=2EEE5ED7`、`canonicalBytes=193746`。
+- 保護驗證：`EvaThemeViews.java`、`MainActivity.java`、`PlaybackPrefs.java` 與 V141 位元組完全一致。
+
+
+## V143（3.33.143 / 33443）階段審計（2026-12-23）
+- 新增第三槽位 `AT_FIELD_STYLE_BREACH = 2`（`撕裂突破`）：`PlaybackPrefs` 範圍擴至 `0..2`，`EvaThemeViews` 增加獨立 `BreachAtFieldRenderer` 分發與 `try/catch` 回退至 V138，`MainActivity` 第 13 項改為三顆緊湊中文短名按鈕（`絕對屏障` / `經典力場` / `撕裂突破`）。
+- 新增獨立 `BreachAtFieldRenderer.java`：約 `-15°` 輕微斜向雙瓣錯位剪切撕裂、5 層指數透視八邊形、琥珀紅受壓裂緣與峰值瞬時微色散；零粒子、零模糊、零每幀分配，API 22 安全。
+- 保護核對：`ClassicAtFieldRenderer.java` 與 V142 位元組完全一致；V138 `drawAtAbsoluteBarrier` 繪製邏輯零改動；13 篇敘事作品零修改。
+- 文檔同步：`CHANGELOG.md`、`docs/VERSION_HISTORY.md`、`docs/FIX_HISTORY.md`、`docs/FEATURE_HISTORY.md`、`README.md`、`HISTORY_AUDIT.md` 與 `app/src/full/assets/magi_archive.json` 同步完成；`docs/BUILD_AND_RELEASE.md` 構建命令與 APK 命名規則無變更，未做無意義修改。
+
+
+## V144（3.33.144 / 33444）階段審計（2026-12-23）
+- 架構收口（Phase A）：新增 `AtFieldRenderer.java` 統一介面與 `AT_*` 單一來源常數，`ClassicAtFieldRenderer`（零數學改動）與 `BreachAtFieldRenderer` 共同實現；`EvaThemeViews` 保持 V138 `drawAtAbsoluteBarrier` 零改動與異常回退。
+- 撕裂突破四項精修：`BreachAtFieldRenderer.java` 補齊跨縫張力細絲（`0.18–0.46` 逐條崩斷）、`easeBreachOpen`（`4.2%` 過沖回彈）、五層剪切微滯後（最高 `14%`）、裂尖細針高光；維持單 Canvas、API 22 安全與零每幀分配。
+- 文檔同步：`CHANGELOG.md`、`docs/VERSION_HISTORY.md`、`docs/FIX_HISTORY.md`、`docs/FEATURE_HISTORY.md`、`README.md`、`HISTORY_AUDIT.md` 與 `magi_archive.json` 同步完成；`docs/BUILD_AND_RELEASE.md` 無構建流程變更，未做修改。
+
+
+## V145（3.33.145 / 33445）階段審計（2026-12-23）
+- 修復設置頁子選項編號碰撞：改為各折疊區塊內部獨立從 `01` 起編（`SECTOR 01`: `01`–`04`；`SECTOR 02`: `01`–`09`；`SECTOR 03`: `01`–`06`；`SECTOR 05`: `01`），僅改動 `MainActivity.java` 16 處標籤字串與 `app/build.gradle`。
+- 所有 AT 力場渲染器、`PlaybackPrefs`、`docs/BUILD_AND_RELEASE.md` 與 13 篇敘事作品均無改動。
+
+
+## V146（3.33.146 / 33446）階段審計（2026-12-23）
+- 修復實機截圖發現的 CarLite 聯動遺漏：`08 // 切歌自動展開 AT 力場` 納入快照保存／恢復與 `syncAtAutoBtn` 同步；開啟／關閉 CarLite 時即時更新 `uiAnimationsEnabledCached` 與 `discView.resetAtField()`。
+- `PlaybackPrefs` 兼容舊快照（缺省 `false`），僅改動 `PlaybackPrefs.java`、`MainActivity.java` 與 `app/build.gradle`。
+
+
+## V147（純只讀審查）→ V148（3.33.148 / 33448）階段審計（2026-12-23）
+- `V147` 完成全量只讀源碼審查與視覺資產盤點，無代碼修改、無 ZIP 打包。
+- `V148` 落地三主題 2.0 基礎階段：新增 `UiThemeSpec.java`、通過 `DISPLAY_ORDER = {1, 2, 0}` 修復設置頁主題按鈕順序（保留存儲 ID `0/1/2` 零遷移風險），並緩存 `EvaThemeViews.java` 三處繪製熱路徑漸變 Shader。
+- 保護核對：`AtFieldRenderer.java`、`ClassicAtFieldRenderer.java`、`BreachAtFieldRenderer.java` 與 V146 位元組完全一致；V138 `drawAtAbsoluteBarrier` 與 13 篇敘事作品零改動。
+
+## V149 追加審計（2026-12-23）
+- **版本**：`3.33.149` / `33449`（`versions = 127`、`fixes = 166`、`timeline = 68`、`narrative_works = 13`）。
+- **死海文書規範 JSON**：`canonicalBytes = 207674`、`CRC32 = AD08E29F`。
+- **變更核對**：清理 `MainActivity.java` 恆為 `true` 的 `isFloat` / `magi3` 死分支並接入 `UiThemeSpec` 令牌；精修 `UNIT_01` 面板色彩並在 `SlantedLyricBarDrawable` 新增零每幀分配可選頂邊髮絲線。
+- **保護邊界確認**：`AtFieldRenderer.java`、`ClassicAtFieldRenderer.java`、`BreachAtFieldRenderer.java` 與 V146/V148 位元組完全一致；V138 `drawAtAbsoluteBarrier` 未觸碰。
+
+## V150 追加審計（2026-12-23）
+- **版本**：`3.33.150` / `33450`（`versions = 128`、`fixes = 168`、`timeline = 69`、`narrative_works = 13`）。
+- **死海文書規範 JSON**：`canonicalBytes = 210085`、`CRC32 = 43557704`。
+- **變更核對**：`LclSyncTurntableView` 新增三機差異化緩存光暈 2.0 與外沿鏡面反光弧；精修 `UiThemeSpec.UNIT_02` 炭紅底色與 `EVA-02` 歌詞高亮條琥珀橙速度線。
+- **保護邊界確認**：`AtFieldRenderer.java`、`ClassicAtFieldRenderer.java`、`BreachAtFieldRenderer.java` 與 V146/V148/V149 位元組完全一致；V138 `drawAtAbsoluteBarrier` 未觸碰。
+
+## V151 追加審計（2026-12-23）
+- **版本**：`3.33.151` / `33451`（`versions = 129`、`fixes = 170`、`timeline = 70`、`narrative_works = 13`）。
+- **死海文書規範 JSON**：`canonicalBytes = 212194`、`CRC32 = 6653500E`。
+- **變更核對**：依 V150 實機截圖移除歌詞條突兀頂邊橫線並改用緩存式雙色豎向漸變斜切主條；精修 `UiThemeSpec.UNIT_00` 深藍冷白秩序感。
+- **保護邊界確認**：`AtFieldRenderer.java`、`ClassicAtFieldRenderer.java`、`BreachAtFieldRenderer.java` 與 V146–V150 位元組完全一致；V138 `drawAtAbsoluteBarrier` 未觸碰。
+
+## V152 追加審計（2026-12-23）
+- **版本**：`3.33.152` / `33452`（`versions = 130`、`fixes = 172`、`timeline = 71`、`narrative_works = 13`）。
+- **死海文書規範 JSON**：`canonicalBytes = 214697`、`CRC32 = 6CAC587D`。
+- **變更核對**：死海文書外殼接入 `UiThemeSpec`，通知欄背景調整為 `#0B0D12`；完成 V151 截圖識別之 3 處微精修（`EVA-01` 底欄描邊與紫→綠進度條、`01/02` 唱片暗邊分隔與反光弧、豎屏選中歌詞對稱 padding）。右上角 NERV 徽標暫緩。
+- **保護邊界確認**：`AtFieldRenderer.java`、`ClassicAtFieldRenderer.java`、`BreachAtFieldRenderer.java` 與 V146–V151 位元組完全一致；V138 `drawAtAbsoluteBarrier` 未觸碰。
+
+## V153 追加審計（2026-12-23）
+- **版本**：`3.33.153` / `33453`（`versions = 131`、`fixes = 173`、`timeline = 72`、`narrative_works = 13`）。
+- **死海文書規範 JSON**：`canonicalBytes = 216320`、`CRC32 = C42ADF96`。
+- **清帳結論**：V148–V152（`FIX-162`–`FIX-172`）經訓練員實機截圖驗收「整體滿意」正式轉正；`FIX-173` 統一修復日誌卡片排版對齊版本迭代；V146 CarLite 5 項聯動未單獨回報，維持待驗誠實標註；右上角 NERV 徽標留待下次討論。
+- **保護邊界確認**：`AtFieldRenderer.java`、`ClassicAtFieldRenderer.java`、`BreachAtFieldRenderer.java` 與 V146–V152 位元組完全一致；V138 `drawAtAbsoluteBarrier` 未觸碰。
+
+## V154 追加審計（2026-12-23）
+- **版本**：`3.33.154` / `33454`（`versions = 132`、`fixes = 174`、`timeline = 73`、`narrative_works = 13`）。
+- **死海文書規範 JSON**：`canonicalBytes = 218165`、`CRC32 = 734CC50F`。
+- **變更核對**：新增 5 枚套用原遮罩的透明 WebP 徽標（保留原 `nerv_asuka_logo.webp`），設置頁 `SECTOR 02` 新增第 10 項「原作三人／三機專屬」即時切換；`V153`/`FIX-173` 驗收轉正。
+- **保護邊界確認**：`AtFieldRenderer.java`、`ClassicAtFieldRenderer.java`、`BreachAtFieldRenderer.java` 與 V146–V153 位元組完全一致；V138 `drawAtAbsoluteBarrier` 未觸碰。

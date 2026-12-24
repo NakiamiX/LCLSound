@@ -1,4 +1,148 @@
-## 3.33.135 (33435) · 2026-12-23 · 源码候選／待構建與實機驗收
+## 3.33.156 (33456) — 2026-12-23
+- **「原作三人」重做為「經典純標」（`FIX-176`）**：
+  - 刪除舊版 `nerv_pilot_unit00.webp`、`nerv_pilot_unit01.webp` 與 `nerv_asuka_logo.webp`，程式碼零殘留引用。
+  - 新增三枚官方無字版 SVG（`1000211788.svg` 去底字）純享主題漸變徽標：`nerv_classic_unit00.webp`（`22864 B`，蒼藍）、`nerv_classic_unit01.webp`（`23492 B`，紫綠雙色）、`nerv_classic_unit02.webp`（`22402 B`，紅蓮琥珀），附高光內描邊與柔和外發光。
+  - **全量徽標輕量化**：6 枚新徽標（經典純標＋三機專屬 `nerv_unit_00/01/02.webp`）統一壓縮為 `280×262` RGBA WebP（`q=85, alpha=90`），總體積由 `264.1 KB` 降至 **`134.0 KB`**（省 `130.1 KB` / `49.3%`），解碼記憶體降為約 `44%`。
+  - 設定面板 `SECTOR 02 // 10` 左側文案同步改為 **`經典純標`**，右側 **`三機專屬`** 保留 V155 已驗收定稿。
+- **基線轉正**：V155（`FIX-175`）三機實機截圖與死海文書 `CRC32 C5DFC82D` 驗收通過轉正。
+- **AT FIELD 保護邊界與 13 篇敘事作品零改動**。
+
+## 3.33.155 (33455) — 2026-12-23
+- **三機專屬 NERV 徽標定稿替換（`FIX-175`）**：刪除舊版機甲圖 `nerv_unit_00/01/02.webp`，替換為官方無字 SVG 遮罩（`1000211788.svg` 去底字，`420×393` RGBA）× `1000211035.png` 基準人設的定稿三枚徽標（`v7d`）：
+  - `EVA-00 蒼藍` → 鯨魚娘（`v7b` 右移）：完整半眯眼 `:3` 表情、女仆發帶與深海光束延伸進 `R` 與下半葉。
+  - `EVA-01 懸浮` → 哈基米貓娘（`0.96x`）：雙貓耳、丸子頭、四角星髮飾與笑眼，星空露肩裙與紫綠極光延伸進 `RV`。
+  - `EVA-02 紅蓮` → 白龍娘（`0.94x`）：奶白銀髮色、紅橙漸變彎角（三倍速概念）、`O O` 空白圓眼流口水表情、梅花流蘇與火焰速度線延伸進 `RV`。
+- 原作三人（`nerv_pilot_unit00/01`、`nerv_asuka_logo`）暫定保留未動。
+- **AT FIELD 保護邊界零改動**（`AtFieldRenderer` / `ClassicAtFieldRenderer` / `BreachAtFieldRenderer`），13 篇敘事作品零改動。
+
+## 3.33.154 (33454) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 新增右上角 **NERV 徽標雙系列聯動**（`FIX-174`）：
+  - 沿用原 `nerv_asuka_logo.webp`（`420×393` RGBA）的半葉＋襯線字遮罩，補齊 5 枚同規格透明 WebP（`nerv_pilot_unit00`、`nerv_pilot_unit01`、`nerv_unit_00`、`nerv_unit_01`、`nerv_unit_02`），原版明日香徽標完整保留；暗底加入主題色漸變提亮，確保三主題下 `N E / R V` 字樣清晰。
+  - `PlaybackPrefs` 新增 `KEY_NERV_BADGE_MODE`（默認 `0 = 原作三人`、`1 = 三機專屬`）；設置頁 `SECTOR 02` 擴充至 `10項`，新增 `10 // 右上角 NERV 徽標（即時切換）`。
+- 依訓練員確認「驗收通過」，將 **V153**（`FIX-173`）正式轉正。
+- AT FIELD 三套樣式文件與 V138 `drawAtAbsoluteBarrier` 位元組零改動；13 篇敘事作品零改動。
+
+## 3.33.153 (33453) · 2026-12-23 · 三主題 2.0 穩定基線收口（含修復日誌排版統一）
+- 統一 `DeadSeaScrollsDialog.java`（`full` 味）「修復日誌」卡片排版對齊「版本迭代」：全寬標題 → `[狀態徽章] 版本號` → 詳情正文，消除左窄欄擠壓折行（`FIX-173`）。
+- 依實機驗收截圖與「整體滿意」確認，將 **V148–V152**（`3.33.148`–`3.33.152`）及 **`FIX-162`–`FIX-172`** 正式轉正為穩定基線狀態。
+- 未單獨回報之 `V146` CarLite 5 項聯動維持誠實待驗；右上角明日香 NERV 徽標依指示留待下次討論。
+- AT FIELD 三套樣式文件與 V138 `drawAtAbsoluteBarrier` 位元組零改動；13 篇敘事作品零改動。
+
+## 3.33.152 (33452) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 推進三主題 2.0 第五階段（死海文書與通知欄令牌統一 + 實機截圖細節精修）：
+  - `DeadSeaScrollsDialog.java`（`full` 味）外殼底色、邊框、標題色與分隔線改由 `UiThemeSpec.of(uiTheme)` 統一讀取；`notification_player_car.xml` 背景改為中性深曜黑 `#0B0D12`（三機協調、API 22 安全）。
+  - 依 V151 三機實機截圖精修：
+    - `EVA-01` 底欄與 4 顆按鈕描邊提亮至 `argb(175,132,86,224)`，與 `EVA-00`/`EVA-02` 齊平；進度條接入 `UiThemeSpec.UNIT_01` 紫→綠漸變。
+    - `EVA-01`/`EVA-02` 唱片外沿新增極細暗色分隔環，並微提鏡面反光弧透明度（`150`/`155`）。
+    - 豎屏選中歌詞左右 padding 對稱調整為 `dp(18)`，優化兩行折行時的視覺居中。
+  - 右上角明日香 NERV 徽標依指示暫緩改動。
+- AT FIELD 三套樣式文件與 V138 `drawAtAbsoluteBarrier` 位元組零改動；13 篇敘事作品零改動。
+
+## 3.33.151 (33451) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 推進三主題 2.0 第四階段（歌詞高亮雙色斜切主條修復 + `EVA-00 蒼藍` 精修）：
+  - 依 V150 實機截圖反饋，移除 `SlantedLyricBarDrawable` 頂邊突兀斷頭橫線（`edgePaint`），消除與上方分割線的視覺衝突。
+  - 左側斜切主條改用緩存式豎向雙色 `LinearGradient`（按 `w/h/accentColor/secondaryBarColor` 緩存，零每幀分配）：`EVA-01` 紫→綠、`EVA-02` 琥珀橙→紅、`EVA-00` 冷白→冰藍；緊急／夜航模式保持單色。
+  - 精修 `UiThemeSpec.UNIT_00` 深藍冷白秩序感配色（`panelFill = argb(214,6,13,24)`、`panelStroke = argb(176,118,198,242)`、`mutedText = rgb(168,194,214)`、`pillInactiveFill = rgb(8,18,32)`）。
+- AT FIELD 三套樣式文件與 V138 `drawAtAbsoluteBarrier` 位元組零改動；13 篇敘事作品零改動。
+
+## 3.33.150 (33450) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 推進三主題 2.0 第三階段（三機唱片光暈 2.0 + `EVA-02 紅蓮` 精修）：
+  - `EvaThemeViews.LclSyncTurntableView` 新增零每幀分配、零 `BlurMaskFilter` 的緩存式 `RadialGradient` + `SweepGradient` 唱片光暈 2.0（按 `cx/cy/outerR/themeMode/emergencyMode` 緩存）：
+    - `EVA-01 懸浮`：深紫黑底暈 + 紫綠雙旋相干光帶 + 對角淡白鏡面高光弧。
+    - `EVA-02 紅蓮`：暗炭紅底暈 + 不對稱橙紅余燼甩尾光弧 + 暖白鏡面高光弧。
+    - `EVA-00 蒼藍`：低飽和深藍底暈 + 極窄冷白精密雷達掃掠 + 冷白全圓細邊框。
+    - 緊急模式平滑切換暗紅；完全複用既有旋轉角驅動，暫停與 CarLite 模式下零額外後台重繪。
+  - 精修 `UiThemeSpec.UNIT_02` 黑紅橙層次（避免大面積純紅），並在 `MainActivity.applyLyricRowStyle()` 為非緊急／非夜航 `EVA-02` 當前歌詞高亮條啟用琥珀橙頂邊速度線。
+- AT FIELD 三套樣式文件與 V138 `drawAtAbsoluteBarrier` 位元組零改動；13 篇敘事作品零改動。
+
+## 3.33.149 (33449) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 推進三主題 2.0 第二階段（`EVA-01 懸浮` 精修 + 死分支清理）：
+  - 清理 `MainActivity.java` 多處恆為 `true` 的硬編碼 `isFloat` / `magi3` 死分支（`applyUiTheme`、`applyCombatAndEmergencyState`、`trackTitleView` 與 `applyLyricRowStyle` 參數簽名精簡），移除不可達路徑。
+  - `applyUiTheme()` 改為直接消費 `UiThemeSpec.of(currentUiTheme)` 的 `primary`、`panelFill`、`panelStroke` 與 `roundPlayButton` 令牌。
+  - 精修 `UiThemeSpec.UNIT_01` 紫綠能量平衡（`panelFill = argb(198,10,9,20)`、`panelStroke = argb(168,138,92,232)`、`mutedText = rgb(162,154,194)`）。
+  - `EvaThemeViews.SlantedLyricBarDrawable` 新增零每幀分配的可選頂邊髮絲線 `edgePaint`，非緊急／非夜航模式下僅對 `EVA-01` 繪製柔和紫色上沿微光（`argb(140,148,74,255)`）。
+- AT FIELD 三套樣式文件與 V138 `drawAtAbsoluteBarrier` 位元組零改動；13 篇敘事作品零改動。
+
+## 3.33.148 (33448) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 啟動三主題 2.0 基礎階段（註：`V147` 為純只讀源碼審查與資產盤點里程碑，無代碼包）：
+  - 新增不可變 `UiThemeSpec.java` 令牌契約（統一背景、面板、主副強調色、未選中藥丸色與進度條雙色，零每幀分配）。
+  - 設置頁主題按鈕顯示順序固定調整為 `EVA-00 蒼藍` → `EVA-01 懸浮` → `EVA-02 紅蓮`；通過 `DISPLAY_ORDER = {1, 2, 0}` 與持久化 ID 完全解耦，升級用戶既有主題偏好零錯位，首次安裝默認仍為 `EVA-01 懸浮`（ID=`2`）。
+  - 緩存 `EvaThemeViews.java` 三處繪製熱路徑漸變 Shader（`SlantedLyricBarDrawable` 按寬度+主色緩存、`FloatingSlantSeekBarDrawable` 雙色漸變緩存、`EmergencyAlertOverlayView` 徑向漸變按尺寸緩存），消除繪製期分配與切主題殘影隱患。
+- AT FIELD 三套樣式（`AtFieldRenderer` / `ClassicAtFieldRenderer` / `BreachAtFieldRenderer` / V138 `drawAtAbsoluteBarrier`）與 13 篇敘事作品零改動。
+
+## 3.33.146 (33446) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 修復車機輕量模式（CarLite）聯動遺漏：`SECTOR 02` 的 `08 // 切歌自動展開 AT 力場` 納入 `PlaybackPrefs` CarLite 快照（`KEY_CAR_LITE_PREV_AT_AUTO`），開啟輕量模式時自動同步關閉為 `OFFLINE`，關閉時按原快照狀態恢復，並支援輕量模式期間手動切換同步更新快照。
+- 開啟／關閉車機輕量模式時即時同步 `uiAnimationsEnabledCached`、`uiRuntimeFlagsInitialized` 並呼叫 `discView.resetAtField()`，消除緊接切歌時可能的狀態同步延遲。
+- 所有 AT 力場渲染器、設置頁獨立編號與 13 篇敘事作品零改動。
+
+## 3.33.145 (33445) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 修復設置頁跨折疊區全局編號碰撞問題：改為各折疊區塊內部獨立從 `01` 起編，後續任何單一區塊增刪子項不再影響其他區塊編號。
+  - `SECTOR 01`（4 項）：保持 `01`–`04`。
+  - `SECTOR 02`（9 項）：`05`–`13` 改為 `01`–`09`。
+  - `SECTOR 03`（6 項）：`12`–`17` 改為 `01`–`06`（含同步偏移格式化字串）。
+  - `SECTOR 05`：`18` 改為 `01`。
+- 所有 AT 力場渲染器、`PlaybackPrefs` 與 13 篇敘事作品零改動。
+
+## 3.33.144 (33444) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 新增 `AtFieldRenderer` 統一介面與狀態常數單一來源（`AT_IDLE`–`AT_AUTO_DEPLOY` 與樣式槽位），`ClassicAtFieldRenderer`（僅加介面宣告，繪製數學零改動）與 `BreachAtFieldRenderer` 統一實現；`EvaThemeViews` 保留 V138 `drawAtAbsoluteBarrier` 零改動與異常回退。
+- `BreachAtFieldRenderer` 四項精修：跨縫張力細絲（`0.18–0.46` 隨間距拉伸並逐條崩斷）、掰開力量過沖回彈曲線（約 `4.2%` 過沖）、五層八邊形剪切微滯後（外先內後最高約 `14%` 視差）、裂尖細針高光（蓄力與展開前段）。
+- 單 Canvas、API 22 安全、零粒子／零模糊／零每幀分配；13 篇敘事作品零修改。
+
+## 3.33.143 (33443) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 擴展 AT 力場樣式為三槽位架構：`PlaybackPrefs` 新增 `AT_FIELD_STYLE_BREACH = 2`（範圍 `0..2`），`EvaThemeViews` 增加獨立 `BreachAtFieldRenderer` 調度與 `try/catch` 安全回退，保護既有 `0 = 絕對屏障`（V138）與 `1 = 經典力場`（V142）零改動。
+- 設置頁 `SECTOR 02` 第 13 項改為三顆緊湊中文短名按鈕：「`絕對屏障` / `經典力場` / `撕裂突破`」（Toast 保留中英全名對照），確保窄屏與 `1024×600` 橫屏單行整齊排布。
+- 新增獨立 `BreachAtFieldRenderer.java`：沿約 `-15°` 輕微斜軸進行雙瓣錯位剪切撕裂（`clipPath` 互補半平面裁切、5 層指數透視八邊形走廊、受壓琥珀紅裂緣與暖白切割內芯、峰值瞬時微色散），單 Canvas、API 22 安全、零粒子／零模糊／零每幀分配。
+- `ClassicAtFieldRenderer.java` 與 V138 `drawAtAbsoluteBarrier` 繪製邏輯零改動；13 篇敘事作品零修改。
+
+## 3.33.142 (33442) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 指數透視走廊縱深：`ClassicAtFieldRenderer.java` 將 5 層正八邊形半徑比例調整為外寬內密（`1.00 / 0.72 / 0.51 / 0.37 / 0.27`），拉開立體走廊般的縱深感。
+- 直邊玻璃切面掠光：於保持與干涉期（`0.30–0.84`），在最外兩層的筆直八邊形邊緣滑過細亮暖白高光段（對稱錯峰），保持直線銳利、無波浪與粒子。
+- 瞬時光學微色散：僅在徑向脈衝峰值期讓外層深琥珀光暈微向外偏（`+1.25dp`）、細亮暖白內芯微向內偏（`-0.90dp`）並帶極細琥珀紅邊緣色散，零每幀分配。
+- V138 `ABSOLUTE BARRIER` 與既有互動／切換器文件位元組零改動。
+
+## 3.33.141 (33441) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 參考 TV 第 19 話力天使名場面重寫 `ClassicAtFieldRenderer.java`：移除 V140 不協調的圓形弧線、正弦波浪擾動、八段虛線切塊、隨機偏心視差與浮動頂點圓點，改為統一、銳利的 5 層同軸 22.5° 正八邊形光學輝光帶。
+- 採用四通道無模糊光學輝光帶（寬幅淡琥珀光暈 → 中層橙金帶 → 銳利結構邊 → 細亮暖白內芯）與乾淨低透明空間膜層間隔，零每幀分配，API 22 安全。
+- 四階段演化：`0.00–0.36` 由內而外俐落展開、`0.36–0.62` 穩定保持、`0.62–0.80` 由外而內徑向壓力脈衝、`0.80–1.00` 逐層乾脆退場。
+- V138 `ABSOLUTE BARRIER` 與既有互動／切換器文件位元組零改動；未實現手撕／侵蝕等特殊機制。
+
+## 3.33.140 (33440) · 2026-12-23 · 源码候選／待構建與實機驗收
+- `CLASSIC` 五層空間視差重構：獨立的 `ClassicAtFieldRenderer.java` 改為 5 層交替結構（橙色干涉邊界與近透明折射膜層），每層具備獨立中心視差偏移與運動相位，不再是同心圓盾牌。
+- 非均勻干涉邊界與輕量折射膜層：預採樣 64 點單位八邊形並疊加諧波擾動，分 8 段動態調製亮度與線寬；膜層採極低透明度光暈與錯位暖白／琥珀折射細弧（單 `Canvas`，零粒子、零模糊、零截圖重採樣、零每幀分配）。
+- 連續四階段物理演化：`0.00–0.38` 力場顯現、`0.38–0.62` 絕對防禦克制保持、`0.62–0.80` 逐層滯後干涉波、`0.80–1.00` 非對稱缺口斷開崩解。
+- V138 `ABSOLUTE BARRIER` 與既有互動／切換器文件位元組零改動；侵蝕突破／反轉／Anti-AT FIELD 等特殊機制保持未實現狀態。
+
+## 3.33.139 (33439) · 2026-12-23 · 源码候選／待構建與實機驗收
+- 新增設置項「`13 // AT 力場樣式（即時切換）`」（`SECTOR 02` 更新為 `9項`）：預設 `0 = ABSOLUTE BARRIER`（完整保留 V138 原始實現），第二項 `1 = CLASSIC`（獨立渲染器插槽），切換時自動重置當前動畫狀態。
+- 新增獨立 `ClassicAtFieldRenderer.java`：獨享私有 `Paint`、`Path` 與三角函數查表，與 V138 `ABSOLUTE BARRIER` 零共享可變狀態；異常時自動安全回退至 V138 默認路徑。
+- `CLASSIC` 初版骨架採用橙色干涉邊界與近透明空間膜層交替排列、層間運動相位差、展開後短暫保持與逐層失穩消散；單 `Canvas`、無粒子／模糊／OpenGL。
+- V138 `ABSOLUTE BARRIER` 原始繪製邏輯零改動；13 篇敘事作品零修改。
+
+# Changelog
+
+## 3.33.138 · V137.1 ABSOLUTE BARRIER 視覺精修
+- 六邊形膜面改為從唱片中心隨八邊形邊界向外揭示，不再整屏瞬間出現。
+- 屏障雙層邊界與膜面同步擴張，補足約 200ms 全屏穩定展示，再交接歌詞。
+- 保留 V137 手勢、切歌開關、單一 Canvas 核心與 API 22 輕量渲染原則。
+
+## 3.33.137 (33437) · 2026-12-23 · ABSOLUTE BARRIER 視覺升級
+- 將 AT 全屏展開由雙線八邊形擴散改為雙層屏障邊界，加入八頂點依序傳能與稀疏六邊形膜面。
+- 加入 CORE IGNITION → BARRIER EXPANSION → HEX MEMBRANE → FIELD STABILIZATION 四段式視覺，尾段再交接歌詞頁。
+- 六邊形網格 Path 僅在 View 尺寸變化時預建；沿用單一 Canvas／ValueAnimator，不引入第二 View、執行緒、OpenGL、FFT、粒子或模糊。
+- 全屏展開時長調整為 680ms；切歌自動展開保持原有四層非跳轉行為，原手勢狀態機不變。
+- V136 已由 TRAINER 驗收通過；13 篇故事正文零修改。
+
+## 3.33.136 (33436) · 2026-12-23 · 已通過（TRAINER 驗收）
+- 修復 `MainActivity.setPortraitLyricsExpanded()` 使用未定義 `portrait` 識別符的編譯阻斷，改用既有 `isPortraitUi`。
+- 統一 AT 長按計時：從首次 `ACTION_DOWN` 的 `elapsedRealtime()` 起算，IDLE／RIPPLE／ARMED 使用同一個 `550ms` 閾值；補足 ACTION_UP 恰逢最後一個計時 tick 時的完成判定。
+- 修正短按事件路由：有效短按透過 `performClick()` 進入同一點擊／無障礙語義；ARMED 短按直接部署，長按才蓄力。
+- 動效總開關關閉、CarLite 關閉動效、切歌、Activity `onPause()` 時立即清理 AT 狀態，避免舊動畫殘留。
+- 切歌採最新曲目事件優先：新曲目立即使舊動畫世代失效，不再由 220ms 防抖提前返回而留下舊動畫。
+- 全螢幕八邊形終點半徑改按唱片中心至四角的最大距離計算，並補償正八邊形方向支撐半徑，避免對角覆蓋不足。
+- 全螢幕性能統計改為在 `LclSyncTurntableView.onDraw()` 記錄實際 Canvas 繪製間隔，不再把 ValueAnimator 更新回調數量冒充實際幀數。
+- 文檔與死海文書同步至 V136；13 篇敘事作品正文未修改。V136 已由 TRAINER 確認驗收通過。
+
+## 3.33.135 (33435) · 2026-12-23 · 已通過（TRAINER 驗收）
 - 一按到底蓄力手感：在 `IDLE`／`RIPPLE` 態按下後掛載約 `160ms` 自動蓄力任務；輕點仍走 `320ms` 漣漪與 `6s` 靜態待命，一直按住不鬆則無縫銜接 `550ms` 蓄力、震動與全螢幕展開；待命態按下保持 `0ms` 即時蓄力。
 - 提示文案外置居中：「長按展開 // HOLD」移至轉盤外框外側（`cy + outerR + 24dp`，空間不足翻至上方）並強制居中對齊，不再遮擋封面與中心動效。
 - 橫豎屏動態無障礙：`applyOrientationLayout()` 動態切換 `discTapZone` 無障礙文案（豎屏 AT 力場說明／橫屏播放或暫停），新增 `deployAtFromArmed()` 支援待命態無障礙點擊進入全螢幕歌詞頁。

@@ -159,6 +159,7 @@ public class MainActivity extends Activity {
     private EvaThemeViews.LclSyncTurntableView discView;
     private ObjectAnimator discAnimator;
     private Bitmap currentCoverBitmap;
+    private ImageView nervLogoView;
     private TextView trackTitleView;
     private TextView trackSubView;
     private LinearLayout specPillsRow;
@@ -1066,6 +1067,7 @@ public class MainActivity extends Activity {
 
         // 2. 100% True-Circle LCL Synchronization Turntable
         discView = new EvaThemeViews.LclSyncTurntableView(this);
+        discView.setAtFieldStyle(PlaybackPrefs.getAtFieldStyle(this));
         discView.setAtFieldInteractionListener(new EvaThemeViews.LclSyncTurntableView.AtFieldInteractionListener() {
             @Override
             public void onAtFieldHandoff() {
@@ -1132,12 +1134,12 @@ public class MainActivity extends Activity {
         btnGear.setVisibility(View.GONE); // NERV logo is the sole settings entry (remove duplicate [SYS] button)
         hudLayer.addView(btnGear);
 
-        ImageView nervLogo = new ImageView(this);
-        nervLogo.setImageResource(R.drawable.nerv_asuka_logo);
-        nervLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        nervLogo.setAlpha(0.88f);
-        nervLogo.setOnClickListener(v -> openSettingsDrawer());
-        hudLayer.addView(nervLogo);
+        nervLogoView = new ImageView(this);
+        nervLogoView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        nervLogoView.setAlpha(0.90f);
+        nervLogoView.setOnClickListener(v -> openSettingsDrawer());
+        updateNervBadgeDrawable();
+        hudLayer.addView(nervLogoView);
 
         // --- Middle Column: Centered Heavy Serif Title + Artist + 3 Telemetry Pills + L/R Spectrum ---
         midCol = new LinearLayout(this);
@@ -1411,6 +1413,7 @@ public class MainActivity extends Activity {
         final float[] downXY = new float[2];
         final boolean[] chargeStarted = {false};
         final boolean[] cancelled = {false};
+        final long[] downElapsedMs = {0L};
         final long autoChargeDelayMs = Math.max(140L, android.view.ViewConfiguration.getTapTimeout() + 60L);
         final Runnable autoChargeTask = () -> {
             if (cancelled[0] || chargeStarted[0] || !isPortraitUi || discView == null) return;
@@ -1420,7 +1423,7 @@ public class MainActivity extends Activity {
                     || st == EvaThemeViews.LclSyncTurntableView.AT_RIPPLE
                     || st == EvaThemeViews.LclSyncTurntableView.AT_ARMED) {
                 chargeStarted[0] = true;
-                discView.beginAtCharge();
+                discView.beginAtCharge(downElapsedMs[0]);
             }
         };
         discTapZone.setOnTouchListener((v, ev) -> {
@@ -1433,14 +1436,10 @@ public class MainActivity extends Activity {
                 discTapZone.removeCallbacks(autoChargeTask);
                 downXY[0] = ev.getX();
                 downXY[1] = ev.getY();
+                downElapsedMs[0] = android.os.SystemClock.elapsedRealtime();
                 cancelled[0] = false;
                 chargeStarted[0] = false;
-                if (discView.getAtFieldState() == EvaThemeViews.LclSyncTurntableView.AT_ARMED) {
-                    chargeStarted[0] = true;
-                    discView.beginAtCharge();
-                } else {
-                    discTapZone.postDelayed(autoChargeTask, autoChargeDelayMs);
-                }
+                discTapZone.postDelayed(autoChargeTask, autoChargeDelayMs);
                 return true;
             } else if (action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
                 discTapZone.removeCallbacks(autoChargeTask);
@@ -1467,13 +1466,24 @@ public class MainActivity extends Activity {
             } else if (action == android.view.MotionEvent.ACTION_UP) {
                 discTapZone.removeCallbacks(autoChargeTask);
                 if (!cancelled[0]) {
-                    if (chargeStarted[0]) {
+                    long heldMs = android.os.SystemClock.elapsedRealtime() - downElapsedMs[0];
+                    if (chargeStarted[0] || heldMs >= 550L) {
+                        if (!chargeStarted[0]) {
+                            int state = discView.getAtFieldState();
+                            if (state == EvaThemeViews.LclSyncTurntableView.AT_IDLE
+                                    || state == EvaThemeViews.LclSyncTurntableView.AT_RIPPLE
+                                    || state == EvaThemeViews.LclSyncTurntableView.AT_ARMED) {
+                                discView.beginAtCharge(downElapsedMs[0]);
+                            }
+                        }
                         chargeStarted[0] = false;
-                        if (discView.getAtFieldState() == EvaThemeViews.LclSyncTurntableView.AT_CHARGING) {
+                        if (!discView.finishAtChargeIfElapsed()
+                                && discView.getAtFieldState() == EvaThemeViews.LclSyncTurntableView.AT_CHARGING) {
                             discView.cancelAtChargeToArmed();
                         }
                     } else {
-                        discView.triggerAtRippleToArmed();
+                        // Route short taps through the normal click/accessibility contract.
+                        v.performClick();
                     }
                 }
                 return true;
@@ -1651,7 +1661,7 @@ public class MainActivity extends Activity {
         bottomBar.addView(ctrlRow2, new LinearLayout.LayoutParams(-1, -2));
 
         hudLayer.addView(bottomBar);
-        hudLayer.bindRegions(btnGear, nervLogo, midCol, rightCol, bottomBar, discTapZone);
+        hudLayer.bindRegions(btnGear, nervLogoView, midCol, rightCol, bottomBar, discTapZone);
         hudLayer.bindHudBackground(hudBg);
         hudLayer.bindPlayButton(btnPlay);
 
@@ -2405,8 +2415,8 @@ public class MainActivity extends Activity {
         isPortraitUi = portrait;
         if (discTapZone != null) {
             discTapZone.setContentDescription(ZhConverter.tr(
-                    portrait ? "輕點啟動 AT 力場，按住展開全屏歌詞；待命時再次點擊也可展開"
-                             : "點擊切換播放或暫停"));
+                    isPortraitUi ? "輕點啟動 AT 力場，按住展開全屏歌詞；待命時再次點擊也可展開"
+                                 : "點擊切換播放或暫停"));
         }
         if (!portrait && portraitLyricsExpanded) {
             setPortraitLyricsExpanded(false);
@@ -2444,8 +2454,7 @@ public class MainActivity extends Activity {
         if (hudLayer != null) hudLayer.setCombatExpanded(!portrait && PlaybackPrefs.isCombatMode(this));
         applyCombatAndEmergencyState();
         if (trackTitleView != null) {
-            boolean isFloatNow = true;
-            trackTitleView.setTextSize(isCompactSplitUi ? (portrait ? 17f : 16.5f) : (isFloatNow ? (portrait ? 21 : 24) : (portrait ? 22 : 20)));
+            trackTitleView.setTextSize(isCompactSplitUi ? (portrait ? 17f : 16.5f) : (portrait ? 21 : 24));
             trackTitleView.setSelected(true);
         }
         if (trackSubView != null) {
@@ -2738,40 +2747,47 @@ public class MainActivity extends Activity {
         return EvaThemeViews.COLOR_GREEN;
     }
 
+    private void updateNervBadgeDrawable() {
+        if (nervLogoView == null) return;
+        int mode = PlaybackPrefs.getNervBadgeMode(this);
+        int theme = PlaybackPrefs.getUiTheme(this);
+        int resId;
+        if (mode == 1) {
+            // 三機專屬: EVA-00 / EVA-01 / EVA-02
+            resId = (theme == UiThemeSpec.ID_UNIT_00) ? R.drawable.nerv_unit_00
+                    : ((theme == UiThemeSpec.ID_UNIT_02) ? R.drawable.nerv_unit_02 : R.drawable.nerv_unit_01);
+        } else {
+            // 經典純標: Official captionless NERV + fig-leaf silhouette × 3 theme gradients
+            resId = (theme == UiThemeSpec.ID_UNIT_00) ? R.drawable.nerv_classic_unit00
+                    : ((theme == UiThemeSpec.ID_UNIT_02) ? R.drawable.nerv_classic_unit02 : R.drawable.nerv_classic_unit01);
+        }
+        nervLogoView.setImageResource(resId);
+    }
+
     private void applyUiTheme() {
         currentUiTheme = PlaybackPrefs.getUiTheme(this);
-        boolean isUnit02 = (currentUiTheme == EvaThemeViews.THEME_MAGI_3);
-        boolean isUnit00 = (currentUiTheme == EvaThemeViews.THEME_MAGI_2);
-        boolean isFloat = true;
-        boolean magi3 = true;
+        UiThemeSpec spec = UiThemeSpec.of(currentUiTheme);
+        boolean isUnit02 = (currentUiTheme == UiThemeSpec.ID_UNIT_02);
+        boolean isUnit00 = (currentUiTheme == UiThemeSpec.ID_UNIT_00);
         if (hudBg != null) hudBg.setThemeMode(currentUiTheme);
         if (discView != null) discView.setThemeMode(currentUiTheme);
         if (hudLayer != null) hudLayer.setUiTheme(currentUiTheme);
+        updateNervBadgeDrawable();
 
         if (btnGear != null) {
             btnGear.setVisibility(View.GONE);
-            if (magi3) {
-                btnGear.setText("[ SYS ]");
-                btnGear.setTextSize(9.5f);
-                btnGear.setTextColor(Color.rgb(196, 190, 224));
-                btnGear.setTypeface(Typeface.MONOSPACE);
-                btnGear.setBackground(new EvaThemeViews.ChamferButtonDrawable(
-                        Color.rgb(16, 14, 28), Color.rgb(74, 46, 136), dp(4), dp(1)));
-            } else {
-                btnGear.setText("⚙");
-                btnGear.setTextSize(14f);
-                btnGear.setTextColor(EvaThemeViews.COLOR_AMBER);
-                btnGear.setTypeface(Typeface.DEFAULT);
-                btnGear.setBackground(EvaThemeViews.makeCircularGlowButton(
-                        Color.rgb(22, 16, 40), EvaThemeViews.COLOR_PURPLE_DIM, dp(1)));
-            }
+            btnGear.setText("[ SYS ]");
+            btnGear.setTextSize(9.5f);
+            btnGear.setTextColor(Color.rgb(196, 190, 224));
+            btnGear.setTypeface(Typeface.MONOSPACE);
+            btnGear.setBackground(new EvaThemeViews.ChamferButtonDrawable(
+                    Color.rgb(16, 14, 28), Color.rgb(74, 46, 136), dp(4), dp(1)));
         }
         if (seekBar != null) applyEvaSeekBarStyle(seekBar);
 
         boolean useGlass = hudBg != null && hudBg.hasActiveAmbientBlur();
         boolean emgNow = PlaybackPrefs.isCombatMode(this) || PlaybackPrefs.isEmergencyStripes(this);
-        int unitAccent = isUnit02 ? EvaThemeViews.COLOR_UNIT02_PRIMARY
-                : (isUnit00 ? EvaThemeViews.COLOR_UNIT00_PRIMARY : EvaThemeViews.COLOR_PURPLE);
+        int unitAccent = spec.primary;
         int accent = emgNow ? EvaThemeViews.COLOR_EMERGENCY_RED
                 : (isUnit02 || isUnit00 ? unitAccent : (useGlass ? hudBg.getAmbientAccentColor() : unitAccent));
         int fillMuted = useGlass
@@ -2780,13 +2796,9 @@ public class MainActivity extends Activity {
         int strokeMuted = useGlass
                 ? Color.argb(185, Color.red(accent), Color.green(accent), Color.blue(accent))
                 : (isUnit02 ? Color.argb(190, 255, 59, 48)
-                : (isUnit00 ? Color.argb(175, 56, 189, 248) : Color.rgb(66, 42, 118)));
+                : (isUnit00 ? Color.argb(175, 56, 189, 248) : Color.argb(175, 132, 86, 224)));
         if (btnGear != null && useGlass) {
-            if (magi3) {
-                btnGear.setBackground(new EvaThemeViews.ChamferButtonDrawable(fillMuted, strokeMuted, dp(4), dp(1)));
-            } else {
-                btnGear.setBackground(EvaThemeViews.makeCircularGlowButton(fillMuted, strokeMuted, dp(1)));
-            }
+            btnGear.setBackground(new EvaThemeViews.ChamferButtonDrawable(fillMuted, strokeMuted, dp(4), dp(1)));
         }
         if (btnFavorites != null) btnFavorites.setBackground(makeThemeButtonBg(fillMuted, strokeMuted, 1.4f));
         if (btnPlaylist != null) btnPlaylist.setBackground(makeThemeButtonBg(fillMuted, strokeMuted, 1.4f));
@@ -2796,15 +2808,13 @@ public class MainActivity extends Activity {
         if (btnPlay != null) {
             int playFill = useGlass
                     ? Color.argb(148, Color.red(accent) / 5, Color.green(accent) / 5, Color.blue(accent) / 5)
-                    : (magi3 ? Color.rgb(28, 18, 52) : Color.rgb(34, 18, 66));
-            btnPlay.setBackground(isUnit00
+                    : Color.rgb(28, 18, 52);
+            btnPlay.setBackground(spec.roundPlayButton
                     ? EvaThemeViews.makeCircularGlowButton(playFill, accent, dp(2))
                     : EvaThemeViews.makeOctagonButtonDrawable(playFill, accent, dp(2)));
         }
-        int panelFill = isUnit02 ? Color.argb(215, 16, 8, 10)
-                : (isUnit00 ? Color.argb(210, 7, 15, 26) : Color.argb(190, 8, 9, 16));
-        int panelStroke = isUnit02 ? Color.argb(180, 255, 59, 48)
-                : (isUnit00 ? Color.argb(170, 56, 189, 248) : Color.argb(150, 122, 86, 206));
+        int panelFill = spec.panelFill;
+        int panelStroke = spec.panelStroke;
         if (settingsPanel != null) {
             settingsPanel.setBackground(new EvaThemeViews.ChamferButtonDrawable(panelFill, panelStroke, dp(8), dp(1.2f), false));
         }
@@ -2863,8 +2873,6 @@ public class MainActivity extends Activity {
         boolean emergency = combat || PlaybackPrefs.isEmergencyStripes(this);
         boolean isUnit02 = (currentUiTheme == EvaThemeViews.THEME_MAGI_3);
         boolean isUnit00 = (currentUiTheme == EvaThemeViews.THEME_MAGI_2);
-        boolean isFloat = true;
-        boolean magi3 = true;
         if (hudBg != null) {
             hudBg.setAnimationsEnabled(uiAnimationsEnabledCached);
             hudBg.setAmbientBlurEnabled(PlaybackPrefs.isAmbientBlurEnabled(this));
@@ -2885,19 +2893,19 @@ public class MainActivity extends Activity {
                     ? EvaThemeViews.COLOR_EMERGENCY_RED
                     : ((isUnit02 || isUnit00) ? Color.argb(185, Color.red(cAcc), Color.green(cAcc), Color.blue(cAcc))
                         : (useGlassC ? Color.argb(185, Color.red(cAcc), Color.green(cAcc), Color.blue(cAcc))
-                                     : Color.rgb(66, 42, 118)));
+                                     : Color.argb(175, 132, 86, 224)));
             btnCombat.setBackground(makeThemeButtonBg(fill, stroke, 1.5f));
             btnCombat.setTextColor(combat ? EvaThemeViews.COLOR_AMBER : Color.WHITE);
             ZhConverter.setText(btnCombat, combat ? "⚠ 暴走模式" : "◉ 通常待機");
         }
         if (specPillsRow != null) {
-            specPillsRow.setVisibility(!combat && !magi3 && !isFloat ? View.VISIBLE : View.GONE);
+            specPillsRow.setVisibility(View.GONE);
         }
         if (specInlineView != null) {
-            specInlineView.setVisibility(!combat && magi3 && !isFloat ? View.VISIBLE : View.GONE);
+            specInlineView.setVisibility(View.GONE);
         }
         if (trackTitleView != null) {
-            if (isFloat && !isPortraitUi) {
+            if (!isPortraitUi) {
                 trackTitleView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
                 trackTitleView.setTextSize(isCompactSplitUi ? 16.5f : (isPortraitUi ? 21 : 24));
                 trackTitleView.setPadding(dp(2), dp(2), dp(6), dp(2));
@@ -2908,7 +2916,7 @@ public class MainActivity extends Activity {
             }
         }
         if (trackSubView != null) {
-            if (isFloat && !isPortraitUi) {
+            if (!isPortraitUi) {
                 trackSubView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
                 trackSubView.setTextSize(isCompactSplitUi ? 11f : (isPortraitUi ? 13 : 14));
                 trackSubView.setPadding(dp(2), dp(4), dp(6), dp(4));
@@ -2922,7 +2930,7 @@ public class MainActivity extends Activity {
             boolean showStatus = !combat && PlaybackPrefs.isShowLyricStatus(this);
             lyricStatusView.setVisibility(showStatus ? View.VISIBLE : View.GONE);
             if (mainFavBtn != null) mainFavBtn.setVisibility(View.VISIBLE);
-            boolean floatLeft = isFloat && !isPortraitUi;
+            boolean floatLeft = !isPortraitUi;
             lyricStatusView.setGravity(floatLeft ? (Gravity.LEFT | Gravity.CENTER_VERTICAL) : Gravity.CENTER);
             if (lyricStatusRow != null) {
                 lyricStatusRow.setGravity(floatLeft ? (Gravity.LEFT | Gravity.CENTER_VERTICAL) : Gravity.CENTER);
@@ -3048,7 +3056,8 @@ public class MainActivity extends Activity {
                         EvaThemeViews.COLOR_UNIT00_PRIMARY, EvaThemeViews.COLOR_UNIT00_SECONDARY, Color.argb(120, 28, 52, 76));
                 thumb = new EvaThemeViews.FloatingSlantThumbDrawable(emergency, dpF, EvaThemeViews.COLOR_UNIT00_PRIMARY, true);
             } else {
-                track = new EvaThemeViews.FloatingSlantSeekBarDrawable(emergency, dpF);
+                track = new EvaThemeViews.FloatingSlantSeekBarDrawable(emergency, dpF,
+                        UiThemeSpec.UNIT_01.seekStart, UiThemeSpec.UNIT_01.seekEnd, Color.argb(128, 38, 28, 62));
                 thumb = new EvaThemeViews.FloatingSlantThumbDrawable(emergency, dpF);
             }
             bar.setProgressDrawable(track);
@@ -3281,6 +3290,7 @@ public class MainActivity extends Activity {
         final BoolCallback[] syncStripesBtn = new BoolCallback[1];
         final BoolCallback[] syncAnimBtn = new BoolCallback[1];
         final BoolCallback[] syncBlurBtn = new BoolCallback[1];
+        final BoolCallback[] syncAtAutoBtn = new BoolCallback[1];
         final BoolCallback[] syncWakeFrontBtn = new BoolCallback[1];
         final LinearLayout wakeFrontWrap = new LinearLayout(this);
         wakeFrontWrap.setOrientation(LinearLayout.VERTICAL);
@@ -3295,9 +3305,13 @@ public class MainActivity extends Activity {
                                 MainActivity.this,
                                 PlaybackPrefs.isAnimationsEnabled(MainActivity.this),
                                 PlaybackPrefs.isAmbientBlurEnabled(MainActivity.this),
-                                PlaybackPrefs.isEmergencyStripes(MainActivity.this));
+                                PlaybackPrefs.isEmergencyStripes(MainActivity.this),
+                                PlaybackPrefs.isAtFieldAutoDeployEnabled(MainActivity.this));
                         PlaybackPrefs.setCarLiteMode(MainActivity.this, true);
-                        if (discView != null) discView.setCarLiteMode(true);
+                        if (discView != null) {
+                            discView.setCarLiteMode(true);
+                            discView.resetAtField();
+                        }
                         PlaybackPrefs.setAutoResume(MainActivity.this, true);
                         PlaybackPrefs.setWakeBringToFront(MainActivity.this, true);
                         if (syncWakeFrontBtn[0] != null) syncWakeFrontBtn[0].onChanged(true);
@@ -3305,9 +3319,13 @@ public class MainActivity extends Activity {
                         PlaybackPrefs.setEmergencyStripes(MainActivity.this, false);
                         PlaybackPrefs.setAnimationsEnabled(MainActivity.this, false);
                         PlaybackPrefs.setAmbientBlurEnabled(MainActivity.this, false);
+                        PlaybackPrefs.setAtFieldAutoDeployEnabled(MainActivity.this, false);
+                        uiAnimationsEnabledCached = false;
+                        uiRuntimeFlagsInitialized = true;
                         if (syncStripesBtn[0] != null) syncStripesBtn[0].onChanged(false);
                         if (syncAnimBtn[0] != null) syncAnimBtn[0].onChanged(false);
                         if (syncBlurBtn[0] != null) syncBlurBtn[0].onChanged(false);
+                        if (syncAtAutoBtn[0] != null) syncAtAutoBtn[0].onChanged(false);
                         if (hudBg != null) hudBg.setAmbientBlurEnabled(false);
                         applyCombatAndEmergencyState();
                         updatePlayStateUI(svcPlaying);
@@ -3323,12 +3341,18 @@ public class MainActivity extends Activity {
                         if (discView != null) discView.setCarLiteMode(false);
                         boolean[] snap = PlaybackPrefs.consumeCarLiteSnapshot(MainActivity.this);
                         if (snap != null) {
+                            boolean prevAtAuto = snap.length > 3 && snap[3];
                             PlaybackPrefs.setAnimationsEnabled(MainActivity.this, snap[0]);
                             PlaybackPrefs.setAmbientBlurEnabled(MainActivity.this, snap[1]);
                             PlaybackPrefs.setEmergencyStripes(MainActivity.this, snap[2]);
+                            PlaybackPrefs.setAtFieldAutoDeployEnabled(MainActivity.this, prevAtAuto);
+                            uiAnimationsEnabledCached = snap[0];
+                            uiRuntimeFlagsInitialized = true;
+                            if (!snap[0] && discView != null) discView.resetAtField();
                             if (syncAnimBtn[0] != null) syncAnimBtn[0].onChanged(snap[0]);
                             if (syncBlurBtn[0] != null) syncBlurBtn[0].onChanged(snap[1]);
                             if (syncStripesBtn[0] != null) syncStripesBtn[0].onChanged(snap[2]);
+                            if (syncAtAutoBtn[0] != null) syncAtAutoBtn[0].onChanged(prevAtAuto);
                             if (hudBg != null) {
                                 hudBg.setAmbientBlurEnabled(snap[1]);
                                 if (snap[1] && currentCoverBitmap != null) {
@@ -3351,23 +3375,25 @@ public class MainActivity extends Activity {
         sec1.addView(wakeFrontWrap, new LinearLayout.LayoutParams(-1, -2));
 
         // === SECTION II: 外觀與動力渲染 ===
-        LinearLayout sec2 = addCollapsibleSector(body, "SECTOR 02 // 外觀與動力渲染", "8項", false, Color.rgb(184, 168, 240));
+        LinearLayout sec2 = addCollapsibleSector(body, "SECTOR 02 // 外觀與動力渲染", "10項", false, Color.rgb(184, 168, 240));
 
-        addSettingLabel(sec2, "05 // 機體主題配色（即時切換）");
+        addSettingLabel(sec2, "01 // 機體主題配色（即時切換）");
         LinearLayout themeRow = new LinearLayout(this);
         themeRow.setOrientation(LinearLayout.HORIZONTAL);
-        final String[] themeLabels = {"EVA-02 紅蓮", "EVA-00 蒼藍", "EVA-01 懸浮"};
+        final int[] themeOrder = UiThemeSpec.DISPLAY_ORDER;
         final Button[] seekBtnsRef = new Button[4];
         final Button[] themeBtns = new Button[3];
         for (int i = 0; i < 3; i++) {
-            final int idx = i;
-            themeBtns[i] = makeHexPillButton(themeLabels[i], Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
-                PlaybackPrefs.setUiTheme(MainActivity.this, idx);
-                currentUiTheme = idx;
-                refreshOptionGroup(themeBtns, idx);
+            final int displayPos = i;
+            final UiThemeSpec spec = UiThemeSpec.of(themeOrder[i]);
+            final int themeId = spec.id;
+            themeBtns[i] = makeHexPillButton(spec.label, spec.pillInactiveFill, spec.pillInactiveStroke, v -> {
+                PlaybackPrefs.setUiTheme(MainActivity.this, themeId);
+                currentUiTheme = themeId;
+                refreshOptionGroup(themeBtns, displayPos);
                 applyUiTheme();
                 if (hudLayer != null) hudLayer.requestLayout();
-                Toast.makeText(MainActivity.this, ZhConverter.tr("顯示協議已重構：" + themeLabels[idx]), Toast.LENGTH_SHORT).show();
+                Toast.makeText(MainActivity.this, ZhConverter.tr("顯示協議已重構：" + spec.toastName), Toast.LENGTH_SHORT).show();
             });
             themeBtns[i].setTextSize(stText(10.5f));
             themeBtns[i].setSingleLine(true);
@@ -3376,10 +3402,10 @@ public class MainActivity extends Activity {
             if (i > 0) lp.setMargins(dp(6), dp(4), 0, 0);
             themeRow.addView(themeBtns[i], lp);
         }
-        refreshOptionGroup(themeBtns, PlaybackPrefs.getUiTheme(this));
+        refreshOptionGroup(themeBtns, UiThemeSpec.displayIndexOf(PlaybackPrefs.getUiTheme(this)));
         sec2.addView(themeRow, new LinearLayout.LayoutParams(-1, -2));
 
-        addSettingLabel(sec2, "06 // 進度條樣式（即時切換）");
+        addSettingLabel(sec2, "02 // 進度條樣式（即時切換）");
         LinearLayout seekStyleRow = new LinearLayout(this);
         seekStyleRow.setOrientation(LinearLayout.HORIZONTAL);
         final String[] seekLabels = {"懸浮軌", "同步格", "警示紋", "雙軌"};
@@ -3401,7 +3427,7 @@ public class MainActivity extends Activity {
         sec2.addView(seekStyleRow, new LinearLayout.LayoutParams(-1, -2));
 
         TextView coverModeLbl = new TextView(this);
-        coverModeLbl.setText("07 // 封面顯示模式（手動鎖定優先）");
+        coverModeLbl.setText("03 // 封面顯示模式（手動鎖定優先）");
         coverModeLbl.setTextColor(Color.rgb(220, 214, 240));
         coverModeLbl.setTextSize(stText(11.5f));
         LinearLayout.LayoutParams cmLblLp = new LinearLayout.LayoutParams(-1, -2);
@@ -3430,7 +3456,7 @@ public class MainActivity extends Activity {
         settingsCoverModeRefresher.run();
         sec2.addView(coverModeRow, new LinearLayout.LayoutParams(-1, -2));
 
-        addSettingToggleRow(sec2, "08 // 夜航護眼濾鏡（低對比暗琥珀）",
+        addSettingToggleRow(sec2, "04 // 夜航護眼濾鏡（低對比暗琥珀）",
                 PlaybackPrefs.isNightMode(this),
                 enabled -> {
                     PlaybackPrefs.setNightMode(MainActivity.this, enabled);
@@ -3438,7 +3464,7 @@ public class MainActivity extends Activity {
                     applyUiTheme();
                 });
 
-        syncStripesBtn[0] = addSettingToggleRowWithSync(sec2, "09 // 常駐 EMERGENCY 警戒條紋",
+        syncStripesBtn[0] = addSettingToggleRowWithSync(sec2, "05 // 常駐 EMERGENCY 警戒條紋",
                 PlaybackPrefs.isEmergencyStripes(this),
                 enabled -> {
                     PlaybackPrefs.setEmergencyStripes(MainActivity.this, enabled);
@@ -3446,17 +3472,18 @@ public class MainActivity extends Activity {
                     applyCombatAndEmergencyState();
                 });
 
-        syncAnimBtn[0] = addSettingToggleRowWithSync(sec2, "10 // LCL 同步環與歌詞動效",
+        syncAnimBtn[0] = addSettingToggleRowWithSync(sec2, "06 // LCL 同步環與歌詞動效",
                 PlaybackPrefs.isAnimationsEnabled(this),
                 enabled -> {
                     PlaybackPrefs.setAnimationsEnabled(MainActivity.this, enabled);
                     PlaybackPrefs.updateCarLiteSnapshotAnimIfActive(MainActivity.this, enabled);
                     uiAnimationsEnabledCached = enabled;
                     uiRuntimeFlagsInitialized = true;
+                    if (!enabled && discView != null) discView.resetAtField();
                     updatePlayStateUI(svcPlaying);
                 });
 
-        syncBlurBtn[0] = addSettingToggleRowWithSync(sec2, "11 // 封面氛圍模糊底（低功耗背景）",
+        syncBlurBtn[0] = addSettingToggleRowWithSync(sec2, "07 // 封面氛圍模糊底（低功耗背景）",
                 PlaybackPrefs.isAmbientBlurEnabled(this),
                 enabled -> {
                     PlaybackPrefs.setAmbientBlurEnabled(MainActivity.this, enabled);
@@ -3470,9 +3497,58 @@ public class MainActivity extends Activity {
                     applyUiTheme();
                 });
 
-        addSettingToggleRowWithSync(sec2, "12 // 切歌自動展開 AT 力場",
+        syncAtAutoBtn[0] = addSettingToggleRowWithSync(sec2, "08 // 切歌自動展開 AT 力場",
                 PlaybackPrefs.isAtFieldAutoDeployEnabled(this),
-                enabled -> PlaybackPrefs.setAtFieldAutoDeployEnabled(MainActivity.this, enabled));
+                enabled -> {
+                    PlaybackPrefs.setAtFieldAutoDeployEnabled(MainActivity.this, enabled);
+                    PlaybackPrefs.updateCarLiteSnapshotAtAutoIfActive(MainActivity.this, enabled);
+                    if (!enabled && discView != null) discView.resetAtField();
+                });
+
+        addSettingLabel(sec2, "09 // AT 力場樣式（即時切換）");
+        LinearLayout atStyleRow = new LinearLayout(this);
+        atStyleRow.setOrientation(LinearLayout.HORIZONTAL);
+        final String[] atStyleLabels = {"絕對屏障", "經典力場", "撕裂突破"};
+        final String[] atStyleToastNames = {"絕對屏障 (ABSOLUTE BARRIER)", "經典力場 (CLASSIC)", "撕裂突破 (BREACH)"};
+        final Button[] atStyleBtns = new Button[3];
+        for (int i = 0; i < 3; i++) {
+            final int idx = i;
+            atStyleBtns[i] = makeHexPillButton(ZhConverter.tr(atStyleLabels[i]), Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
+                PlaybackPrefs.setAtFieldStyle(MainActivity.this, idx);
+                refreshOptionGroup(atStyleBtns, idx);
+                if (discView != null) discView.setAtFieldStyle(idx);
+                Toast.makeText(MainActivity.this, ZhConverter.tr("AT 力場樣式：" + atStyleToastNames[idx]), Toast.LENGTH_SHORT).show();
+            });
+            atStyleBtns[i].setTextSize(stText(10.5f));
+            atStyleBtns[i].setSingleLine(true);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(34), 1f);
+            if (i > 0) lp.setMargins(dp(6), 0, 0, 0);
+            atStyleRow.addView(atStyleBtns[i], lp);
+        }
+        refreshOptionGroup(atStyleBtns, PlaybackPrefs.getAtFieldStyle(this));
+        sec2.addView(atStyleRow, new LinearLayout.LayoutParams(-1, -2));
+
+        addSettingLabel(sec2, "10 // 右上角 NERV 徽標（即時切換）");
+        LinearLayout nervBadgeRow = new LinearLayout(this);
+        nervBadgeRow.setOrientation(LinearLayout.HORIZONTAL);
+        final String[] nervBadgeLabels = {"經典純標", "三機專屬"};
+        final Button[] nervBadgeBtns = new Button[2];
+        for (int i = 0; i < 2; i++) {
+            final int idx = i;
+            nervBadgeBtns[i] = makeHexPillButton(ZhConverter.tr(nervBadgeLabels[i]), Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
+                PlaybackPrefs.setNervBadgeMode(MainActivity.this, idx);
+                refreshOptionGroup(nervBadgeBtns, idx);
+                updateNervBadgeDrawable();
+                Toast.makeText(MainActivity.this, ZhConverter.tr("NERV 徽標系列：" + nervBadgeLabels[idx]), Toast.LENGTH_SHORT).show();
+            });
+            nervBadgeBtns[i].setTextSize(stText(10.5f));
+            nervBadgeBtns[i].setSingleLine(true);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(34), 1f);
+            if (i > 0) lp.setMargins(dp(6), 0, 0, 0);
+            nervBadgeRow.addView(nervBadgeBtns[i], lp);
+        }
+        refreshOptionGroup(nervBadgeBtns, PlaybackPrefs.getNervBadgeMode(this));
+        sec2.addView(nervBadgeRow, new LinearLayout.LayoutParams(-1, -2));
 
         // === SECTION III: 言语同调与解析模块（默认收起，点击展开） ===
         // SECTOR 03 unified collapsible card
@@ -3511,7 +3587,7 @@ public class MainActivity extends Activity {
         lyricSubGroup.setPadding(dp(12), dp(8), dp(12), dp(10));
         lyricSubGroup.setVisibility(View.GONE);
 
-        addSettingLabel(lyricSubGroup, "12 // 歌詞字號");
+        addSettingLabel(lyricSubGroup, "01 // 歌詞字號");
         LinearLayout fontRow = new LinearLayout(this);
         fontRow.setOrientation(LinearLayout.HORIZONTAL);
         final Button[] fontBtns = new Button[3];
@@ -3532,7 +3608,7 @@ public class MainActivity extends Activity {
         lyricSubGroup.addView(fontRow, new LinearLayout.LayoutParams(-1, -2));
 
         final int lrcLibRowIdx = lyricSubGroup.getChildCount() + 1;
-        addSettingToggleRow(lyricSubGroup, "13 // 無歌詞時自動聯網搜尋（MAGI）",
+        addSettingToggleRow(lyricSubGroup, "02 // 無歌詞時自動聯網搜尋（MAGI）",
                 PlaybackPrefs.isAutoOnlineLyrics(this),
                 enabled -> {
                     PlaybackPrefs.setAutoOnlineLyrics(MainActivity.this, enabled);
@@ -3543,7 +3619,7 @@ public class MainActivity extends Activity {
                     }
                 });
 
-        addSettingToggleRow(lyricSubGroup, "14 // 啟用 LRCLIB 備用詞庫（嚴格校驗）",
+        addSettingToggleRow(lyricSubGroup, "03 // 啟用 LRCLIB 備用詞庫（嚴格校驗）",
                 PlaybackPrefs.isEnableLrcLib(this),
                 enabled -> PlaybackPrefs.setEnableLrcLib(MainActivity.this, enabled));
         View initLrclibRow = lyricSubGroup.getChildAt(lrcLibRowIdx);
@@ -3551,7 +3627,7 @@ public class MainActivity extends Activity {
             initLrclibRow.setAlpha(0.45f);
         }
 
-        addSettingToggleRow(lyricSubGroup, "15 // 來源狀態行（封面 · 歌詞 · 偏移）",
+        addSettingToggleRow(lyricSubGroup, "04 // 來源狀態行（封面 · 歌詞 · 偏移）",
                 PlaybackPrefs.isShowLyricStatus(this),
                 enabled -> {
                     PlaybackPrefs.setShowLyricStatus(MainActivity.this, enabled);
@@ -3636,7 +3712,7 @@ public class MainActivity extends Activity {
         batchRow.setPadding(0, dp(10), 0, dp(2));
 
         TextView batchLbl = new TextView(this);
-        ZhConverter.setText(batchLbl, "17 // 批量下載缺失歌詞（當前佇列）");
+        ZhConverter.setText(batchLbl, "06 // 批量下載缺失歌詞（當前佇列）");
         batchLbl.setTextColor(Color.WHITE);
         batchLbl.setTextSize(stText(12f));
         batchRow.addView(batchLbl, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -3815,7 +3891,7 @@ public class MainActivity extends Activity {
         logSubGroup.setPadding(dp(12), dp(8), dp(12), dp(10));
         logSubGroup.setVisibility(View.GONE);
 
-        addSettingToggleRow(logSubGroup, "18 // 生命週期記錄寫入（進程 / 音訊焦點）",
+        addSettingToggleRow(logSubGroup, "01 // 生命週期記錄寫入（進程 / 音訊焦點）",
                 PlaybackPrefs.isLifecycleLogEnabled(this),
                 enabled -> PlaybackPrefs.setLifecycleLogEnabled(MainActivity.this, enabled));
 
@@ -5283,6 +5359,7 @@ public class MainActivity extends Activity {
         btnPlay.setText(playing ? "❚❚" : "▶");
         if (!uiRuntimeFlagsInitialized) refreshUiRuntimeFlags();
         boolean animOn = uiAnimationsEnabledCached;
+        if (!animOn && discView != null) discView.resetAtField();
         if (hudBg != null) hudBg.setAnimationsEnabled(animOn);
         if (stateChanged && playing && animOn && discView != null) discView.triggerSyncPulse();
         discView.setSyncText(playing ? "SYNC 98.4%" : "STANDBY");
@@ -5418,12 +5495,13 @@ public class MainActivity extends Activity {
                     trackTitleView.setAlpha(0.25f);
                     trackTitleView.setTranslationY(-dp(6));
                     trackTitleView.animate().alpha(1f).translationY(0f).setDuration(220).start();
-                    if (discView != null) {
-                        if (PlaybackPrefs.isAtFieldAutoDeployEnabled(MainActivity.this)) {
-                            discView.triggerAtTrackSwitchDeploy();
-                        } else {
-                            discView.resetAtField();
-                        }
+                }
+                if (discView != null) {
+                    if (uiAnimationsEnabledCached
+                            && PlaybackPrefs.isAtFieldAutoDeployEnabled(MainActivity.this)) {
+                        discView.triggerAtTrackSwitchDeploy();
+                    } else {
+                        discView.resetAtField();
                     }
                 }
                 updateAudioSpecPills(meta.audioSpec);
@@ -5507,7 +5585,7 @@ public class MainActivity extends Activity {
     private String formatOffsetLabel() {
         double sec = currentLyricOffsetMs / 1000.0;
         String sign = sec > 0 ? "+" : "";
-        return String.format(java.util.Locale.US, "16 // 同步偏移：%s%.1fs（長按 2s 銷毀）", sign, sec);
+        return String.format(java.util.Locale.US, "05 // 同步偏移：%s%.1fs（長按 2s 銷毀）", sign, sec);
     }
 
     private String effectiveCoverSource(MetadataHelper.TrackMeta meta) {
@@ -5937,14 +6015,12 @@ public class MainActivity extends Activity {
         }
         boolean isUnit02 = (currentUiTheme == EvaThemeViews.THEME_MAGI_3);
         boolean isUnit00 = (currentUiTheme == EvaThemeViews.THEME_MAGI_2);
-        boolean magi3 = true;
-        boolean isFloatTheme = true;
         int count = lyricRows.getChildCount();
         if (prevIdx >= 0 && prevIdx < count) {
-            applyLyricRowStyle(prevIdx, lyricRows.getChildAt(prevIdx), curIdx, isUnit02, isUnit00, magi3, false, isFloatTheme);
+            applyLyricRowStyle(prevIdx, lyricRows.getChildAt(prevIdx), curIdx, isUnit02, isUnit00, false);
         }
         if (curIdx >= 0 && curIdx < count && curIdx != prevIdx) {
-            applyLyricRowStyle(curIdx, lyricRows.getChildAt(curIdx), curIdx, isUnit02, isUnit00, magi3, false, isFloatTheme);
+            applyLyricRowStyle(curIdx, lyricRows.getChildAt(curIdx), curIdx, isUnit02, isUnit00, false);
         }
     }
 
@@ -5952,17 +6028,15 @@ public class MainActivity extends Activity {
         if (lyricRows == null) return;
         boolean isUnit02 = (currentUiTheme == EvaThemeViews.THEME_MAGI_3);
         boolean isUnit00 = (currentUiTheme == EvaThemeViews.THEME_MAGI_2);
-        boolean magi3 = true;
         if (!uiRuntimeFlagsInitialized) refreshUiRuntimeFlags();
         boolean combatCard = uiCombatModeCached;
-        boolean isFloatTheme = true;
         int effActive = currentLyrics.isEmpty() ? -1 : lastLyricIndex;
         for (int i = 0; i < lyricRows.getChildCount(); i++) {
-            applyLyricRowStyle(i, lyricRows.getChildAt(i), effActive, isUnit02, isUnit00, magi3, combatCard, isFloatTheme);
+            applyLyricRowStyle(i, lyricRows.getChildAt(i), effActive, isUnit02, isUnit00, combatCard);
         }
     }
 
-    private void applyLyricRowStyle(int i, View child, int effActive, boolean isUnit02, boolean isUnit00, boolean magi3, boolean combatCard, boolean isFloatTheme) {
+    private void applyLyricRowStyle(int i, View child, int effActive, boolean isUnit02, boolean isUnit00, boolean combatCard) {
             if (child instanceof LinearLayout && "empty_lyrics_wrap".equals(child.getTag())) {
                 LinearLayout wrap = (LinearLayout) child;
                 int targetGrav = (combatCard || isPortraitUi) ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT;
@@ -6039,12 +6113,12 @@ public class MainActivity extends Activity {
                     ev.cancelDecodeReveal();
                     if (!sel) ev.clearSweep();
                 }
-                tv.setGravity(isPortraitUi ? Gravity.CENTER : (isFloatTheme ? (Gravity.LEFT | Gravity.CENTER_VERTICAL) : Gravity.LEFT));
+                tv.setGravity(isPortraitUi ? Gravity.CENTER : (Gravity.LEFT | Gravity.CENTER_VERTICAL));
                 tv.setLetterSpacing(0f);
-                tv.setPadding(dp(isFloatTheme ? 16 : 6), dp(isFloatTheme ? 7 : 5), dp(isFloatTheme ? 12 : 4), dp(isFloatTheme ? 7 : 5));
+                tv.setPadding(dp(16), dp(7), dp(12), dp(7));
                 if (tv.getLayoutParams() instanceof LinearLayout.LayoutParams) {
                     LinearLayout.LayoutParams wlp = (LinearLayout.LayoutParams) tv.getLayoutParams();
-                    int wantW = (sel && isFloatTheme && isPortraitUi) ? -2 : -1;
+                    int wantW = (sel && isPortraitUi) ? -2 : -1;
                     int wantG = isPortraitUi ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT;
                     if (wlp.width != wantW || wlp.gravity != wantG) {
                         wlp.width = wantW;
@@ -6052,33 +6126,24 @@ public class MainActivity extends Activity {
                         tv.setLayoutParams(wlp);
                     }
                 }
-                if (sel && isFloatTheme) {
+                if (sel) {
                     tv.setText(raw);
                     tv.setCompoundDrawables(null, null, null, null);
                     boolean isEm = PlaybackPrefs.isCombatMode(this) || PlaybackPrefs.isEmergencyStripes(this);
+                    boolean isNight = PlaybackPrefs.isNightMode(this);
                     int unitLrAcc = isUnit02 ? EvaThemeViews.COLOR_UNIT02_PRIMARY
                             : (isUnit00 ? EvaThemeViews.COLOR_UNIT00_PRIMARY : EvaThemeViews.COLOR_GREEN);
                     int acc = isEm ? EvaThemeViews.COLOR_EMERGENCY_RED
-                            : (PlaybackPrefs.isNightMode(this) ? Color.rgb(232, 168, 73) : unitLrAcc);
+                            : (isNight ? Color.rgb(232, 168, 73) : unitLrAcc);
+                    int barSecondary = (!isEm && !isNight)
+                            ? (isUnit02 ? EvaThemeViews.COLOR_UNIT02_SECONDARY
+                                : (isUnit00 ? Color.rgb(224, 242, 254) : EvaThemeViews.COLOR_PURPLE))
+                            : 0;
                     if (isPortraitUi) {
-                        tv.setPadding(dp(16), dp(6), dp(14), dp(6));
+                        tv.setPadding(dp(18), dp(6), dp(18), dp(6));
                     }
-                    tv.setBackground(new EvaThemeViews.SlantedLyricBarDrawable(acc, getResources().getDisplayMetrics().density));
-                    tv.setTextColor(PlaybackPrefs.isNightMode(this) ? Color.rgb(232, 168, 73) : Color.WHITE);
-                } else if (sel && !magi3) {
-                    tv.setText("▶ " + raw);
-                    tv.setCompoundDrawables(null, null, null, null);
-                    tv.setBackgroundColor(Color.TRANSPARENT);
-                    tv.setTextColor(PlaybackPrefs.isNightMode(this) ? Color.rgb(232, 168, 73) : Color.WHITE);
-                } else if (sel && magi3) {
-                    tv.setText(raw);
-                    GradientDrawable bar = new GradientDrawable();
-                    bar.setColor(getUnitAccentColor());
-                    bar.setBounds(0, 0, dp(4), dp(18));
-                    tv.setCompoundDrawables(bar, null, null, null);
-                    tv.setCompoundDrawablePadding(dp(8));
-                    tv.setBackgroundColor(Color.TRANSPARENT);
-                    tv.setTextColor(PlaybackPrefs.isNightMode(this) ? Color.rgb(232, 168, 73) : Color.WHITE);
+                    tv.setBackground(new EvaThemeViews.SlantedLyricBarDrawable(acc, getResources().getDisplayMetrics().density, true, barSecondary));
+                    tv.setTextColor(isNight ? Color.rgb(232, 168, 73) : Color.WHITE);
                 } else {
                     tv.setText(raw);
                     tv.setCompoundDrawables(null, null, null, null);
@@ -6722,7 +6787,10 @@ public class MainActivity extends Activity {
             discAnimator.pause();
         }
         if (hudBg != null) hudBg.setAnimationsEnabled(false);
-        if (discView != null) discView.cancelPulse();
+        if (discView != null) {
+            discView.cancelPulse();
+            discView.resetAtField();
+        }
         super.onPause();
     }
 

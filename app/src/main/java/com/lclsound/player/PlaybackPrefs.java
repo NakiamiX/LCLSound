@@ -38,6 +38,7 @@ public final class PlaybackPrefs {
     private static final String KEY_CAR_LITE_PREV_ANIM = "car_lite_prev_anim";
     private static final String KEY_CAR_LITE_PREV_BLUR = "car_lite_prev_blur";
     private static final String KEY_CAR_LITE_PREV_STRIPES = "car_lite_prev_stripes";
+    private static final String KEY_CAR_LITE_PREV_AT_AUTO = "car_lite_prev_at_auto";
     private static final String KEY_CAR_LITE_HAS_SNAPSHOT = "car_lite_has_snapshot";
     private static final String KEY_LYRIC_SIZE = "lyric_size_level";
     private static final String KEY_AUTO_LYRICS = "auto_online_lyrics";
@@ -50,6 +51,7 @@ public final class PlaybackPrefs {
     private static final String KEY_SHOW_STATUS_BAR = "show_status_bar";
     private static final String KEY_SHOW_LYRIC_STATUS = "show_lyric_status";
     private static final String KEY_UI_THEME = "ui_theme";
+    private static final String KEY_NERV_BADGE_MODE = "nerv_badge_mode";
     private static final String KEY_LIFECYCLE_LOG = "lifecycle_log_enabled";
     private static final String KEY_USER_PAUSED = "user_paused";
     public static final long MAX_LOG_BYTES = 32L * 1024L;
@@ -355,14 +357,21 @@ public final class PlaybackPrefs {
         }
     }
 
+    public static void updateCarLiteSnapshotAtAutoIfActive(Context ctx, boolean atAuto) {
+        if (isCarLiteMode(ctx) && getSharedConfigBool(ctx, KEY_CAR_LITE_HAS_SNAPSHOT, false)) {
+            setSharedConfigBool(ctx, KEY_CAR_LITE_PREV_AT_AUTO, atAuto);
+        }
+    }
+
     public static void setCarLiteMode(Context ctx, boolean enabled) {
         setSharedConfigBool(ctx, KEY_CAR_LITE_MODE, enabled);
     }
 
-    public static void saveCarLiteSnapshot(Context ctx, boolean anim, boolean blur, boolean stripes) {
+    public static void saveCarLiteSnapshot(Context ctx, boolean anim, boolean blur, boolean stripes, boolean atAuto) {
         setSharedConfigBool(ctx, KEY_CAR_LITE_PREV_ANIM, anim);
         setSharedConfigBool(ctx, KEY_CAR_LITE_PREV_BLUR, blur);
         setSharedConfigBool(ctx, KEY_CAR_LITE_PREV_STRIPES, stripes);
+        setSharedConfigBool(ctx, KEY_CAR_LITE_PREV_AT_AUTO, atAuto);
         setSharedConfigBool(ctx, KEY_CAR_LITE_HAS_SNAPSHOT, true);
     }
 
@@ -373,7 +382,8 @@ public final class PlaybackPrefs {
         boolean[] snap = new boolean[] {
             getSharedConfigBool(ctx, KEY_CAR_LITE_PREV_ANIM, true),
             getSharedConfigBool(ctx, KEY_CAR_LITE_PREV_BLUR, true),
-            getSharedConfigBool(ctx, KEY_CAR_LITE_PREV_STRIPES, true)
+            getSharedConfigBool(ctx, KEY_CAR_LITE_PREV_STRIPES, true),
+            getSharedConfigBool(ctx, KEY_CAR_LITE_PREV_AT_AUTO, false)
         };
         setSharedConfigBool(ctx, KEY_CAR_LITE_HAS_SNAPSHOT, false);
         return snap;
@@ -487,6 +497,15 @@ public final class PlaybackPrefs {
 
     public static void setUiTheme(Context ctx, int theme) {
         setSharedConfigInt(ctx, KEY_UI_THEME, theme, 0, 2);
+    }
+
+    /** 0 = 經典純標 (official captionless NERV × 3 themes), 1 = 三機專屬 (Whale Girl / Hakimi / White Dragon). */
+    public static int getNervBadgeMode(Context ctx) {
+        return getSharedConfigInt(ctx, KEY_NERV_BADGE_MODE, 0, 0, 1);
+    }
+
+    public static void setNervBadgeMode(Context ctx, int mode) {
+        setSharedConfigInt(ctx, KEY_NERV_BADGE_MODE, mode, 0, 1);
     }
     public static boolean isLifecycleLogEnabled(Context ctx) {
         if (ctx == null) return false;
@@ -619,6 +638,19 @@ public final class PlaybackPrefs {
 
     public static void setAtFieldAutoDeployEnabled(Context ctx, boolean enabled) {
         setSharedConfigBool(ctx, KEY_AT_AUTO_DEPLOY, enabled);
+    }
+
+    public static final int AT_FIELD_STYLE_ABSOLUTE_BARRIER = 0;
+    public static final int AT_FIELD_STYLE_CLASSIC = 1;
+    public static final int AT_FIELD_STYLE_BREACH = 2;
+    private static final String KEY_AT_FIELD_STYLE = "at_field_style";
+
+    public static int getAtFieldStyle(Context ctx) {
+        return getSharedConfigInt(ctx, KEY_AT_FIELD_STYLE, AT_FIELD_STYLE_ABSOLUTE_BARRIER, 0, 2);
+    }
+
+    public static void setAtFieldStyle(Context ctx, int style) {
+        setSharedConfigInt(ctx, KEY_AT_FIELD_STYLE, style, 0, 2);
     }
 
     private static final String KEY_SEEKBAR_STYLE = "seekbar_style";

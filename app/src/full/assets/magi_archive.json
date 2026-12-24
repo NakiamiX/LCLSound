@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.135",
-  "currentVersionCode": 33435,
+  "currentVersion": "3.33.156",
+  "currentVersionCode": 33456,
   "integrity": {
-    "expectedVersions": 114,
-    "expectedFixes": 138,
-    "expectedTimeline": 54,
+    "expectedVersions": 134,
+    "expectedFixes": 176,
+    "expectedTimeline": 73,
     "anchorVersions": [
       "0.3",
       "0.4 Lyrics",
@@ -25,20 +25,440 @@
       "3.33.45",
       "3.33.46"
     ],
-    "crc32": "84B90B71",
-    "versionCount": 114,
-    "fixCount": 138,
-    "timelineCount": 54,
-    "canonicalBytes": 176842
+    "crc32": "D8394469",
+    "versionCount": 134,
+    "fixCount": 176,
+    "timelineCount": 73,
+    "canonicalBytes": 221526
   },
   "versions": [
+    {
+      "version": "3.33.156",
+      "versionCode": 33456,
+      "date": "2026-12-23",
+      "stage": "經典純標系列重做與雙徽標收口",
+      "title": "右上角「原作三人」重做為「經典純標」（官方無字 SVG × 三主題高質感漸變），移除舊版人物徽標",
+      "status": "等待使用者回饋",
+      "contributor": "Gemini·哈基米貓娘",
+      "items": [
+        "刪除舊版 nerv_pilot_unit00.webp、nerv_pilot_unit01.webp 與 nerv_asuka_logo.webp，零殘留引用。",
+        "新增三枚官方無字版 1000211788.svg（NERV＋無花果葉）純享徽標：nerv_classic_unit00（22864 B）、nerv_classic_unit01（23492 B）、nerv_classic_unit02（22402 B），內建高光內描邊與柔和外發光。",
+        "全量 6 枚新徽標（經典純標＋三機專屬）統一壓縮為 280×262 RGBA WebP（q=85, alpha=90）：總體積由 264.1 KB 降至 134.0 KB（省 130.1 KB / 49.3%），解碼記憶體降為約 44%，兼容 xxxhdpi 與 768 MiB 老車機。",
+        "設定面板 SECTOR 02 // 10 左側按鈕文案由「原作三人」同步改為「經典純標」，右側「三機專屬」保留 V155 已驗收定稿；AT FIELD 與 13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-176"
+      ],
+      "source": "LCLSound_3.33.156_MAGI_V156.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "version": "3.33.155",
+      "versionCode": 33455,
+      "date": "2026-12-23",
+      "stage": "三機專屬 NERV 徽標定稿替換",
+      "title": "三機專屬 NERV 徽標定稿替換（官方無字 SVG 遮罩 × 鯨魚娘／哈基米／白龍娘）",
+      "status": "已通過實機驗收",
+      "contributor": "Gemini·哈基米貓娘",
+      "items": [
+        "刪除舊版機甲圖 nerv_unit_00/01/02.webp，替換為依 1000211035.png 基準人設與官方 1000211788.svg 無字版 NERV＋無花果葉遮罩定稿的三枚 420×393 RGBA WebP 徽標（v7d）。",
+        "EVA-00 蒼藍（鯨魚娘，v7b 右移）：完整半眯眼 :3 表情、女仆發帶與鯨鰭耳，黑白女仆裙與深海光束延伸進 R 與下半葉。",
+        "EVA-01 懸浮（哈基米貓娘，0.96x）：雙貓耳、丸子頭、四角星髮飾與笑眼大臉，星空露肩裙與紫綠極光延伸進 RV。",
+        "EVA-02 紅蓮（白龍娘，0.94x）：修正為奶白銀髮色與紅橙漸變彎角（三倍速概念），完整呈現 O O 空白圓眼流口水表情、梅花流蘇、小龍翼與火焰速度線。",
+        "原作三人（nerv_pilot_unit00/01、nerv_asuka_logo）依訓練員指示暫定保留未動；AT FIELD 三套樣式與 13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-175"
+      ],
+      "source": "LCLSound_3.33.155_MAGI_V155.zip",
+      "evidenceLevel": "DEVICE_VERIFIED"
+    },
+    {
+      "version": "3.33.154",
+      "versionCode": 33454,
+      "date": "2026-12-23",
+      "stage": "V154 右上角 NERV 徽標雙系列與三主題原生聯動",
+      "title": "新增「原作三人」與「三機專屬」雙系列 NERV 透明徽標（沿用原遮罩），設置頁一鍵切換並隨三主題自動聯動",
+      "status": "等待使用者回饋",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（雙系列 NERV 徽標設計與接入）",
+      "items": [
+        "沿用原 nerv_asuka_logo.webp（420×393 RGBA）的 NERV 半葉＋襯線字遮罩，補齊 5 枚同規格透明 WebP 徽標（nerv_pilot_unit00/01、nerv_unit_00/01/02），總增量約 150KB；保留原版明日香徽標零改動。",
+        "暗底區域加入主題色漸變提亮，確保三主題下「N E / R V」襯線字清晰銳利、切主題零抖動零位移。",
+        "PlaybackPrefs 新增 KEY_NERV_BADGE_MODE（0=原作三人默認、1=三機專屬）；SECTOR 02 擴充至 10 項，新增「10 // 右上角 NERV 徽標（即時切換）」雙膠囊按鈕。",
+        "將已實機驗收通過之 V153（FIX-173）正式轉正；AT FIELD 全系文件與 13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-174"
+      ],
+      "source": "v154_dual_series_nerv_badges",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.153",
+      "versionCode": 33453,
+      "date": "2026-12-23",
+      "stage": "V153 三主題 2.0 穩定基線轉正與死海文書排版統一",
+      "title": "統一修復日誌卡片排版對齊版本迭代，並完成 V148–V152 三主題 2.0 實機驗收轉正清帳",
+      "status": "已通過（訓練員確認）",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（三主題 2.0 穩定基線收口）",
+      "items": [
+        "統一 DeadSeaScrollsDialog.java（full 味）修復日誌卡片排版，與版本迭代一致採用垂直層級：全寬標題 → [狀態徽章] 版本號 → 詳情正文，徹底消除窄欄擠壓折行（FIX-173）。",
+        "依訓練員實機截圖與「整體滿意」驗收，將 V148–V152（3.33.148–3.33.152）與 FIX-162–FIX-172 正式轉正為「已通過（訓練員確認）」／「已修復」穩定基線。",
+        "誠實保留未單獨回報之歷史待測項（V146 CarLite 5 項聯動）於待驗狀態；右上角明日香 NERV 徽標依指示留待下次討論。",
+        "AT FIELD 三套樣式文件與 V138 drawAtAbsoluteBarrier 位元組零改動，13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-173"
+      ],
+      "source": "v153_theme2_baseline_closure_and_fix_card_layout",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.152",
+      "versionCode": 33452,
+      "date": "2026-12-23",
+      "stage": "V152 三主題 2.0 第五階段（死海文書與通知欄令牌統一 + 實機三處細節精修）",
+      "title": "死海文書外殼與通知欄對齊主題令牌，並依 V151 三機截圖精修 EVA-01 底欄／進度條、光暈反光弧與豎屏歌詞居中",
+      "status": "已通過（訓練員確認）",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（次級界面統一與實機細節精修）",
+      "items": [
+        "DeadSeaScrollsDialog.java（full 味）外殼底色、邊框、標題色與分隔線改為統一讀取 UiThemeSpec.of(uiTheme)；notification_player_car.xml 底色調整為三機通吃的中性深曜黑 #0B0D12（兼容 API 22）。",
+        "依 V151 三機實機截圖反饋：提亮 EVA-01 底欄外框與 4 顆膠囊按鈕描邊（argb(175,132,86,224)），並將 EVA-01 進度條改為紫→綠漸變以貫通豎向視覺軸線。",
+        "EVA-01/02 唱片外沿在鏡面反光弧下新增極細暗邊分隔環，並微幅提高反光弧透明度（150/155），讓封面邊緣更利落。",
+        "豎屏選中歌詞行左右內邊距對稱調整為 dp(18)，改善多行折行時的視覺居中對齊；右上角明日香 NERV 徽標依訓練員指示暫不改動。",
+        "AT FIELD 三套樣式文件與 V138 drawAtAbsoluteBarrier 位元組零改動，13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-171",
+        "FIX-172"
+      ],
+      "source": "v152_secondary_ui_and_screenshot_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.151",
+      "versionCode": 33451,
+      "date": "2026-12-23",
+      "stage": "V151 三主題 2.0 第四階段（歌詞高亮雙色斜切主條修復 + EVA-00 蒼藍精修）",
+      "title": "移除歌詞條突兀頂邊橫線並改為雙色豎向漸變斜切主條，同步精修 EVA-00 深藍冷白秩序感配色",
+      "status": "已通過（訓練員確認）",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（歌詞高亮精修與零號機精修）",
+      "items": [
+        "依 V150 實機截圖反饋，移除 SlantedLyricBarDrawable 頂邊突兀斷頭橫線（edgePaint），消除與上方分割線的視覺衝突。",
+        "將雙能特徵收進左側斜切主條本身，改為按 (w, h, accentColor, secondaryBarColor) 緩存的豎向 LinearGradient（零每幀分配）：EVA-01 紫→綠、EVA-02 琥珀橙→紅、EVA-00 冷白→冰藍；緊急／夜航模式保持單色。",
+        "精修 UiThemeSpec.UNIT_00 深藍冷白秩序感令牌（panelFill 214/6,13,24、panelStroke 176/118,198,242、mutedText 168,194,214、pillInactiveFill 8,18,32），避免俗套高亮藍霓虹。",
+        "AT FIELD 三套樣式文件與 V138 drawAtAbsoluteBarrier 位元組零改動，13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-169",
+        "FIX-170"
+      ],
+      "source": "v151_lyric_bar_gradient_and_eva00_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.150",
+      "versionCode": 33450,
+      "date": "2026-12-23",
+      "stage": "V150 三主題 2.0 第三階段（三機唱片光暈 2.0 + EVA-02 紅蓮精修）",
+      "title": "新增緩存式三機差異化唱片光暈 2.0 與鏡面邊緣高光弧，並精修 EVA-02 黑紅橙速度感視覺",
+      "status": "已通過（訓練員確認）",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（唱片光暈 2.0 與二號機精修）",
+      "items": [
+        "EvaThemeViews.LclSyncTurntableView 新增零每幀分配、零 BlurMaskFilter 的緩存式 RadialGradient + SweepGradient 唱片光暈 2.0：EVA-01 紫綠雙旋相干光帶、EVA-02 暗紅炭底配不對稱橙紅余燼甩尾、EVA-00 低飽和深藍配冷白精密雷達掃掠，緊急模式平滑切換暗紅。",
+        "唱片外沿新增極細鏡面反光弧（EVA-00 為冷白精密全圓細環，EVA-01/02 為隨角度微漂的對角高光弧）；所有光暈完全跟隨既有旋轉角度驅動，暫停與 CarLite 模式下零後台重繪。",
+        "精修 UiThemeSpec.UNIT_02 配色避免大面積純紅（panelFill 218/18,8,9、panelStroke 188/255,86,48、mutedText 206,162,152），並在 MainActivity 歌詞高亮條為 EVA-02（非緊急／非夜航）補上琥珀橙頂邊速度線（argb(150,255,149,0)）。",
+        "AT FIELD 三套樣式文件與 V138 drawAtAbsoluteBarrier 位元組零改動，13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-167",
+        "FIX-168"
+      ],
+      "source": "v150_disc_halo2_and_eva02_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.149",
+      "versionCode": 33449,
+      "date": "2026-12-23",
+      "stage": "V149 三主題 2.0 第二階段（EVA-01 懸浮精修 + 死分支清理）",
+      "title": "清理 MainActivity 硬編碼 isFloat/magi3 死分支、接入 UiThemeSpec 令牌並精修 EVA-01 紫綠雙能歌詞高亮",
+      "status": "已通過（訓練員確認）",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（EVA-01 精修與死分支清理）",
+      "items": [
+        "清理 MainActivity.java 中硬編碼為 true 的 isFloat/magi3 死分支（applyUiTheme、applyCombatAndEmergencyState、trackTitleView 與 applyLyricRowStyle 簽名精簡），移除不可達代碼路徑。",
+        "applyUiTheme() 改為直接消費 UiThemeSpec.of(currentUiTheme) 的 primary、panelFill、panelStroke 與 roundPlayButton 令牌，落地 V148 令牌契約。",
+        "精修 UiThemeSpec.UNIT_01 紫綠能量平衡（panelFill 198/10,9,20、panelStroke 168/138,92,232、mutedText 162,154,194），並在 SlantedLyricBarDrawable 新增零每幀分配的可選頂邊髮絲線，為 EVA-01 當前歌詞條補上柔和紫色上沿微光。",
+        "AT FIELD 三套樣式文件與 V138 drawAtAbsoluteBarrier 零改動，13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-165",
+        "FIX-166"
+      ],
+      "source": "v149_eva01_polish_and_dead_branch_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.148",
+      "versionCode": 33448,
+      "date": "2026-12-23",
+      "stage": "V148 三主題 2.0 基礎契約、顯示順序修復與漸變緩存",
+      "title": "新增 UiThemeSpec 令牌契約、固定 00/01/02 顯示順序（零遷移風險）並緩存三處繪製漸變 Shader",
+      "status": "已通過（訓練員確認）",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（三主題 2.0 基礎契約與漸變緩存）",
+      "items": [
+        "新增不可變 UiThemeSpec.java 令牌契約，統一收口三主題背景、面板、主副強調色、未選中藥丸色與進度條雙色（零每幀分配）。",
+        "設置頁主題按鈕顯示順序調整為 EVA-00 蒼藍 → EVA-01 懸浮 → EVA-02 紅蓮；透過 DISPLAY_ORDER = {1, 2, 0} 解耦存儲 ID，升級用戶零錯位、首次安裝默認仍為 EVA-01 懸浮（ID=2）。",
+        "緩存 EvaThemeViews.java 三處繪製熱路徑漸變 Shader（SlantedLyricBarDrawable、FloatingSlantSeekBarDrawable、EmergencyAlertOverlayView），消除繪製期分配與切主題緩存失效隱患。",
+        "註：V147 為純只讀審查與資產盤點，無代碼包；AT FIELD 三套樣式與 13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-162",
+        "FIX-163",
+        "FIX-164"
+      ],
+      "source": "v148_theme2_contract_order_shader_cache",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.146",
+      "versionCode": 33446,
+      "date": "2026-12-23",
+      "stage": "V146 車機輕量模式 AT 自動展開聯動修復",
+      "title": "修復車機輕量模式未聯動關閉「切歌自動展開 AT 力場」與動效緩存未即時同步問題",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（車機輕量模式聯動修復與歸檔打包）",
+      "items": [
+        "將 SECTOR 02 第 08 項「切歌自動展開 AT 力場」納入 PlaybackPrefs CarLite 快照（兼容舊 3 欄快照，缺省 false），開啟輕量模式自動關閉為 OFFLINE、關閉後恢復原狀態。",
+        "開啟／關閉 CarLite 時即時同步 uiAnimationsEnabledCached、uiRuntimeFlagsInitialized 並呼叫 discView.resetAtField()；所有 AT 力場渲染器與 13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-161"
+      ],
+      "source": "v146_car_lite_at_auto_sync",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.145",
+      "versionCode": 33445,
+      "date": "2026-12-23",
+      "stage": "V145 設置頁折疊區子選項獨立編號修復",
+      "title": "修復設置頁子選項編號碰撞：改為各折疊區塊內部獨立從 01 起編",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（設置頁獨立編號修復與歸檔打包）",
+      "items": [
+        "將設置頁全局連續編號改為各折疊區塊內部獨立從 01 起編：SECTOR 01 保持 01–04，SECTOR 02 改為 01–09，SECTOR 03 改為 01–06（含動態同步偏移標題），SECTOR 05 改為 01。",
+        "根除新增 AT 力場選項後 SECTOR 02 與 SECTOR 03 的 12/13 撞號問題；所有 AT 力場渲染器與 13 篇敘事作品零改動。"
+      ],
+      "fixes": [
+        "FIX-160"
+      ],
+      "source": "v145_settings_per_sector_numbering",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.144",
+      "versionCode": 33444,
+      "date": "2026-12-23",
+      "stage": "V144 AT 力場介面收口與撕裂突破四項精修",
+      "title": "統一 AtFieldRenderer 介面並精修撕裂突破：張力細絲、力量過沖、多層剪切滯後與裂尖光針",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（介面收口與撕裂突破四項精修）",
+      "items": [
+        "新增 AtFieldRenderer.java 作為 AT_IDLE–AT_AUTO_DEPLOY 狀態常數單一來源與統一繪製契約，ClassicAtFieldRenderer 與 BreachAtFieldRenderer 共同實現。",
+        "BreachAtFieldRenderer 完成四項精修：跨縫張力細絲（0.18–0.46 逐條崩斷）、4.2% 力量過沖回彈曲線、五層八邊形剪切微滯後（最高 14%）與裂尖細針高光。",
+        "EvaThemeViews 維持 V138 drawAtAbsoluteBarrier 零改動與異常自動回退；ClassicAtFieldRenderer 繪製數學零改動；13 篇敘事作品零修改。"
+      ],
+      "fixes": [
+        "FIX-158",
+        "FIX-159"
+      ],
+      "source": "v144_atfield_contract_and_breach_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.143",
+      "versionCode": 33443,
+      "date": "2026-12-23",
+      "stage": "V143 AT FIELD 第三槽位 BREACH（撕裂突破）與三槽位緊湊中文切換器",
+      "title": "新增第三槽位 BREACH（撕裂突破）：15° 斜向雙瓣錯位剪切撕裂與三槽位緊湊中文切換器",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（第三槽位撕裂突破渲染器與歸檔打包）",
+      "items": [
+        "擴展 AT 力場樣式為三槽位架構：新增 AT_FIELD_STYLE_BREACH = 2，切換器範圍 0..2，異常自動回退至受保護的 V138 絕對屏障默認路徑。",
+        "設置頁 SECTOR 02 第 13 項更新為三顆緊湊中文短名按鈕：「絕對屏障 / 經典力場 / 撕裂突破」（單行顯示，Toast 保留中英全名）。",
+        "新增獨立 BreachAtFieldRenderer.java：沿約 -15° 輕微斜軸進行雙瓣錯位剪切撕裂，搭配 5 層指數透視八邊形、琥珀紅受壓裂緣、暖白切割內芯與峰值瞬時微色散；單 Canvas、API 22 安全、零粒子／零模糊／零每幀分配。",
+        "ClassicAtFieldRenderer.java 與 V138 drawAtAbsoluteBarrier 繪製邏輯零改動；13 篇敘事作品零修改。"
+      ],
+      "fixes": [
+        "FIX-156",
+        "FIX-157"
+      ],
+      "source": "v143_breach_slot_diagonal_shear",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.142",
+      "versionCode": 33442,
+      "date": "2026-12-23",
+      "stage": "V142 CLASSIC AT FIELD 透視縱深、切面掠光與瞬時微色散精修",
+      "title": "精修 ClassicAtFieldRenderer：指數透視走廊間距、直邊玻璃切面掠光與脈衝峰值瞬時微色散",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（CLASSIC 細節精修與歸檔打包）",
+      "items": [
+        "指數透視走廊縱深：將 5 層正八邊形半徑比例調整為外寬內密（1.00 / 0.72 / 0.51 / 0.37 / 0.27），不增加繪製調用即拉開立體走廊般的縱深感。",
+        "直邊玻璃切面掠光：於保持與干涉階段（0.30–0.84），在最外兩層的筆直八邊形邊緣上滑過細亮暖白高光段（對稱錯峰），保持直線絕對銳利、無波浪與粒子。",
+        "瞬時光學微色散：平時四通道光帶嚴格同軸對齊；僅於徑向壓力脈衝峰值期間（pulse > 0.12），外層深琥珀光暈微向外偏（+1.25dp）、細亮暖白內芯微向內偏（-0.90dp），並短暫帶出一道極細琥珀紅邊緣色散。",
+        "僅改動 ClassicAtFieldRenderer.java（零每幀分配）；V138 ABSOLUTE BARRIER 與既有互動／切換器文件位元組完全一致；13 篇敘事作品零修改。"
+      ],
+      "fixes": [
+        "FIX-155"
+      ],
+      "source": "v142_classic_polish_depth_sheen_dispersion",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.141",
+      "versionCode": 33441,
+      "date": "2026-12-23",
+      "stage": "V141 CLASSIC AT FIELD 第 19 話光學八邊形光帶重寫",
+      "title": "參考 TV 第 19 話力天使名場面重寫 ClassicAtFieldRenderer：銳利同軸正八邊形光帶與乾淨透明空間間隔",
+      "status": "已通過",
+      "contributor": "訓練員 / Gemini・哈基米貓娘（第 19 話光帶幾何重寫與歸檔打包）",
+      "items": [
+        "徹底移除 V140 中的圓形弧線（drawArc）、正弦波浪擾動、八段虛線切塊、隨機偏心視差與浮動頂點圓點，改為統一、銳利的 22.5° 平面頂同軸正八邊形語言。",
+        "採用四通道無模糊光學輝光帶（寬幅淡琥珀光暈 → 中層橙金帶 → 銳利結構邊 → 細亮暖白內芯），在單 Canvas 上復現 TV 第 19 話力天使 AT 力場的清冷光學邊緣。",
+        "五層交替結構由內而外俐落展開（0.00–0.36）、穩健保持（0.36–0.62）、由外而內徑向壓力脈衝傳導（0.62–0.80）、最後逐層乾脆退場（0.80–1.00）；每幀零物件分配，不含手撕／侵蝕等未實現特殊機制。",
+        "V138 ABSOLUTE BARRIER 與既有互動／切換器文件位元組完全一致；13 篇敘事作品零修改。"
+      ],
+      "fixes": [
+        "FIX-154"
+      ],
+      "source": "v141_classic_ep19_optical_bands",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.140",
+      "versionCode": 33440,
+      "date": "2026-12-23",
+      "stage": "V140 CLASSIC AT FIELD 第一輪視覺重構",
+      "title": "重構獨立 ClassicAtFieldRenderer：五層視差空間結構、非均勻干涉邊界、輕量光學折射膜層與四階段物理演化",
+      "status": "已通過",
+      "contributor": "訓練員 / ChatGPT・白龍娘 / Gemini・哈基米貓娘（CLASSIC 四階段視覺重構與歸檔打包）",
+      "items": [
+        "五層交替空間視差結構：0 號外層干涉邊界、1 號近透明折射膜層 A、2 號次級反相干涉邊界、3 號近透明折射膜層 B、4 號深層核心邊界；每層具獨立中心視差偏移與運動相位，徹底告別同心圓霓虹盾牌（五層為專案視覺歸納，非原作固定測量參數）。",
+        "非均勻干涉邊界與輕量折射膜層：以預採樣 64 點單位八邊形配合諧波徑向擾動，分 8 段動態調製線寬與透明度，主邊界峰值段加細雙線光學內芯；透明膜層採極低透明度光暈與錯位暖白／琥珀折射細弧（單 Canvas，無截圖重採樣、無模糊、無粒子、無 OpenGL）。",
+        "連續四階段物理演化：0.00–0.38 力場顯現（錯峰空間撐開）、0.38–0.62 絕對防禦（克制近透明保持與慢波漂移）、0.62–0.80 力場干涉（沿邊界傳播並逐層滯後響應）、0.80–1.00 力場崩解（各段非對稱缺口斷開並輕微內縮消散）。",
+        "零每幀物件分配與完全隔離：所有緩衝陣列、Path、Paint、RectF 於構造器預分配；僅改動 ClassicAtFieldRenderer.java，V138 ABSOLUTE BARRIER 與既有互動狀態機零改動。侵蝕突破／反轉／異常空間／Anti-AT FIELD 保持未實現狀態。13 篇敘事作品零修改。"
+      ],
+      "fixes": [
+        "FIX-153",
+        "FIX-152"
+      ],
+      "source": "v140_classic_at_field_refactor",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.139",
+      "versionCode": 33439,
+      "date": "2026-12-23",
+      "stage": "V139 AT FIELD 多渲染器切換架構與 CLASSIC 初版",
+      "title": "新增 AT 力場樣式切換選項（預設 ABSOLUTE BARRIER），建立獨立隔離的 CLASSIC AT FIELD 渲染器",
+      "status": "已通過",
+      "contributor": "訓練員 / ChatGPT・白龍娘 / Gemini・哈基米貓娘（多渲染器隔離架構、切換器與歸檔打包）",
+      "items": [
+        "新增設置項「13 // AT 力場樣式（即時切換）」（SECTOR 02 更新為 9 項）：預設項為 ABSOLUTE BARRIER（完整保留 V138 原始實現），第二項為 CLASSIC（獨立渲染器插槽），切換時自動 resetAtField() 防止跨樣式殘留。",
+        "建立獨立 ClassicAtFieldRenderer.java：獨享私有 Paint、Path 與三角函數查表，與 V138 ABSOLUTE BARRIER 零共享可變狀態；單 Canvas、API 22 相容、無粒子／模糊／OpenGL；異常時自動安全回退至 V138 默認渲染路徑。",
+        "CLASSIC 初版結構骨架：採用橙色干涉邊界與近透明空間膜層交替排列、層間運動相位差、展開後短暫低透明保持與逐層失穩消散；侵蝕突破／反轉／異常空間／Anti-AT FIELD 等特殊機制尚未實現，保持獨立規劃。",
+        "V138 ABSOLUTE BARRIER 原始繪製邏輯與參數零改動；13 篇敘事作品零修改。"
+      ],
+      "fixes": [
+        "FIX-151",
+        "FIX-150"
+      ],
+      "source": "v139_at_field_style_switcher",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.138",
+      "versionCode": 33438,
+      "date": "2026-12-23",
+      "stage": "V137.1 ABSOLUTE BARRIER 視覺精修",
+      "title": "讓 AT FIELD 從唱片中心向外生成，補足膜面空間感與全屏穩定展示",
+      "status": "已通過",
+      "contributor": "訓練員 / ChatGPT・白龍娘（視覺節奏設計、Canvas 實裝與技術審查）",
+      "items": [
+        "六邊形膜面改為裁切於同步擴張的八邊形邊界內，隨屏障半徑從唱片中心向外揭示；八點裁切 Path 重用，不新增每幀物件。",
+        "雙層八邊形邊界與膜面共用平滑擴張進度，八頂點依序點亮，建立單一屏障生成過程。",
+        "全屏展開調整為 1180ms，擴張完成後保留約 200ms FIELD STABILIZATION，尾段淡出後沿用既有 HANDOFF。",
+        "不新增 View、執行緒、Bitmap、Shader、OpenGL、FFT、粒子或模糊；復用預建網格 Path、既有 Paint 與 ValueAnimator。",
+        "保留 V137 手勢狀態機、切歌自動展開開關、API 22 相容性與 13 篇敘事作品正文。"
+      ],
+      "fixes": [
+        "FIX-147",
+        "FIX-148",
+        "FIX-149"
+      ],
+      "source": "v1371_absolute_barrier_refinement",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.137",
+      "versionCode": 33437,
+      "date": "2026-12-23",
+      "stage": "V137 ABSOLUTE BARRIER 屏障膜面視覺升級",
+      "title": "將 AT 力場全屏展開升級為雙層八邊形屏障、八頂點傳能與稀疏六邊形能量膜",
+      "status": "已通過",
+      "contributor": "訓練員 / ChatGPT・白龍娘（方案與源碼實裝、技術審查）",
+      "items": [
+        "保留 V136 單一 LclSyncTurntableView Canvas／ValueAnimator 核心、既有手勢狀態機、切歌自動展開開關及歌詞交接語義。",
+        "全屏 DEPLOYING 改為 CORE IGNITION、BARRIER EXPANSION、HEX MEMBRANE、FIELD STABILIZATION 四段式視覺：雙層八邊形邊界、八頂點依序點亮、低透明度稀疏六邊形膜面與短暫穩定態。",
+        "六邊形網格 Path 僅於 View 尺寸變化時預建；繪製沿用既有 Paint／Path，不使用 BlurMaskFilter、粒子系統、FFT、OpenGL、第二個 View 或常駐動畫。",
+        "全屏展開時長調整為 680ms，穩定態完成後沿用既有 HANDOFF 回調交接歌詞；切歌自動展開仍保留原四層非跳轉效果。",
+        "V136 由 TRAINER 確認驗收通過；13 篇敘事作品正文不修改。"
+      ],
+      "fixes": [
+        "FIX-144",
+        "FIX-145",
+        "FIX-146"
+      ],
+      "source": "v137_absolute_barrier_membrane_visual_upgrade",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.136",
+      "versionCode": 33436,
+      "date": "2026-12-23",
+      "stage": "V136 AT 力場穩定性修復與文檔同步",
+      "title": "修復 AT 力場長按計時、短按無障礙路由、全屏覆蓋幾何與動畫生命週期",
+      "status": "已通過",
+      "contributor": "訓練員 / ChatGPT・白龍娘（V136 源碼修復、審查與文檔同步）",
+      "items": [
+        "修復 MainActivity.setPortraitLyricsExpanded() 引用未定義 portrait 的編譯阻斷，改用既有 isPortraitUi。",
+        "統一 AT 長按計時：從首次 ACTION_DOWN 的 elapsedRealtime() 起算，IDLE／RIPPLE／ARMED 共用 550ms 閾值；補足 ACTION_UP 落在最後一次計時 tick 前的完成判定。",
+        "修正短按路由：有效短按透過 performClick() 進入一致點擊／無障礙語義；ARMED 短按直接部署，長按才蓄力。",
+        "總動效關閉、CarLite 關閉動效、切歌及 Activity onPause() 時清理 AT 狀態；新曲目事件立即使舊動畫 generation 失效。",
+        "全屏八邊形終點半徑依唱片中心至四角最大距離及正八邊形方向支撐半徑計算；幀性能統計改為 onDraw() 實際 Canvas 繪製間隔。",
+        "README、構建與簽名文檔、版本履歷、FIX 台賬、已知問題及死海文書同步；13 篇敘事作品正文零修改。",
+        "訓練員於 2026-12-23 確認 V136 驗收通過；後續 V137 沿用其穩定性修復作為基線。"
+      ],
+      "fixes": [
+        "FIX-139",
+        "FIX-140",
+        "FIX-141",
+        "FIX-142",
+        "FIX-143"
+      ],
+      "source": "v136_at_field_stability_and_docs",
+      "evidenceLevel": "A"
+    },
     {
       "version": "3.33.135",
       "versionCode": 33435,
       "date": "2026-12-23",
       "stage": "V135 AT 力場觸控順滑化、無障礙補全與切歌自動展開開關",
       "title": "優化 AT 力場一按到底蓄力與外置居中提示文案，補齊橫豎屏動態無障礙，並新增切歌自動展開開關（預設關閉）",
-      "status": "等待使用者回饋",
+      "status": "已通過",
       "contributor": "訓練員 / Gemini・哈基米貓娘（觸控手感、無障礙、開關實現與歸檔打包）",
       "items": [
         "一按到底蓄力手感：在 IDLE／RIPPLE 態按下後掛載約 160ms 的自動蓄力任務；輕點快速鬆手仍走 320ms 漣漪與 6s 靜態待命，一直按住不鬆則無縫銜接 550ms 蓄力、震動與全螢幕展開；待命態按下保持 0ms 即時蓄力，中途取消照常 220ms 回縮。",
@@ -1894,9 +2314,351 @@
   ],
   "fixes": [
     {
+      "id": "FIX-176",
+      "version": "3.33.156",
+      "status": "待構建與實機驗收",
+      "title": "FIX-176 — 原作三人舊版徽標與三主題視覺割裂且暫停人物重繪，依訓練員定稿重做為官方無字 SVG「經典純標」系列",
+      "detail": "修改文件：MainActivity.java、PlaybackPrefs.java、app/src/main/res/drawable-nodpi/。方案：刪除 nerv_pilot_unit00/01.webp 與 nerv_asuka_logo.webp，新增 nerv_classic_unit00/01/02.webp（無底字官方 SVG 輪廓＋三主題高質感漸變／內描邊／外發光），並將 SECTOR 02 // 10 切換文案改為「經典純標」。同步將 6 枚新徽標壓縮為 280×262 RGBA WebP（q=85, alpha=90，共 134.0 KB，較 420×393 q=92 省 130.1 KB）。同步將 V155／FIX-175 轉正為已驗收基線。",
+      "source": "LCLSound_3.33.156_MAGI_V156.zip",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "id": "FIX-175",
+      "version": "3.33.155",
+      "status": "已驗收",
+      "title": "FIX-175 — V154 舊版三機機甲 NERV 徽標不符合 LCL Sound 三機人設，已刪除舊圖並替換為定稿三機專屬 SVG 嵌套徽標",
+      "detail": "修改文件：app/src/main/res/drawable-nodpi/nerv_unit_00.webp、nerv_unit_01.webp、nerv_unit_02.webp。方案：刪除舊版機甲圖並替換為使用官方無字 SVG 遮罩（420×393 RGBA）的鯨魚娘（v7b）、哈基米貓娘（v7d 0.96x）與白龍娘（v7d 0.94x，奶白銀髮＋紅橙角＋O O 流口水表情）三枚定稿素材，臉部完整落於上方葉瓣且身體細節自然延伸進 RV。原作三人暫定不動。",
+      "source": "LCLSound_3.33.155_MAGI_V155.zip",
+      "evidenceLevel": "DEVICE_VERIFIED"
+    },
+    {
+      "id": "FIX-174",
+      "version": "3.33.154",
+      "status": "待構建與實機驗收",
+      "title": "右上角固定為紅色明日香 NERV 徽標，切換至 EVA-00 蒼藍或 EVA-01 懸浮時出現明顯串色",
+      "detail": "修改文件：PlaybackPrefs.java、MainActivity.java、res/drawable-nodpi/nerv_{pilot_unit00,pilot_unit01,unit_00,unit_01,unit_02}.webp。方案：套用原遮罩製作「原作三人」與「三機專屬」兩套共 6 枚徽標（保留原明日香），新增 KEY_NERV_BADGE_MODE 與 SECTOR 02 第 10 項即時切換，隨三主題自動聯動。",
+      "source": "v154_dual_series_nerv_badges",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-173",
+      "version": "3.33.153",
+      "status": "已修復",
+      "title": "死海文書「修復日誌」卡片採用左窄欄擠壓標題排版，與「版本迭代」視覺層級不一致",
+      "detail": "修改文件：app/src/full/java/com/lclsound/player/DeadSeaScrollsDialog.java。方案：addFixCard() 改為與 addVersionCard() 一致的垂直堆疊排版（全寬 11.2f 標題 → [狀態徽章] 琥珀版本號 → 詳情正文），邊框不透明度同步調為 160。",
+      "source": "v153_theme2_baseline_closure_and_fix_card_layout",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-172",
+      "version": "3.33.152",
+      "status": "已修復",
+      "title": "V151 三機實機截圖顯示 EVA-01 底欄偏暗、進度條缺紫綠呼應，01/02 唱片反光弧偏弱且豎屏折行歌詞略偏右",
+      "detail": "修改文件：MainActivity.java、EvaThemeViews.java。方案：EVA-01 strokeMuted 提亮至 argb(175,132,86,224) 並為進度條接入 UiThemeSpec.UNIT_01 紫→綠漸變；LclSyncTurntableView 為 01/02 外沿補極細暗色分隔環並微提反光弧透明度（150/155）；豎屏選中歌詞 padding 平衡為左右 dp(18)。右上角 NERV 徽標暫不改動。",
+      "source": "v152_secondary_ui_and_screenshot_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-171",
+      "version": "3.33.152",
+      "status": "已修復",
+      "title": "DeadSeaScrollsDialog 外殼硬編碼三元顏色未接入 UiThemeSpec，通知欄底色寫死 #0D0B16 偏紫",
+      "detail": "修改文件：app/src/full/java/com/lclsound/player/DeadSeaScrollsDialog.java、app/src/main/res/layout/notification_player_car.xml。方案：外殼底色、邊框、標題色與分隔線改由 UiThemeSpec.of(uiTheme) 統一讀取；通知欄背景改為三機協調的中性深曜黑 #0B0D12。",
+      "source": "v152_secondary_ui_and_screenshot_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-170",
+      "version": "3.33.151",
+      "status": "已修復",
+      "title": "EVA-00 蒼藍面板與副文案冷白秩序感層次仍偏近通用藍",
+      "detail": "修改文件：UiThemeSpec.java、MainActivity.java。方案：壓深 UNIT_00 深海軍藍玻璃底（214/6,13,24）、調整冷青白邊框（176/118,198,242）與銀藍副文案（168,194,214），並在歌詞斜切主條啟用冷白→冰藍豎向漸變。",
+      "source": "v151_lyric_bar_gradient_and_eva00_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-169",
+      "version": "3.33.151",
+      "status": "已修復",
+      "title": "V149/V150 歌詞高亮條頂邊橫線右端突兀斷頭，且與上方分割線產生重複線條干擾",
+      "detail": "修改文件：EvaThemeViews.java、MainActivity.java。方案：移除 SlantedLyricBarDrawable 頂邊 drawLine 與 edgePaint，改為緩存式雙色豎向 LinearGradient 斜切主條（EVA-01 紫→綠、EVA-02 橙→紅、EVA-00 冷白→冰藍），零每幀分配。",
+      "source": "v151_lyric_bar_gradient_and_eva00_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-168",
+      "version": "3.33.150",
+      "status": "已修復",
+      "title": "EVA-02 紅蓮面板與歌詞高亮缺乏黑紅橙層次，易顯得純紅扁平",
+      "detail": "修改文件：UiThemeSpec.java、MainActivity.java。方案：壓深 UNIT_02 炭紅玻璃底（218/18,8,9）、強化橙紅邊框（188/255,86,48）與暖灰玫副文案（206,162,152）；在 SlantedLyricBarDrawable 為非緊急／非夜航 EVA-02 啟用琥珀橙頂邊髮絲線（150,255,149,0）。",
+      "source": "v150_disc_halo2_and_eva02_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-167",
+      "version": "3.33.150",
+      "status": "已修復",
+      "title": "唱片外圍僅為分段描邊弧，三機光暈氛圍與玻璃盤面質感不足",
+      "detail": "修改文件：EvaThemeViews.java。方案：在 LclSyncTurntableView 新增預分配畫筆與緩存鍵（cx, cy, outerR, themeMode, emergencyMode），實現 API 22 安全、零每幀分配的三機差異化 RadialGradient + SweepGradient 光暈與外沿鏡面反光弧；暫停／CarLite 下零額外動畫與重繪。AT FIELD 全系文件零改動。",
+      "source": "v150_disc_halo2_and_eva02_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-166",
+      "version": "3.33.149",
+      "status": "已修復",
+      "title": "EVA-01 懸浮缺少獨立紫綠雙能細節層次，面板與當前歌詞高亮仍停留在 1.0 配色",
+      "detail": "修改文件：UiThemeSpec.java、EvaThemeViews.java、MainActivity.java。方案：精修 UNIT_01 紫黑玻璃面板與淺薰衣草副文案對比度；為 SlantedLyricBarDrawable 新增預分配 edgePaint 頂邊髮絲線，在非緊急/非夜航模式下僅對 EVA-01 啟用柔和紫色上沿（140,148,74,255）。",
+      "source": "v149_eva01_polish_and_dead_branch_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-165",
+      "version": "3.33.149",
+      "status": "已修復",
+      "title": "MainActivity 多處保留恆為 true 的 isFloat/magi3 死分支且未消費 UiThemeSpec 令牌",
+      "detail": "修改文件：MainActivity.java。方案：移除 applyUiTheme、applyCombatAndEmergencyState、trackTitleView 與 applyLyricRowStyle 中恆為 true 的 isFloat/magi3 局部變量與不可達分支（同步精簡 applyLyricRowStyle 參數簽名），並改由 UiThemeSpec.of(currentUiTheme) 讀取 primary、panelFill、panelStroke 與 roundPlayButton。",
+      "source": "v149_eva01_polish_and_dead_branch_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-164",
+      "version": "3.33.148",
+      "status": "已修復",
+      "title": "EvaThemeViews 三處漸變 Shader 於繪製熱路徑反覆新建或未將 accentColor 納入緩存鍵",
+      "detail": "修改文件：EvaThemeViews.java。方案：SlantedLyricBarDrawable 緩存鍵補齊 accentColor；FloatingSlantSeekBarDrawable 按 (left, right, start, end) 緩存 LinearGradient；EmergencyAlertOverlayView 按 (w, h) 緩存 RadialGradient。V138 drawAtAbsoluteBarrier 零改動。",
+      "source": "v148_theme2_contract_order_shader_cache",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-163",
+      "version": "3.33.148",
+      "status": "已修復",
+      "title": "設置頁主題按鈕順序（02/00/01）未遵循固定規格（00/01/02）且直接重排會破壞老用戶存儲 ID",
+      "detail": "修改文件：MainActivity.java。方案：改用 UiThemeSpec.DISPLAY_ORDER = {1, 2, 0} 與 displayIndexOf() 解耦顯示順序與存儲 ID，保留 0=EVA-02、1=EVA-00、2=EVA-01 持久化映射，升級零錯位。",
+      "source": "v148_theme2_contract_order_shader_cache",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-162",
+      "version": "3.33.148",
+      "status": "已修復",
+      "title": "缺乏統一的三主題 2.0 不可變令牌契約，不利於後續消除硬編碼顏色",
+      "detail": "新增文件：UiThemeSpec.java。定義三主題不可變色彩、邊框、按鈕藥丸底色與進度條雙色令牌及 DISPLAY_ORDER 映射，為後續 V149–V152 全面主題化提供單一來源。",
+      "source": "v148_theme2_contract_order_shader_cache",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-161",
+      "version": "3.33.146",
+      "status": "已修復",
+      "title": "開啟車機輕量模式時，08 // 切歌自動展開 AT 力場未聯動關閉仍顯示 ACTIVE，且 uiAnimationsEnabledCached 未即時同步",
+      "detail": "背景與原因：訓練員實機截圖發現開啟 CarLite 後 05/06/07 已 OFFLINE 但 08 仍顯示 ACTIVE；且 CarLite 回調未即時更新 uiAnimationsEnabledCached。修改文件：PlaybackPrefs.java（新增 KEY_CAR_LITE_PREV_AT_AUTO、updateCarLiteSnapshotAtAutoIfActive() 與 4 欄快照讀寫，兼容舊快照）與 MainActivity.java（綁定 syncAtAutoBtn、同步更新快取並 resetAtField()）。影響範圍：CarLite 開關與 08 號開關。驗證狀態：靜態括號配對與呼叫點核對通過；待實機驗收。潛在回歸風險：極低。",
+      "source": "v146_car_lite_at_auto_sync",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-160",
+      "version": "3.33.145",
+      "status": "已修復",
+      "title": "設置頁沿用全局連續編號，新增 AT 力場選項後 SECTOR 02（12/13）與 SECTOR 03（12/13）發生撞號",
+      "detail": "背景與原因：全局連續編號在單一區塊增刪子項時易與後續區塊碰撞。修改文件：MainActivity.java（16 處標籤字串）。方案：改為各折疊區塊內部獨立從 01 起編：SECTOR 01（01–04）、SECTOR 02（01–09）、SECTOR 03（01–06，含動態偏移字串）、SECTOR 05（01）。影響範圍：僅設置頁顯示標籤。驗證狀態：靜態括號配對與標籤核對通過；待實機確認。潛在回歸風險：極低。",
+      "source": "v145_settings_per_sector_numbering",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-159",
+      "version": "3.33.144",
+      "status": "已修復",
+      "title": "撕裂突破初版缺乏膜面拉斷張力、掰開過沖重量感、內外層撕裂視差與裂尖應力聚焦",
+      "detail": "背景與原因：V143 實機驗收通過後進一步強化空間膜被生生扯斷的物理質感。修改文件：BreachAtFieldRenderer.java。方案：新增 drawTensionFilaments（跨縫細絲逐條崩斷）、easeBreachOpen（約 4.2% 過沖回彈）、BAND_LAG_RATIO（五層剪切微滯後最高 14%）及 drawApexPinchFlares（裂尖細針高光）。影響範圍：僅 style=2。驗證狀態：靜態括號配對與四階段數學預覽圖通過；待構建與實機驗收。潛在回歸風險：低。",
+      "source": "v144_atfield_contract_and_breach_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-158",
+      "version": "3.33.144",
+      "status": "已修復",
+      "title": "各 AT 力場渲染器重複定義 AT_* 狀態常數且缺乏統一介面契約",
+      "detail": "背景與原因：V143 初版曾誤引用 EvaThemeViews.AT_* 導致編譯失敗，後續擴展更多槽位需單一常數來源。修改文件：新增 AtFieldRenderer.java，ClassicAtFieldRenderer.java（僅改介面宣告與 public void drawState，繪製數學零改動），BreachAtFieldRenderer.java（改用介面常數），EvaThemeViews.java（介面欄位持有，drawAtAbsoluteBarrier 零改動）。影響範圍：渲染器契約與調度欄位型別。驗證狀態：靜態括號配對通過；待編譯與實機驗收。潛在回歸風險：低。",
+      "source": "v144_atfield_contract_and_breach_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-157",
+      "version": "3.33.143",
+      "status": "已修復",
+      "title": "缺乏獨立的第三槽位「撕裂突破」空間剪切力場渲染器",
+      "detail": "背景與原因：需在不動 V138（0）與 V142（1）的前提下擴展第三種具有鮮明突破反差的力場演出。修改文件：新增 app/src/main/java/com/lclsound/player/BreachAtFieldRenderer.java。方案：採約 -15° 輕微斜軸與互補 clipPath 半平面實現雙瓣錯位剪切撕裂，保留 5 層指數透視八邊形與峰值瞬時微色散；零粒子／零模糊／零每幀分配。影響範圍：僅限 style=2 獨立渲染路徑。驗證狀態：已修正 AT_* 狀態常數本地鏡像定義（移除誤寫的 EvaThemeViews.AT_* 引用）；靜態檢查通過，待 APK 重編譯與實機驗收。潛在回歸風險：低（完全隔離並受 try/catch 回退保護）。",
+      "source": "v143_breach_slot_diagonal_shear",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-156",
+      "version": "3.33.143",
+      "status": "已修復",
+      "title": "AT 力場切換器僅支援 2 槽位，且英文長標籤於窄屏／車機三鍵並排易擁擠",
+      "detail": "背景與原因：擴展第三槽位時需保持默認 0 與已驗收 1 隔離，並避免 1024×600 或窄屏按鈕換行。修改文件：PlaybackPrefs.java（新增 AT_FIELD_STYLE_BREACH=2，範圍 0..2）、EvaThemeViews.java（新增獨立 breachAtRenderer 調度與 try/catch 回退，未改動 drawAtAbsoluteBarrier）、MainActivity.java（第 13 項改為三顆單行緊湊中文短名按鈕：絕對屏障 / 經典力場 / 撕裂突破，Toast 保留全名）。影響範圍：設置頁第 13 項與樣式分發。驗證狀態：靜態括號配對與 ZhConverter 字符核對通過；待實機 UI 寬度驗收。潛在回歸風險：低。",
+      "source": "v143_breach_slot_diagonal_shear",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-155",
+      "version": "3.33.142",
+      "status": "已修復",
+      "title": "V141 CLASSIC 五層間距偏均勻，穩定保持期缺少細微光學動態與受壓色散層次",
+      "detail": "調整為指數透視間距（1.00/0.72/0.51/0.37/0.27），新增外兩層直邊玻璃切面掠光（drawFacetSheen）及干涉脈衝峰值瞬時徑向微色散（+1.25dp 外暈 / -0.90dp 內芯 / 極細琥珀紅外緣）；零 GC、無模糊、V138 零改動。",
+      "source": "v142_classic_polish_depth_sheen_dispersion",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-154",
+      "version": "3.33.141",
+      "status": "已修復",
+      "title": "V140 CLASSIC 混用圓弧與波浪八邊形且分塊斷開，偏離原作硬朗正八邊形光學氣質",
+      "detail": "參考 EVA TV 第 19 話力天使名場面重寫 ClassicAtFieldRenderer：統一 5 層同軸銳利 22.5° 正八邊形，移除 drawArc／諧波擾動／八段切塊／浮動圓點，改用四通道無模糊光學輝光帶與乾淨低透明空間膜層間隔（零 GC）。",
+      "source": "v141_classic_ep19_optical_bands",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-153",
+      "version": "3.33.140",
+      "status": "已修復",
+      "title": "CLASSIC 缺乏連續四階段物理演化（顯現／防禦保持／逐層滯後干涉／非對稱崩解）",
+      "detail": "將 ClassicAtFieldRenderer 展開進度劃分為 0–0.38 顯現、0.38–0.62 克制保持、0.62–0.80 逐層滯後干涉波、0.80–1.00 沿周長非對稱缺口崩解與輕微內縮；全流程零每幀分配，API 22 安全。",
+      "source": "v140_classic_at_field_refactor",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-152",
+      "version": "3.33.140",
+      "status": "已修復",
+      "title": "CLASSIC 初版邊界偏均勻同心八邊形，透明膜層缺乏空間折射與縱深視差",
+      "detail": "改為 5 層獨立中心視差交替結構；以預採樣 64 點擾動八邊形分 8 段繪製非均勻干涉邊界，膜層改用錯位暖白／琥珀折射細弧與極低透明度光暈替代純色填充，不依賴截圖重採樣或模糊。",
+      "source": "v140_classic_at_field_refactor",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-151",
+      "version": "3.33.139",
+      "status": "已修復",
+      "title": "缺乏獨立於 V138 ABSOLUTE BARRIER 的第二 AT 力場渲染器插槽與異常回退保護",
+      "detail": "新增獨立類 ClassicAtFieldRenderer（獨享 Paint/Path/查表，零共享可變狀態）實現多層橙色干涉邊界與近透明膜層初版；於 EvaThemeViews 以 try/catch 調度，異常時安全回退至未改動的 V138 ABSOLUTE BARRIER。",
+      "source": "v139_at_field_style_switcher",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-150",
+      "version": "3.33.139",
+      "status": "已修復",
+      "title": "AT 力場樣式無法在設置頁切換，無法在不改動 V138 默認效果的前提下擴展新方案",
+      "detail": "PlaybackPrefs 新增 AT_FIELD_STYLE_ABSOLUTE_BARRIER=0（默認）、AT_FIELD_STYLE_CLASSIC=1 及 get/setAtFieldStyle()；SECTOR 02 新增「13 // AT 力場樣式（即時切換）」（共 9 項），切換即同步 discView 並重置當前動畫狀態。",
+      "source": "v139_at_field_style_switcher",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-147",
+      "version": "3.33.138",
+      "status": "已修復",
+      "title": "屏障擴張與膜面顯示不同步，視覺像邊框與背景網格分別出現",
+      "detail": "將六邊形膜面裁切於同步擴張的八邊形邊界內，重用八點裁切 Path，以預建網格 Path 隨屏障半徑由中心向外揭示。",
+      "source": "v1371_absolute_barrier_refinement",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-148",
+      "version": "3.33.138",
+      "status": "已修復",
+      "title": "屏障完成後立即交接，穩定展示時間不足",
+      "detail": "全屏展開調整為 1180ms，擴張完成後保留約 200ms FIELD STABILIZATION，再以短尾段淡出並沿用既有 HANDOFF。",
+      "source": "v1371_absolute_barrier_refinement",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-149",
+      "version": "3.33.138",
+      "status": "已修復",
+      "title": "AT 膜面網格全屏瞬間出現，缺少從唱片中心向外建立的生成過程",
+      "detail": "將六邊形膜面裁切於同步擴張的八邊形邊界內，使用預建網格 Path，隨屏障半徑由中心向外揭示。",
+      "source": "v1371_absolute_barrier_refinement",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-144",
+      "version": "3.33.137",
+      "status": "已修復",
+      "title": "AT 全屏展開仍呈現為兩條普通八邊形擴散線，缺少屏障輪廓",
+      "detail": "將 DEPLOYING 改為雙層平行八邊形屏障邊界，加入短促 CORE IGNITION 與邊界光學間距。",
+      "source": "v137_absolute_barrier_membrane_visual_upgrade",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-145",
+      "version": "3.33.137",
+      "status": "已修復",
+      "title": "AT 屏障缺少能量節點傳遞與膜面結構，視覺仍偏衝擊波",
+      "detail": "八頂點按展開進度依序點亮；加入低透明度稀疏六邊形能量膜及輕微全屏色膜，網格 Path 僅在 View 尺寸變化時預建。",
+      "source": "v137_absolute_barrier_membrane_visual_upgrade",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-146",
+      "version": "3.33.137",
+      "status": "已修復",
+      "title": "全屏 AT 展開缺少屏障穩定態與完整視覺交接節奏",
+      "detail": "展開動畫調整為 680ms，尾段形成短暫 FIELD STABILIZATION，再透過原有 HANDOFF 回調進入歌詞頁；CarLite 仍復用既有節流策略。",
+      "source": "v137_absolute_barrier_membrane_visual_upgrade",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-139",
+      "version": "3.33.136",
+      "status": "已修復",
+      "title": "setPortraitLyricsExpanded() 引用未定義 portrait，造成 Java 編譯阻斷",
+      "detail": "改用既有 isPortraitUi 欄位生成方向文案",
+      "source": "v136_at_field_stability_and_docs",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-140",
+      "version": "3.33.136",
+      "status": "已修復",
+      "title": "AT 長按從延遲任務執行時才起算，IDLE／RIPPLE 與 ARMED 的實際長按時間不一致，短按未統一走 click 語義",
+      "detail": "從首次 ACTION_DOWN 保存單調時鐘起點；550ms 統一閾值；ACTION_UP 補判定；短按呼叫 performClick()",
+      "source": "v136_at_field_stability_and_docs",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-141",
+      "version": "3.33.136",
+      "status": "已修復",
+      "title": "總動效關閉、CarLite 關閉動效或 Activity 暫停時未必清理 AT 狀態",
+      "detail": "動效關閉、切歌及 onPause() 統一呼叫 resetAtField()；自動展開受總動效開關約束",
+      "source": "v136_at_field_stability_and_docs",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-142",
+      "version": "3.33.136",
+      "status": "已修復",
+      "title": "220ms 切歌防抖提前返回，可能令上一首 AT 動畫殘留覆蓋新曲目",
+      "detail": "新曲目事件優先，遞增 atGeneration 並取消舊動畫，再啟動當前曲目動畫",
+      "source": "v136_at_field_stability_and_docs",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-143",
+      "version": "3.33.136",
+      "status": "已修復",
+      "title": "全屏 AT 展開半徑以屏幕對角線估算，唱片偏心時可能無法覆蓋最遠角落；幀統計混用 Animator 回調",
+      "detail": "以唱片中心至四角最大距離及正八邊形方向支撐半徑計算終點；在 onDraw() 記錄實際 Canvas 幀間隔",
+      "source": "v136_at_field_stability_and_docs",
+      "evidenceLevel": "A"
+    },
+    {
       "id": "FIX-138",
       "version": "3.33.135",
-      "status": "待構建與實機驗收",
+      "status": "已修復",
       "title": "切歌 AT 力場自動展開缺少用戶開關，無法兼顧「靜音互動」與「切歌常開」兩種偏好",
       "detail": "於 PlaybackPrefs 新增 KEY_AT_AUTO_DEPLOY（預設 false），在 SECTOR 02 新增「12 // 切歌自動展開 AT 力場」；EvaThemeViews 新增 AT_AUTO_DEPLOY=7 與 triggerAtTrackSwitchDeploy()（經典四層八邊形、無跳轉、復用 30ms 節流與 220ms 防抖），關閉時保留 resetAtField() 安全清理。",
       "source": "v135_at_field_ux_and_toggle",
@@ -1905,7 +2667,7 @@
     {
       "id": "FIX-137",
       "version": "3.33.135",
-      "status": "待構建與實機驗收",
+      "status": "已修復",
       "title": "AT 力場需二次按壓才能蓄力、提示文案遮擋封面，且橫屏無障礙文案與 TalkBack 進歌詞路徑未對齊",
       "detail": "MainActivity 新增約 160ms autoChargeTask 實現 IDLE/RIPPLE 一按到底無縫蓄力，並依橫豎屏動態切換 discTapZone contentDescription；EvaThemeViews 新增 deployAtFromArmed() 供待命態無障礙點擊展開，並將「長按展開 // HOLD」移至轉盤外框外側居中繪製。",
       "source": "v135_at_field_ux_and_toggle",
@@ -3071,6 +3833,22 @@
   ],
   "timeline": [
     {
+      "era": "V137.1 ABSOLUTE BARRIER 視覺精修",
+      "actor": "ChatGPT・白龍娘 / 訓練員",
+      "summary": "讓六邊形膜面隨八邊形屏障從唱片中心向外生成，補足完整屏障的穩定展示，再平滑交接歌詞。",
+      "decision": "保留 V137 單一 Canvas 核心與手勢／切歌語義；不增加重型渲染技術，優先修正生成感、空間感與儀式感。",
+      "source": "v1371_absolute_barrier_refinement",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V137 ABSOLUTE BARRIER 視覺升級",
+      "actor": "ChatGPT・白龍娘 / 訓練員",
+      "summary": "以雙層八邊形屏障、八頂點能量傳遞與稀疏六邊形膜面，將 AT FIELD 從衝擊波式擴散升級為絕對領域屏障；保留單一 Canvas 核心與 API 22 性能底線。",
+      "decision": "V136 驗收通過後啟動 V137；不新增第二繪製 View／執行緒／OpenGL／FFT／粒子／模糊，切歌自動展開保持原有非跳轉行為。",
+      "source": "v137_absolute_barrier_membrane_visual_upgrade",
+      "evidenceLevel": "A"
+    },
+    {
       "era": "0.x 早期原型與整合",
       "actor": "ChatGPT",
       "summary": "參與需求設計、0.3–0.6 源碼交付：離線歌詞解析、橫屏大封面 UI、MediaPlayer 後台播放與斷點續播基礎。",
@@ -3501,11 +4279,147 @@
       "decision": "關閉切歌自動展開時保留 resetAtField() 作為切歌安全清理；13 篇敘事作品零修改。",
       "source": "v135_at_field_ux_and_toggle",
       "evidenceLevel": "A"
+    },
+    {
+      "era": "LCL Sound V136 AT 力場穩定性修復",
+      "actor": "ChatGPT・白龍娘",
+      "summary": "完成 V135 後 AT 互動狀態機、手勢計時、切歌生命週期、全屏八邊形覆蓋幾何與性能量測修復，並同步文檔與死海文書。",
+      "decision": "先穩定單一 Canvas 交互核心與 API 22 兼容性，再於 V137 推進六邊形能量膜等視覺還原升級；V136 不擴大視覺範圍。",
+      "source": "v136_at_field_stability_and_docs",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V138 ABSOLUTE BARRIER 精修（受保護默認基線）",
+      "actor": "訓練員／ChatGPT・白龍娘",
+      "summary": "六邊形膜面受八邊形邊界裁切、與雙層邊界同步徑向擴張（約 1180ms 展開 + 200ms 穩定態後交接歌詞）。",
+      "decision": "訓練員確認「可以，暫且保留」，設為默認 AT 力場與安全回退基線，禁止污染或覆蓋。",
+      "source": "v138_absolute_barrier_baseline",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V139 AT FIELD 多渲染器切換架構與 CLASSIC 初版",
+      "actor": "訓練員／ChatGPT・白龍娘／Gemini・哈基米貓娘",
+      "summary": "新增「13 // AT 力場樣式（即時切換）」（預設 ABSOLUTE BARRIER、第二項 CLASSIC），並建立獨立 ClassicAtFieldRenderer 與異常安全回退機制。",
+      "decision": "完整保護 V138 原始實現零改動；後續基於 CLASSIC 獨立迭代多層干涉與空間折射細節。",
+      "source": "v139_at_field_style_switcher",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V140 CLASSIC AT FIELD 第一輪視覺重構",
+      "actor": "訓練員／ChatGPT・白龍娘／Gemini・哈基米貓娘",
+      "summary": "僅重構獨立 ClassicAtFieldRenderer.java，落地五層視差交替空間、64 點非均勻干涉邊界、輕量光學折射膜層與四階段物理演化。",
+      "decision": "嚴格保持 EvaThemeViews／MainActivity／PlaybackPrefs 與 V139 位元組完全一致，保護 V138 ABSOLUTE BARRIER 零改動。",
+      "source": "v140_classic_at_field_refactor",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V141 CLASSIC AT FIELD 第 19 話光學八邊形光帶重寫",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "依訓練員回饋移除 V140 不協調的圓弧與波浪擾動，改為參考第 19 話力天使名場面的五層同軸銳利八邊形光學輝光帶與透明間隔。",
+      "decision": "維持零改動保護 V138 ABSOLUTE BARRIER，僅替換獨立 ClassicAtFieldRenderer.java。",
+      "source": "v141_classic_ep19_optical_bands",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V142 CLASSIC AT FIELD 透視縱深、切面掠光與瞬時微色散精修",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "在訓練員實機驗收通過的 V141 基礎上，補齊指數透視間距、直邊玻璃切面掠光與脈衝峰值瞬時光學微色散。",
+      "decision": "維持僅替換獨立 ClassicAtFieldRenderer.java，嚴格保護 V138 ABSOLUTE BARRIER 零改動。",
+      "source": "v142_classic_polish_depth_sheen_dispersion",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V143 第三槽位 BREACH（撕裂突破）與三槽位緊湊中文切換器",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "V142 獲實機驗收通過後，按永久歸檔紀律新增第三槽位（2 = 撕裂突破）：獨立 BreachAtFieldRenderer 實現約 -15° 斜向雙瓣錯位剪切撕裂，切換器擴為三顆緊湊中文短名按鈕。",
+      "decision": "嚴格隔離 0 = 絕對屏障（V138）、1 = 經典力場（V142）與 2 = 撕裂突破（V143），異常自動回退 V138。",
+      "source": "v143_breach_slot_diagonal_shear",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V144 AT 力場介面收口與撕裂突破四項精修",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "V143 實機驗收通過後，完成 AtFieldRenderer 單一來源介面收口並補齊撕裂突破四項光學／物理精修。",
+      "decision": "維持 Phase A 最小風險收口，不動 V138 drawAtAbsoluteBarrier 與 V142 ClassicAtFieldRenderer 繪製邏輯。",
+      "source": "v144_atfield_contract_and_breach_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V145 設置頁折疊區子選項獨立編號修復",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "依訓練員要求將設置頁改為各折疊區塊獨立從 01 起編，徹底根除跨區撞號。",
+      "decision": "保留現有邏輯與視覺結構，僅修改 16 處顯示標籤字串。",
+      "source": "v145_settings_per_sector_numbering",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V146 車機輕量模式 AT 自動展開聯動修復",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "依實機截圖補齊 08 // 切歌自動展開 AT 力場的 CarLite 快照聯動與動效緩存即時同步。",
+      "decision": "保留 04 夜航護眼濾鏡與 09 樣式選擇不受 CarLite 強制關閉，僅聯動關閉重度渲染與自動展開。",
+      "source": "v146_car_lite_at_auto_sync",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V148 三主題 2.0 基礎契約、顯示順序修復與漸變緩存",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "承接 V147 只讀審查，完成 UiThemeSpec 令牌契約、00/01/02 顯示順序解耦與三處漸變 Shader 緩存。",
+      "decision": "嚴守持久化 ID 不變與 AT FIELD 全系文件零改動。",
+      "source": "v148_theme2_contract_order_shader_cache",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V149 三主題 2.0 第二階段（EVA-01 精修 + 死分支清理）",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "清理 MainActivity 硬編碼 isFloat/magi3 死分支並接入 UiThemeSpec 令牌，完成 EVA-01 紫綠雙能平衡精修與 SlantedLyricBarDrawable 頂邊微光。",
+      "decision": "嚴守持久化 ID 不變與 AT FIELD 全系文件零改動，與 V148 合併實測。",
+      "source": "v149_eva01_polish_and_dead_branch_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V150 三主題 2.0 第三階段（三機唱片光暈 2.0 + EVA-02 紅蓮精修）",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "上線緩存式零模糊三機差異化唱片光暈 2.0 與外沿鏡面高光弧，並完成 EVA-02 黑紅橙速度感精修。",
+      "decision": "嚴守 API 22 零模糊與 CarLite 零後台重繪底線，AT FIELD 全系文件零改動。",
+      "source": "v150_disc_halo2_and_eva02_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V151 三主題 2.0 第四階段（雙色斜切主條 + EVA-00 精修）",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "依實機截圖移除歌詞條突兀頂邊橫線，改用緩存式雙色豎向漸變斜切主條，並精修 EVA-00 深藍冷白秩序感。",
+      "decision": "嚴守零每幀分配與 AT FIELD 全系文件零改動，三機主界面精修階段全部收齊。",
+      "source": "v151_lyric_bar_gradient_and_eva00_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V152 三主題 2.0 第五階段（次級界面統一 + 實機三處精修）",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "完成死海文書外殼與通知欄底色統一，並依 V151 實機截圖精修 EVA-01 底欄／進度條、01/02 唱片反光弧與豎屏歌詞居中。",
+      "decision": "右上角 NERV 徽標依指示暫緩；AT FIELD 全系文件與 13 篇敘事作品零改動。",
+      "source": "v152_secondary_ui_and_screenshot_polish",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V153 三主題 2.0 穩定基線轉正與修復日誌排版統一",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "統一死海文書修復日誌卡片排版對齊版本迭代，並將已實機驗收的 V148–V152 與 FIX-162–FIX-172 轉正為穩定基線。",
+      "decision": "誠實保留未單獨回報之 V146 CarLite 待驗項；右上角 NERV 徽標留待下次討論；AT FIELD 全系文件零改動。",
+      "source": "v153_theme2_baseline_closure_and_fix_card_layout",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V154 右上角 NERV 徽標雙系列與三主題聯動",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "補齊套用原遮罩的「原作三人」與「三機專屬」雙系列 NERV 徽標（共 6 枚，保留原明日香），並於設置頁 SECTOR 02 第 10 項開放即時切換；V153/FIX-173 驗收轉正。",
+      "decision": "嚴守同尺寸同遮罩零跳動規範，AT FIELD 全系文件與 13 篇敘事作品零改動。",
+      "source": "v154_dual_series_nerv_badges",
+      "evidenceLevel": "A"
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.135",
-    "versionCode": 33435,
+    "currentVersion": "3.33.156",
+    "versionCode": 33456,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {
@@ -3643,14 +4557,63 @@
       {
         "label": "V135 靜態復核：一按到底蓄力／提示文案外置／橫豎屏無障礙／12 號切歌自動展開開關／dotfile 打包修復與 verify-archive.py",
         "state": "靜態通過（待構建與實機手感／無障礙驗收）"
+      },
+      {
+        "label": "V136 源碼修復與文檔同步（Java 詞法／XML／Shell／Workflow／死海文書 CRC32）",
+        "state": "已通過（本次 ZIP／JSON／CRC32／Java 詞法／XML／Shell／Workflow YAML 靜態檢查）；Gradle／R8／簽名／實機尚未執行"
+      },
+      {
+        "label": "V136 TRAINER 驗收（2026-12-23）",
+        "state": "已通過"
+      },
+      {
+        "label": "V137 ABSOLUTE BARRIER 源碼與死海文書靜態檢查",
+        "state": "進行中"
+      },
+      {
+        "label": "V139 靜態復核：AT 力場樣式切換器／獨立 ClassicAtFieldRenderer／V138 安全回退與零改動核對／verify-archive.py",
+        "state": "靜態通過（待構建與實機雙樣式視覺驗收）"
+      },
+      {
+        "label": "V140 靜態復核：ClassicAtFieldRenderer 五層視差／非均勻干涉／折射膜層／四階段演化／零 GC 緩衝與 V138 零改動校驗",
+        "state": "靜態通過（待構建、實機截圖／錄屏與 API 22 性能驗收）"
+      },
+      {
+        "label": "V141 靜態復核：第 19 話同軸八邊形光學光帶重寫／零 GC／V138 零改動與 verify-archive.py",
+        "state": "靜態通過（待構建與實機截圖／API 22 性能驗收）"
+      },
+      {
+        "label": "V142 靜態復核：指數透視縱深／切面掠光／瞬時微色散／零 GC／V138 零改動與 verify-archive.py",
+        "state": "靜態通過（待構建與實機對比驗收）"
+      },
+      {
+        "label": "V143 靜態核對與歸檔校驗（BreachAtFieldRenderer 隔離、三槽位切換器、文檔防截斷）",
+        "state": "等待使用者回饋"
+      },
+      {
+        "label": "V144 靜態核對與歸檔校驗（AtFieldRenderer 介面收口、撕裂突破四項精修、文檔防截斷）",
+        "state": "等待使用者回饋"
+      },
+      {
+        "label": "V145 靜態核對與歸檔校驗（設置頁獨立編號、文檔防截斷）",
+        "state": "等待使用者回饋"
+      },
+      {
+        "label": "V146 靜態核對與歸檔校驗（CarLite AT 自動展開快照聯動、緩存即時同步、文檔防截斷）",
+        "state": "等待使用者回饋"
+      },
+      {
+        "label": "V148 靜態核對與歸檔校驗（UiThemeSpec、00/01/02 順序解耦、三處漸變緩存、文檔防截斷）",
+        "state": "等待使用者回饋"
       }
     ],
     "knownIssues": [
+      "V137.1 AT FIELD 視覺精修：膜面由中心向外揭示、完整屏障穩定展示與歌詞交接需由 TRAINER 驗收。",
       "Android 手勢導航列底色修復尚待目標 Android 版本實測確認。",
       "START_STICKY 與 WakeLock 無法保證廠商固件永不強殺，僅降低回收率並安全恢復。",
       "主進程與 :playback 仍存在部分 MODE_PRIVATE SharedPreferences 交叉讀寫；尚無雙進程日誌證據證明本版必然錯亂，需專項運行測試後再決定權威狀態遷移。",
-      "manual_locked／manual_cover_uri 僅有資料欄位與保護分支，V120 未新增完整手動封面選取及 URI 顯示 UI；需先確認產品規格。",
-      "長歌詞全量 View 建立／樣式刷新與死海文書首次 JSON／CRC UI 執行仍未優化，需實測後另行評估。"
+      "manual_locked／manual_cover_uri 的跨進程持久化 URI 權限仍需在 Android 5.1.1 與 Android 15 實機驗證。",
+      "長歌詞全量 View 建立／樣式刷新仍需實測後評估。"
     ],
     "todos": [
       "在 Android 10+ 手勢導航模式驗證導航列是否固定為 COLOR_BG_OLED。",

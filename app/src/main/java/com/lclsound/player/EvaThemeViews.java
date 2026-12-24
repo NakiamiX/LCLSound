@@ -22,6 +22,7 @@ import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.SweepGradient;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.text.Layout;
@@ -967,8 +968,14 @@ public final class EvaThemeViews {
         private final Paint coverPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint haloAmbientPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint haloSweepPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint haloRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Matrix matrix = new Matrix();
         private final RectF arcRect = new RectF();
+        private float cachedHaloCx = -1f, cachedHaloCy = -1f, cachedHaloR = -1f;
+        private int cachedHaloTheme = -1;
+        private boolean cachedHaloEmg = false;
 
         private Bitmap bitmap;
         private float discRotation = 0f;
@@ -1025,7 +1032,7 @@ public final class EvaThemeViews {
         private static final long AT_ARMED_TIMEOUT_MS = 6000L;
         private static final long AT_CHARGE_MS = 550L;
         private static final long AT_CONTRACT_MS = 220L;
-        private static final long AT_FULL_DEPLOY_MS = 360L;
+        private static final long AT_FULL_DEPLOY_MS = 1180L;
         private static final int[] AT_COLORS_NORMAL = {
                 Color.rgb(255, 136, 0),
                 Color.rgb(255, 198, 52),
@@ -1054,6 +1061,9 @@ public final class EvaThemeViews {
             AT_UNIT_OCT_PATH.close();
         }
         private float atFieldProgress = 0f;
+        private int atFieldStyle = PlaybackPrefs.AT_FIELD_STYLE_ABSOLUTE_BARRIER;
+        private AtFieldRenderer classicAtRenderer;
+        private AtFieldRenderer breachAtRenderer;
         private int atState = AT_IDLE;
         private int atGeneration = 0;
         private float atChargeProgress = 0f;
@@ -1071,6 +1081,9 @@ public final class EvaThemeViews {
         private long lastAtFrameElapsedMs = 0L;
         private final Paint atFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint atStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        // V137: one cached sparse membrane mesh; rebuilt only when the View size changes.
+        private final Path atMembranePath = new Path();
+        private final Path atBarrierClipPath = new Path();
         private final Runnable atArmedTimeoutRunnable = () -> {
             if (atState == AT_ARMED) {
                 resetAtField();
@@ -1088,11 +1101,7 @@ public final class EvaThemeViews {
                 float p = Math.max(0f, Math.min(1f, elapsed / (float) AT_CHARGE_MS));
                 atChargeProgress = p;
                 if (p >= 1f) {
-                    if (!atHapticFired) {
-                        atHapticFired = true;
-                        if (atListener != null) atListener.onAtFieldChargeComplete();
-                    }
-                    startAtFullDeploy(atGeneration);
+                    finishAtChargeIfElapsed();
                     return;
                 }
                 invalidate();
@@ -1105,6 +1114,135 @@ public final class EvaThemeViews {
             ringPaint.setStyle(Paint.Style.STROKE);
             textPaint.setTypeface(Typeface.MONOSPACE);
             textPaint.setTextAlign(Paint.Align.CENTER);
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            rebuildAtMembranePath(w, h, getResources().getDisplayMetrics().density);
+        }
+
+        /** Build a sparse, pointy-hex membrane once per size/density change (never per frame). */
+        private void rebuildAtMembranePath(int width, int height, float density) {
+            atMembranePath.reset();
+            if (width <= 0 || height <= 0) return;
+            float radius = 54f * density;
+            float xStep = radius * 1.5f;
+            float yStep = radius * 1.7320508f;
+            int row = 0;
+            for (float cy = -radius; cy <= height + radius; cy += yStep, row++) {
+                float offsetX = (row & 1) == 0 ? 0f : xStep * 0.5f;
+                for (float cx = -radius + offsetX; cx <= width + radius; cx += xStep) {
+                    for (int i = 0; i < 6; i++) {
+                        int idx = (i * 10 + 5) % 60;
+                        float x = cx + COS_6[idx] * radius;
+                        float y = cy + SIN_6[idx] * radius;
+                        if (i == 0) atMembranePath.moveTo(x, y);
+                        else atMembranePath.lineTo(x, y);
+                    }
+                    atMembranePath.close();
+                }
+            }
+        }
+
+        /** Draw V137.1 ABSOLUTE BARRIER: a center-out membrane, traveling shell nodes, a held field, then a clean handoff. */
+        private void drawAtAbsoluteBarrier(Canvas canvas, float w, float h, float cx, float cy,
+                                           float coverR, float maxExpand, float progress,
+                                           float dp, int rc0, int gc0, int bc0,
+                                           int rc1, int gc1, int bc1) {
+            float p = Math.max(0f, Math.min(1f, progress));
+            // The barrier reaches the full screen before the dedicated stabilization window.
+            final float expandStart = 0.10f;
+            final float expandEnd = 0.72f;
+            float expand = Math.max(0f, Math.min(1f, (p - expandStart) / (expandEnd - expandStart)));
+            float eased = expand * expand * (3f - 2f * expand);
+            float radius = coverR * 0.34f + (maxExpand - coverR * 0.34f) * eased;
+            float fade = p > 0.94f ? Math.max(0f, 1f - (p - 0.94f) / 0.06f) : 1f;
+            float membraneIn = Math.max(0f, Math.min(1f, (p - 0.20f) / 0.52f));
+            float stable = p >= 0.74f && p <= 0.94f ? 1f : 0f;
+
+            // CORE IGNITION: compact white-gold pulse at the record center.
+            if (p < 0.20f) {
+                float flash = 1f - p / 0.20f;
+                atFillPaint.setStyle(Paint.Style.FILL);
+                atFillPaint.setColor(Color.argb(Math.round(flash * 82f), 255, 248, 226));
+                canvas.drawCircle(cx, cy, coverR * (0.12f + flash * 0.22f), atFillPaint);
+            }
+
+            // HEX MEMBRANE: reveal the cached mesh only inside the growing octagonal boundary.
+            // The clip Path object is reused; only its eight points are updated per frame (no allocation).
+            if (p > 0.20f) {
+                atBarrierClipPath.reset();
+                for (int i = 0; i < 8; i++) {
+                    float ox = AT_OCT_COS[i];
+                    float oy = AT_OCT_SIN[i];
+                    // Match the 22.5-degree shell rotation without per-frame trigonometry.
+                    float px = cx + (ox * 0.9238795f - oy * 0.38268343f) * radius;
+                    float py = cy + (ox * 0.38268343f + oy * 0.9238795f) * radius;
+                    if (i == 0) atBarrierClipPath.moveTo(px, py);
+                    else atBarrierClipPath.lineTo(px, py);
+                }
+                atBarrierClipPath.close();
+                int veilAlpha = Math.round((5f + membraneIn * 13f + stable * 3f) * fade);
+                atFillPaint.setStyle(Paint.Style.FILL);
+                atFillPaint.setColor(Color.argb(Math.max(0, Math.min(24, veilAlpha)), rc0, gc0, bc0));
+                int meshAlpha = Math.max(0, Math.min(88, Math.round((12f + membraneIn * 50f + stable * 8f) * fade)));
+                atStrokePaint.setStyle(Paint.Style.STROKE);
+                atStrokePaint.setStrokeWidth(0.70f * dp);
+                atStrokePaint.setColor(Color.argb(meshAlpha, rc1, gc1, bc1));
+                canvas.save();
+                canvas.clipPath(atBarrierClipPath);
+                canvas.drawRect(0f, 0f, w, h, atFillPaint);
+                canvas.drawPath(atMembranePath, atStrokePaint);
+                canvas.restore();
+            }
+
+            // BARRIER SHELL: the double contour tracks the same expanding membrane boundary.
+            if (p > expandStart) {
+                canvas.save();
+                canvas.translate(cx, cy);
+                canvas.rotate(22.5f);
+                canvas.scale(radius, radius);
+                atStrokePaint.setStyle(Paint.Style.STROKE);
+                atStrokePaint.setStrokeWidth((2.8f * dp) / radius);
+                atStrokePaint.setColor(Color.argb(Math.round(242f * fade), rc0, gc0, bc0));
+                canvas.drawPath(AT_UNIT_OCT_PATH, atStrokePaint);
+                float innerScale = Math.max(0.70f, (radius - 7.0f * dp) / radius);
+                canvas.save();
+                canvas.scale(innerScale, innerScale);
+                atStrokePaint.setStrokeWidth((1.25f * dp) / (radius * innerScale));
+                atStrokePaint.setColor(Color.argb(Math.round(188f * fade), rc1, gc1, bc1));
+                canvas.drawPath(AT_UNIT_OCT_PATH, atStrokePaint);
+                canvas.restore();
+
+                // Sequential vertex ignition follows the expanding perimeter.
+                float vertexProgress = Math.max(0f, Math.min(8f, ((p - 0.12f) / 0.56f) * 8f));
+                int litCount = (int) vertexProgress;
+                float active = vertexProgress - litCount;
+                atFillPaint.setStyle(Paint.Style.FILL);
+                for (int i = 0; i < 8; i++) {
+                    if (i > litCount || (i == litCount && litCount >= 8)) continue;
+                    int a = Math.round((i < litCount ? 205f : 145f + active * 105f) * fade);
+                    atFillPaint.setColor(Color.argb(Math.max(0, Math.min(255, a)), 255, 250, 230));
+                    float dot = (i < litCount ? 1.9f : 3.0f) * dp / radius;
+                    canvas.drawCircle(AT_OCT_COS[i], AT_OCT_SIN[i], dot, atFillPaint);
+                }
+                canvas.restore();
+            }
+
+            // FIELD STABILIZATION: hold the completed transparent barrier long enough to read it.
+            if (stable > 0f) {
+                int edgeAlpha = Math.round(78f * fade);
+                canvas.save();
+                canvas.translate(cx, cy);
+                canvas.rotate(22.5f);
+                canvas.scale(maxExpand, maxExpand);
+                atStrokePaint.setStyle(Paint.Style.STROKE);
+                atStrokePaint.setStrokeWidth((0.95f * dp) / maxExpand);
+                atStrokePaint.setColor(Color.argb(edgeAlpha, 255, 248, 226));
+                canvas.drawPath(AT_UNIT_OCT_PATH, atStrokePaint);
+                canvas.restore();
+            }
         }
 
         public void setSafeInsets(int top, int bottom, int left, int right) {
@@ -1190,6 +1328,26 @@ public final class EvaThemeViews {
             return atState;
         }
 
+        public int getAtFieldStyle() {
+            return atFieldStyle;
+        }
+
+        /** Switch AT Field renderer cleanly without sharing mutable state across V138, CLASSIC, and BREACH. */
+        public void setAtFieldStyle(int style) {
+            int clamped;
+            if (style == PlaybackPrefs.AT_FIELD_STYLE_CLASSIC) {
+                clamped = PlaybackPrefs.AT_FIELD_STYLE_CLASSIC;
+            } else if (style == PlaybackPrefs.AT_FIELD_STYLE_BREACH) {
+                clamped = PlaybackPrefs.AT_FIELD_STYLE_BREACH;
+            } else {
+                clamped = PlaybackPrefs.AT_FIELD_STYLE_ABSOLUTE_BARRIER;
+            }
+            if (clamped != atFieldStyle) {
+                atFieldStyle = clamped;
+                resetAtField();
+            }
+        }
+
         public void resetAtField() {
             atGeneration++;
             removeCallbacks(atArmedTimeoutRunnable);
@@ -1254,6 +1412,11 @@ public final class EvaThemeViews {
 
         /** Hold gesture started while ARMED: monotonic-clock charge (~550ms) toward full-screen breach. */
         public void beginAtCharge() {
+            beginAtCharge(android.os.SystemClock.elapsedRealtime());
+        }
+
+        /** Starts charge using the original ACTION_DOWN monotonic timestamp. */
+        public void beginAtCharge(long downElapsedRealtimeMs) {
             if (!isShown() || getWindowVisibility() != View.VISIBLE) return;
             if (atState == AT_DEPLOYING || atState == AT_HANDOFF) return;
             atGeneration++;
@@ -1266,9 +1429,23 @@ public final class EvaThemeViews {
             atChargeProgress = 0f;
             atHapticFired = false;
             atHandoffDispatched = false;
-            atChargeStartElapsedMs = android.os.SystemClock.elapsedRealtime();
+            atChargeStartElapsedMs = Math.max(0L, downElapsedRealtimeMs);
             invalidate();
-            postDelayed(atChargeTickRunnable, minFrameIntervalMs);
+            postDelayed(atChargeTickRunnable, 0L);
+        }
+
+        /** Handles ACTION_UP arriving before the next charge tick after the 550ms threshold. */
+        public boolean finishAtChargeIfElapsed() {
+            if (atState != AT_CHARGING) return false;
+            long elapsed = android.os.SystemClock.elapsedRealtime() - atChargeStartElapsedMs;
+            if (elapsed < AT_CHARGE_MS) return false;
+            atChargeProgress = 1f;
+            if (!atHapticFired) {
+                atHapticFired = true;
+                if (atListener != null) atListener.onAtFieldChargeComplete();
+            }
+            startAtFullDeploy(atGeneration);
+            return true;
         }
 
         /** Early release / cancel / touchSlop during charge: 220ms shrink back to static ARMED halo. */
@@ -1309,7 +1486,7 @@ public final class EvaThemeViews {
         public void triggerAtTrackSwitchDeploy() {
             if (!isShown() || getWindowVisibility() != View.VISIBLE) return;
             long now = android.os.SystemClock.elapsedRealtime();
-            if (now - lastAtDeployElapsedMs < AT_DEPLOY_DEBOUNCE_MS) return;
+            // A new track supersedes the previous visual event; never let an old deploy linger.
             lastAtDeployElapsedMs = now;
             final int gen = ++atGeneration;
             removeCallbacks(atArmedTimeoutRunnable);
@@ -1351,9 +1528,9 @@ public final class EvaThemeViews {
             removeCallbacks(atArmedTimeoutRunnable);
             removeCallbacks(atChargeTickRunnable);
             if (atFieldAnimator != null) atFieldAnimator.cancel();
-            atHapticFired = true;
+            // Accessibility/armed short-tap deploy is not a completed hold; no LONG_PRESS haptic.
+            atHapticFired = false;
             atHandoffDispatched = false;
-            if (atListener != null) atListener.onAtFieldChargeComplete();
             startAtFullDeploy(++atGeneration);
         }
 
@@ -1365,9 +1542,10 @@ public final class EvaThemeViews {
             atState = AT_DEPLOYING;
             atFieldProgress = 0.01f;
             atDeployStartElapsedMs = android.os.SystemClock.elapsedRealtime();
-            atDeployLastDrawElapsedMs = atDeployStartElapsedMs;
+            atDeployLastDrawElapsedMs = 0L;
             atDeployMaxFrameMs = 0L;
             atDeployFrameCount = 0;
+            lastAtFrameElapsedMs = 0L;
             atHandoffDispatched = false;
             atFieldAnimator = ValueAnimator.ofFloat(0f, 1f);
             atFieldAnimator.setDuration(AT_FULL_DEPLOY_MS);
@@ -1376,12 +1554,6 @@ public final class EvaThemeViews {
                 if (gen != atGeneration || !isShown()) return;
                 float val = (Float) anim.getAnimatedValue();
                 long now = android.os.SystemClock.elapsedRealtime();
-                if (atDeployFrameCount > 0) {
-                    long dt = Math.max(0L, now - atDeployLastDrawElapsedMs);
-                    if (dt > atDeployMaxFrameMs) atDeployMaxFrameMs = dt;
-                }
-                atDeployLastDrawElapsedMs = now;
-                atDeployFrameCount++;
                 atFieldProgress = val;
                 if (val >= 0.995f) {
                     long totalMs = Math.max(1L, now - atDeployStartElapsedMs);
@@ -1401,7 +1573,12 @@ public final class EvaThemeViews {
                     invalidate();
                     return;
                 }
-                postInvalidateOnAnimation();
+                // Keep the one-shot deployment lightweight on the 768 MiB CarLite target.
+                // The animator may tick at vsync, but actual Canvas invalidation obeys 30ms/15ms.
+                if (lastAtFrameElapsedMs == 0L || now - lastAtFrameElapsedMs >= minFrameIntervalMs) {
+                    lastAtFrameElapsedMs = now;
+                    postInvalidateOnAnimation();
+                }
             });
             atFieldAnimator.start();
         }
@@ -1437,6 +1614,16 @@ public final class EvaThemeViews {
 
             float dp = getResources().getDisplayMetrics().density;
             boolean portrait = h > w;
+            // Count actual Canvas draws, not ValueAnimator callbacks, for deploy performance telemetry.
+            if (atState == AT_DEPLOYING) {
+                long drawNow = android.os.SystemClock.elapsedRealtime();
+                if (atDeployFrameCount > 0) {
+                    long drawGap = Math.max(0L, drawNow - atDeployLastDrawElapsedMs);
+                    if (drawGap > atDeployMaxFrameMs) atDeployMaxFrameMs = drawGap;
+                }
+                atDeployLastDrawElapsedMs = drawNow;
+                atDeployFrameCount++;
+            }
 
             boolean isUnit02 = (themeMode == THEME_MAGI_3);
             boolean isUnit00 = (themeMode == THEME_MAGI_2);
@@ -1472,6 +1659,65 @@ public final class EvaThemeViews {
             lastDiscTop = Math.max(0, (int) Math.floor(cy - dirtyPad));
             lastDiscRight = Math.min((int) Math.ceil(w), (int) Math.ceil(cx + dirtyPad));
             lastDiscBottom = Math.min((int) Math.ceil(h), (int) Math.ceil(cy + dirtyPad));
+
+            // V150 Theme 2.0 Disc Halo (zero per-frame alloc, zero BlurMaskFilter, API 22 safe).
+            // Driven strictly by existing angles so paused/CarLite states freeze with 0 background redraw.
+            float haloOuterR = outerR * 1.16f;
+            float haloRingR = outerR * 1.005f;
+            if (Math.abs(cachedHaloCx - cx) > 0.5f || Math.abs(cachedHaloCy - cy) > 0.5f
+                    || Math.abs(cachedHaloR - outerR) > 0.5f
+                    || cachedHaloTheme != themeMode || cachedHaloEmg != emergencyMode) {
+                cachedHaloCx = cx;
+                cachedHaloCy = cy;
+                cachedHaloR = outerR;
+                cachedHaloTheme = themeMode;
+                cachedHaloEmg = emergencyMode;
+                haloAmbientPaint.setStyle(Paint.Style.FILL);
+                haloSweepPaint.setStyle(Paint.Style.STROKE);
+                haloRimPaint.setStyle(Paint.Style.STROKE);
+                if (emergencyMode) {
+                    haloAmbientPaint.setShader(new RadialGradient(cx, cy, haloOuterR,
+                            new int[]{Color.argb(74, 210, 34, 42), Color.argb(26, 236, 48, 56), Color.TRANSPARENT},
+                            new float[]{0.56f, 0.78f, 1f}, Shader.TileMode.CLAMP));
+                    haloSweepPaint.setShader(new SweepGradient(cx, cy,
+                            new int[]{Color.TRANSPARENT, Color.argb(170, 236, 48, 56), Color.argb(90, 255, 110, 60), Color.TRANSPARENT, Color.TRANSPARENT},
+                            new float[]{0f, 0.16f, 0.30f, 0.52f, 1f}));
+                } else if (isUnit02) {
+                    // EVA-02 紅蓮: deep charcoal-crimson bed + asymmetric orange-red ember comet tail
+                    haloAmbientPaint.setShader(new RadialGradient(cx, cy, haloOuterR,
+                            new int[]{Color.argb(66, 148, 22, 18), Color.argb(26, 255, 118, 0), Color.TRANSPARENT},
+                            new float[]{0.55f, 0.79f, 1f}, Shader.TileMode.CLAMP));
+                    haloSweepPaint.setShader(new SweepGradient(cx, cy,
+                            new int[]{Color.TRANSPARENT, Color.argb(210, 255, 149, 0), Color.argb(185, 255, 59, 48), Color.argb(40, 120, 20, 18), Color.TRANSPARENT,
+                                      Color.TRANSPARENT, Color.argb(145, 255, 96, 36), Color.TRANSPARENT},
+                            new float[]{0f, 0.08f, 0.22f, 0.38f, 0.48f, 0.62f, 0.76f, 1f}));
+                } else if (isUnit00) {
+                    // EVA-00 蒼藍: restrained deep navy bed + narrow cool-white radar shimmer sweep
+                    haloAmbientPaint.setShader(new RadialGradient(cx, cy, haloOuterR,
+                            new int[]{Color.argb(58, 16, 68, 130), Color.argb(22, 56, 189, 248), Color.TRANSPARENT},
+                            new float[]{0.58f, 0.80f, 1f}, Shader.TileMode.CLAMP));
+                    haloSweepPaint.setShader(new SweepGradient(cx, cy,
+                            new int[]{Color.TRANSPARENT, Color.argb(45, 56, 189, 248), Color.argb(195, 224, 242, 254), Color.TRANSPARENT, Color.TRANSPARENT},
+                            new float[]{0f, 0.09f, 0.14f, 0.20f, 1f}));
+                } else {
+                    // EVA-01 懸浮: deep obsidian-violet bed + dual purple-green coherent ribbon
+                    haloAmbientPaint.setShader(new RadialGradient(cx, cy, haloOuterR,
+                            new int[]{Color.argb(68, 118, 62, 220), Color.argb(26, 57, 255, 20), Color.TRANSPARENT},
+                            new float[]{0.56f, 0.79f, 1f}, Shader.TileMode.CLAMP));
+                    haloSweepPaint.setShader(new SweepGradient(cx, cy,
+                            new int[]{Color.TRANSPARENT, Color.argb(175, 148, 74, 255), Color.argb(110, 210, 245, 255), Color.argb(165, 57, 255, 20), Color.TRANSPARENT,
+                                      Color.TRANSPARENT, Color.argb(135, 148, 74, 255), Color.TRANSPARENT},
+                            new float[]{0f, 0.14f, 0.22f, 0.34f, 0.50f, 0.64f, 0.80f, 1f}));
+                }
+            }
+            canvas.drawCircle(cx, cy, haloOuterR, haloAmbientPaint);
+            canvas.save();
+            float haloAngle = isUnit02 ? (outerArcAngle * 1.35f)
+                    : (isUnit00 ? (tickAngle * 0.75f) : (-discRotation * 0.42f));
+            canvas.rotate(haloAngle, cx, cy);
+            haloSweepPaint.setStrokeWidth((isUnit00 ? 2.4f : (isUnit02 ? 3.8f : 3.4f)) * dp);
+            canvas.drawCircle(cx, cy, haloRingR, haloSweepPaint);
+            canvas.restore();
 
             if (isUnit02) {
                 // EVA-02 紅蓮: Segmented crimson armor arcs + mechanical degree ticks + corner brackets
@@ -1637,6 +1883,25 @@ public final class EvaThemeViews {
             }
             canvas.restore();
 
+            // V150 Specular glass rim highlight along cover perimeter (zero alloc)
+            float rimR = coverR + 0.9f * dp;
+            arcRect.set(cx - rimR, cy - rimR, cx + rimR, cy + rimR);
+            haloRimPaint.setStrokeWidth(Math.max(1f, 1.0f * dp));
+            if (isUnit00 && !emergencyMode) {
+                haloRimPaint.setColor(Color.argb(115, 224, 242, 254));
+                canvas.drawCircle(cx, cy, rimR, haloRimPaint);
+            } else {
+                // Subtle dark-glass separator ring keeps cover edge razor sharp against the glowing halo
+                haloRimPaint.setColor(Color.argb(135, 8, 8, 14));
+                canvas.drawCircle(cx, cy, rimR, haloRimPaint);
+                float rimDrift = discRotation * 0.15f;
+                haloRimPaint.setColor(emergencyMode
+                        ? Color.argb(140, 255, 190, 190)
+                        : (isUnit02 ? Color.argb(155, 255, 224, 196) : Color.argb(150, 232, 226, 255)));
+                canvas.drawArc(arcRect, -58f + rimDrift, 38f, false, haloRimPaint);
+                canvas.drawArc(arcRect, 122f + rimDrift, 30f, false, haloRimPaint);
+            }
+
             // Inner fast forward-rotating restraint ring
             float innerArcR = coverR + 3.2f * dp;
             arcRect.set(cx - innerArcR, cy - innerArcR, cx + innerArcR, cy + innerArcR);
@@ -1680,7 +1945,45 @@ public final class EvaThemeViews {
             // State-driven A.T. Field interaction renderer (zero GC, prebuilt Path, no BlurMaskFilter)
             if (atState != AT_IDLE) {
                 int[] rgbRing = emergencyMode ? AT_COLORS_EMERGENCY : AT_COLORS_NORMAL;
-                float maxExpand = (float) Math.hypot(w, h) * 0.54f;
+                float farLeftTop = (float) Math.hypot(cx, cy);
+                float farRightTop = (float) Math.hypot(w - cx, cy);
+                float farLeftBottom = (float) Math.hypot(cx, h - cy);
+                float farRightBottom = (float) Math.hypot(w - cx, h - cy);
+                float farthestCorner = Math.max(Math.max(farLeftTop, farRightTop),
+                        Math.max(farLeftBottom, farRightBottom));
+                // Rotated regular octagon's minimum support radius is cos(22.5°) * circumradius.
+                float maxExpand = farthestCorner / 0.9238795f + 12f * dp;
+                boolean altHandled = false;
+                if (atFieldStyle == PlaybackPrefs.AT_FIELD_STYLE_CLASSIC) {
+                    try {
+                        if (classicAtRenderer == null) {
+                            classicAtRenderer = new ClassicAtFieldRenderer();
+                        }
+                        classicAtRenderer.drawState(
+                                canvas, atState, atFieldProgress, atChargeProgress,
+                                cx, cy, coverR, outerR, maxExpand, bottomLimit,
+                                dp, emergencyMode, ZhConverter.tr("長按展開 // HOLD"));
+                        altHandled = true;
+                    } catch (Throwable ignored) {
+                        // Safe fallback to protected V138 ABSOLUTE BARRIER baseline
+                        altHandled = false;
+                    }
+                } else if (atFieldStyle == PlaybackPrefs.AT_FIELD_STYLE_BREACH) {
+                    try {
+                        if (breachAtRenderer == null) {
+                            breachAtRenderer = new BreachAtFieldRenderer();
+                        }
+                        breachAtRenderer.drawState(
+                                canvas, atState, atFieldProgress, atChargeProgress,
+                                cx, cy, coverR, outerR, maxExpand, bottomLimit,
+                                dp, emergencyMode, ZhConverter.tr("長按展開 // HOLD"));
+                        altHandled = true;
+                    } catch (Throwable ignored) {
+                        // Safe fallback to protected V138 ABSOLUTE BARRIER baseline
+                        altHandled = false;
+                    }
+                }
+                if (!altHandled) {
                 int rc0 = Color.red(rgbRing[0]), gc0 = Color.green(rgbRing[0]), bc0 = Color.blue(rgbRing[0]);
                 int rc1 = Color.red(rgbRing[1]), gc1 = Color.green(rgbRing[1]), bc1 = Color.blue(rgbRing[1]);
 
@@ -1807,40 +2110,10 @@ public final class EvaThemeViews {
                         canvas.restore();
                     }
                 } else if (atState == AT_DEPLOYING) {
-                    // Simplified full-screen 2-layer octagon expand (no radial spokes, vertex highlights only)
-                    float p = atFieldProgress;
-                    if (p < 0.25f) {
-                        float flash = 1f - (p / 0.25f);
-                        atFillPaint.setColor(Color.argb(Math.round(flash * 48f), 255, emergencyMode ? 210 : 244, emergencyMode ? 190 : 206));
-                        canvas.drawRect(0, 0, w, h, atFillPaint);
-                    }
-                    for (int k = 0; k < 2; k++) {
-                        float delay = k * 0.12f;
-                        float local = (p - delay) / (1f - delay);
-                        if (local <= 0f || local >= 1f) continue;
-                        float octR = coverR * 1.38f + local * (maxExpand - coverR * 0.8f);
-                        if (octR <= 1f) continue;
-                        float fade = 1f - local * 0.65f;
-                        int alpha = Math.max(0, Math.min(248, Math.round(fade * (k == 0 ? 248f : 190f))));
-                        int rc = k == 0 ? rc0 : rc1;
-                        int gc = k == 0 ? gc0 : gc1;
-                        int bc = k == 0 ? bc0 : bc1;
-                        canvas.save();
-                        canvas.translate(cx, cy);
-                        canvas.rotate(22.5f + (k == 0 ? local * 10f : -local * 8f));
-                        canvas.scale(octR, octR);
-                        atStrokePaint.setStrokeWidth(((k == 0 ? 3.4f : 1.8f) * dp) / octR);
-                        atStrokePaint.setColor(Color.argb(alpha, rc, gc, bc));
-                        canvas.drawPath(AT_UNIT_OCT_PATH, atStrokePaint);
-                        if (k == 0) {
-                            float dotR = (2.8f * dp) / octR;
-                            atFillPaint.setColor(Color.argb(alpha, 255, 252, 232));
-                            for (int i = 0; i < 8; i++) {
-                                canvas.drawCircle(AT_OCT_COS[i], AT_OCT_SIN[i], dotR, atFillPaint);
-                            }
-                        }
-                        canvas.restore();
-                    }
+                    // V137 ABSOLUTE BARRIER: core ignition → double shell → hex membrane → stable handoff.
+                    drawAtAbsoluteBarrier(canvas, w, h, cx, cy, coverR, maxExpand, atFieldProgress,
+                            dp, rc0, gc0, bc0, rc1, gc1, bc1);
+                }
                 }
             }
 
@@ -2576,20 +2849,30 @@ public final class EvaThemeViews {
         private final float dp;
         private final int accentColor;
         private final boolean showLeftBar;
+        private final int secondaryBarColor;
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint barPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path barPath = new Path();
         private final Path bgPath = new Path();
         private int cachedW = -1;
+        private int cachedH = -1;
+        private int cachedAccent = 0;
+        private int cachedSecondary = 0;
+        private boolean shaderDirty = true;
 
         public SlantedLyricBarDrawable(int accentColor, float dp) {
-            this(accentColor, dp, true);
+            this(accentColor, dp, true, 0);
         }
 
         public SlantedLyricBarDrawable(int accentColor, float dp, boolean showLeftBar) {
+            this(accentColor, dp, showLeftBar, 0);
+        }
+
+        public SlantedLyricBarDrawable(int accentColor, float dp, boolean showLeftBar, int secondaryBarColor) {
             this.accentColor = accentColor;
             this.dp = dp;
             this.showLeftBar = showLeftBar;
+            this.secondaryBarColor = secondaryBarColor;
             barPaint.setStyle(Paint.Style.FILL);
             barPaint.setColor(accentColor);
             fillPaint.setStyle(Paint.Style.FILL);
@@ -2604,12 +2887,24 @@ public final class EvaThemeViews {
             float sl = Math.min(8f * dp, h * 0.24f);
             float barW = 4.6f * dp;
 
-            if (cachedW != b.width()) {
+            if (shaderDirty || cachedW != b.width() || cachedH != b.height()
+                    || cachedAccent != accentColor || cachedSecondary != secondaryBarColor) {
                 cachedW = b.width();
+                cachedH = b.height();
+                cachedAccent = accentColor;
+                cachedSecondary = secondaryBarColor;
+                shaderDirty = false;
                 int r = Color.red(accentColor), g = Color.green(accentColor), bl = Color.blue(accentColor);
                 fillPaint.setShader(new LinearGradient(b.left, 0, b.right, 0,
-                        new int[]{Color.argb(62, r, g, bl), Color.argb(22, 16, 18, 28), Color.argb(0, 10, 10, 16)},
-                        new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+                        new int[]{Color.argb(62, r, g, bl), Color.argb(20, 16, 18, 28), Color.argb(0, 10, 10, 16)},
+                        new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+                if (secondaryBarColor != 0) {
+                    barPaint.setShader(new LinearGradient(b.left, b.top, b.left, b.bottom,
+                            secondaryBarColor, accentColor, Shader.TileMode.CLAMP));
+                } else {
+                    barPaint.setShader(null);
+                    barPaint.setColor(accentColor);
+                }
             }
 
             bgPath.reset();
@@ -2710,6 +3005,10 @@ public final class EvaThemeViews {
         private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
+        private float cachedGradLeft = Float.NaN;
+        private float cachedGradRight = Float.NaN;
+        private int cachedGradStart = 0;
+        private int cachedGradEnd = 0;
 
         public FloatingSlantSeekBarDrawable(boolean emergency, float dp) {
             this(emergency, dp, emergency ? COLOR_EMERGENCY_RED : COLOR_GREEN, emergency ? COLOR_EMERGENCY_RED : COLOR_GREEN, Color.argb(120, 48, 44, 72));
@@ -2766,10 +3065,18 @@ public final class EvaThemeViews {
             path.close();
             canvas.drawPath(path, glowPaint);
 
-            // Crisp filled slanted rail (supports dual-tone gradient for UNIT-02 / UNIT-00)
+            // Crisp filled slanted rail (cached dual-tone gradient for UNIT-02 / UNIT-00)
             if (accEnd != acc) {
-                fillPaint.setShader(new LinearGradient(b.left, 0, Math.max(b.left + 1f, px), 0,
-                        acc, accEnd, Shader.TileMode.CLAMP));
+                float gradR = Math.max(b.left + 1f, px);
+                if (Math.abs(cachedGradLeft - b.left) > 0.5f || Math.abs(cachedGradRight - gradR) > 1.5f
+                        || cachedGradStart != acc || cachedGradEnd != accEnd) {
+                    cachedGradLeft = b.left;
+                    cachedGradRight = gradR;
+                    cachedGradStart = acc;
+                    cachedGradEnd = accEnd;
+                    fillPaint.setShader(new LinearGradient(b.left, 0, gradR, 0,
+                            acc, accEnd, Shader.TileMode.CLAMP));
+                }
             } else {
                 fillPaint.setShader(null);
                 fillPaint.setColor(acc);
@@ -2805,6 +3112,9 @@ public final class EvaThemeViews {
         private long lastStripeDrawMs = 0L;
         private float waveProgress = 0f;
         private float stripePhase = 0f;
+        private RadialGradient cachedRadialWash;
+        private float cachedWashW = -1f;
+        private float cachedWashH = -1f;
         private int insetTop = 0;
         private int insetBottom = 0;
         private int insetLeft = 0;
@@ -2991,9 +3301,14 @@ public final class EvaThemeViews {
             fillPaint.setColor(Color.argb(246, 10, 2, 5));
             canvas.drawRect(0, 0, w, h, fillPaint);
 
-            // Subtle radial emergency wash
-            fillPaint.setShader(new RadialGradient(w * 0.5f, h * 0.45f, Math.max(w, h) * 0.65f,
-                    Color.argb(85, 220, 24, 30), Color.argb(10, 20, 2, 6), Shader.TileMode.CLAMP));
+            // Subtle radial emergency wash (cached per viewport size)
+            if (cachedRadialWash == null || Math.abs(cachedWashW - w) > 0.5f || Math.abs(cachedWashH - h) > 0.5f) {
+                cachedWashW = w;
+                cachedWashH = h;
+                cachedRadialWash = new RadialGradient(w * 0.5f, h * 0.45f, Math.max(w, h) * 0.65f,
+                        Color.argb(85, 220, 24, 30), Color.argb(10, 20, 2, 6), Shader.TileMode.CLAMP);
+            }
+            fillPaint.setShader(cachedRadialWash);
             canvas.drawRect(0, 0, w, h, fillPaint);
             fillPaint.setShader(null);
 

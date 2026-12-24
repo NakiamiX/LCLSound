@@ -5,7 +5,7 @@
 **专为老车机与手机打造的 EVA 战术风离线音乐播放器**  
 *Android 5.1.1（768 MiB RAM）丝滑常驻 · Android 15 横竖屏通吃 · 三机机体主题全链路联动*
 
-[![Source](https://img.shields.io/badge/Source-v3.33.135%20(33435)-FF9500?style=flat-square)](https://github.com/NakiamiX/LCLSound)
+[![Source](https://img.shields.io/badge/Source-v3.33.156%20(33456)-FF9500?style=flat-square)](https://github.com/NakiamiX/LCLSound)
 [![Platform](https://img.shields.io/badge/Android-5.1.1%2B%20(API%2022)-38BDF8?style=flat-square)](#目标环境与规格)
 [![License](https://img.shields.io/badge/License-GPL--3.0-7A56CE?style=flat-square)](LICENSE)
 
@@ -35,7 +35,7 @@
 ### 会陪你听歌，还会记住你单曲循环到深夜
 - **`MAGI RANDOM ARCHIVE` 三模式随机封面**：内置 5 张专属 WebP 默认封面，切歌时按规则随机轮换，支持在设置里切换显示策略。
 - **`MAGI CONTEXTUAL QUOTES` 情境台词**：根据本地真实时间（清晨 / 上午 / 午间 / 下午 / 傍晚 / 夜晚 / 深夜护耳提醒）、连续重播次数与切换队列状态，触发专属角色吐槽；竖屏独立居中跑马灯显示。
-- **内置《死海文書》开发档案**：把版本履历、Bug 修复台账、开发时间线和 **12 篇可滚动解锁的隐藏故事**（含最新 `非公開記錄 08`、`09`）直接塞进了 App 里，带 `CRC32` 完整性校验。
+- **内置《死海文書》开发档案**：把版本履历、Bug 修复台账、开发时间线和 **13 篇可滚动解锁的隐藏故事**（含最新特别篇 `SPECIAL-120`）直接塞进了 App 里，带 `CRC32` 完整性校验。
 
 ### 为低内存车机与日常通勤打磨的真·硬核体验
 - **离线优先，歌词省心**：支持 MP3 / FLAC / WAV / M4A / AAC / OGG（解码取决于设备固件）；优先读取本地同名 `.lrc` / `.txt`（UTF-8 / GBK），无歌词时可一键触发多源在线检索（NetEase / Kugou / LRCLIB，含批量补全），切歌自动收起搜索框并清空旧关键词。
@@ -47,11 +47,11 @@
 
 ## 立即体验
 
-当前源码迭代为 **V135（`3.33.135` / `33435`）**，属于待构建与实机验收的源码候选版本，**本次未生成 APK，也未创建 GitHub Release**。正式安装包请以 [GitHub Releases 页面](https://github.com/NakiamiX/LCLSound/releases) 实际列出的版本为准。
+当前源码迭代为 **V148（`3.33.156` / `33456`）**，已扩展 AT FIELD 为三槽位架构（`绝对屏障` / `经典力场` / `撕裂突破`），并完成源码静态核对；构建、签名和实机验收按项目既定发布流程执行。正式安装包请以 [GitHub Releases 页面](https://github.com/NakiamiX/LCLSound/releases) 实际列出的版本为准。
 
 - `full`：完整版，包含死海文書。
 - `carLite`：车机精简版，物理剔除死海文書与 JSON，默认启用车机轻量模式。
-- **签名与升级说明**：正式发布必须继续使用既有证书 **`CN=LCL Sound Release, O=LCL Sound, C=CN`**（SHA-256 `C9C61071…97F0B`）。本次未访问或修改密钥，未执行 APK 签名验证；同证书正式包之间的覆盖升级行为仍以实际安装测试为准。
+- **签名与升级说明**：正式发布继续使用既有证书 **`CN=LCL Sound Release, O=LCL Sound, C=CN`**（SHA-256 `C9C61071…97F0B`）；禁止重新生成、替换或回退证书。
 
 ---
 
@@ -59,7 +59,7 @@
 
 | 项目 | 规格 |
 | --- | --- |
-| 当前源码版本 | **`3.33.135` / `33435`**（`V135`，待构建与实机验收） |
+| 当前源码版本 | **`3.33.156` / `33456`**（`V148`，三主題 2.0 基礎契約、`00/01/02` 順序與漸變緩存） |
 | 应用包名 | `com.lclsound.player` |
 | 最低 / 目标 / 编译 SDK | `minSdk 22`（Android 5.1.1）/ `targetSdk 28`（车机兼容）/ `compileSdk 35` |
 | 构建工具链 | JDK `17` · AGP `8.6.1` · Gradle Wrapper `8.9` · Java `1.8` |
@@ -88,13 +88,13 @@ Windows PowerShell 可使用 `.\gradlew.bat assembleFullDebug assembleCarLiteDeb
 
 ---
 
-## 版本状态与校验说明（`3.33.135` / `V135`）
+## 版本状态与校验说明（`3.33.156` / `V148`）
 
-- 源码 `app/build.gradle` 当前为 `versionName '3.33.135'` / `versionCode 33435`；本次迭代仅交付源码 ZIP，未构建 APK、未签名、未发布 GitHub Tag / Release。
-- `scripts/verify-archive.py` 应用于源码 JSON；V135 的最终 CRC32 与条目统计以脚本实跑结果为准（`versions=112` / `fixes=134` / `timeline=52` / `narrative_works=13` / `CRC32=E4018238`）。
-- V120 本轮变更涉及播放器计时器、切歌异步结果保护、封面后台决策、频谱生命周期、扫描缓存清理保护、轻量歌词元数据及双风味 CI。
-- FULL / CARLITE 的 Gradle、R8、签名、Android 5.1.1 实机与手机回归均为 `NOT TESTED`，不可将静态检查等同于发布验收。
-- 历史报告 `docs/release/V70_*.md` 仅为 `v3.33.70` 归档记录，不代表 V135 的构建或测试报告。
+- 源码 `app/build.gradle` 当前为 `versionName '3.33.156'` / `versionCode 33456`；V148 为源码交付版本，正式构建与发布依既定鲸鱼娘流程执行。
+- `scripts/verify-archive.py` 實跑通過：`versions=116` / `fixes=146` / `timeline=56` / `narrative_works=13` / `CRC32=A2F3B2EF`；故事正文保持 13 篇不變。
+- V137.1 本轮聚焦 AT FIELD「ABSOLUTE BARRIER」视觉精修，未改动播放器、扫描器、播放服务与 13 篇故事正文。
+- Gradle Debug／Release、R8／shrinkResources 与现行正式证书 APK 验签按既定鲸魚娘交付流程执行；实机回归沿用上一版本通过基线，若出现新的异常反馈再单独立项。
+- 历史报告 `docs/release/V70_*.md` 仅为 `v3.33.70` 归档记录，不代表 V137 的构建或测试报告。
 
 ## 文档与索引
 

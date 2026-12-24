@@ -1,6 +1,6 @@
 # LCL Sound 本地构建与 GitHub Release 流程
 
-本文适用于 **LCL Sound 3.33.135（`V135`，源码候選／待構建與實機驗收）**。仓库地址：<https://github.com/NakiamiX/LCLSound>。
+本文适用于 **LCL Sound 3.33.138（`V137.1`，ABSOLUTE BARRIER 視覺精修）**。仓库地址：<https://github.com/NakiamiX/LCLSound>。
 
 ## 1. 前置环境
 
@@ -24,9 +24,9 @@ Debug 构建使用 Android 默认调试证书，仅用于开发/测试，不应�
 
 ## 3. 正式签名 Release 构建
 
-### 3.1 准备本地 keystore
+### 3.1 使用既有正式 keystore
 
-按 [`SIGNING_AND_SECRETS.md`](SIGNING_AND_SECRETS.md) 在仓库外生成并备份 keystore。原始 keystore 永不进入源码 ZIP 或公开仓库。
+继续使用已验证的现行 `LCL Sound Release` 证书（alias `lclsound-release`）。**不得重新生成、替换或回退到 V70 旧证书。** 按 [`SIGNING_AND_SECRETS.md`](SIGNING_AND_SECRETS.md) 核对现有证书指纹；原始 keystore 永不进入源码 ZIP 或公开仓库。
 
 ### 3.2 设置签名环境变量
 

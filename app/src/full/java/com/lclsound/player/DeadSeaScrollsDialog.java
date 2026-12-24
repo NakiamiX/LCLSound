@@ -137,12 +137,13 @@ public final class DeadSeaScrollsDialog {
         shell.setOrientation(LinearLayout.VERTICAL);
         shell.setClickable(true);
         int uiTheme = PlaybackPrefs.getUiTheme(activity);
-        boolean isU02 = (uiTheme == EvaThemeViews.THEME_MAGI_3);
-        boolean isU00 = (uiTheme == EvaThemeViews.THEME_MAGI_2);
-        int dssBg = isU02 ? Color.argb(246, 15, 7, 9) : (isU00 ? Color.argb(246, 6, 14, 24) : COLOR_BG);
-        int dssBorder = isU02 ? EvaThemeViews.COLOR_UNIT02_PRIMARY : (isU00 ? EvaThemeViews.COLOR_UNIT00_PRIMARY : COLOR_AMBER);
-        int dssTitleCol = isU02 ? EvaThemeViews.COLOR_UNIT02_SECONDARY : (isU00 ? EvaThemeViews.COLOR_UNIT00_SECONDARY : COLOR_AMBER);
-        int dssDivCol = isU02 ? Color.argb(175, 255, 59, 48) : (isU00 ? Color.argb(170, 56, 189, 248) : Color.argb(175, 122, 86, 206));
+        UiThemeSpec spec = UiThemeSpec.of(uiTheme);
+        boolean isU02 = (uiTheme == UiThemeSpec.ID_UNIT_02);
+        boolean isU00 = (uiTheme == UiThemeSpec.ID_UNIT_00);
+        int dssBg = Color.argb(246, Color.red(spec.panelFill), Color.green(spec.panelFill), Color.blue(spec.panelFill));
+        int dssBorder = (isU02 || isU00) ? spec.primary : COLOR_AMBER;
+        int dssTitleCol = (isU02 || isU00) ? spec.secondary : COLOR_AMBER;
+        int dssDivCol = spec.panelStroke;
         shell.setBackground(new EvaThemeViews.ChamferButtonDrawable(
                 dssBg, dssBorder, dp(d, 10), Math.max(1.4f, 1.4f * d), false));
         int padH = dp(d, isPortrait ? 12 : 16);
@@ -619,52 +620,48 @@ public final class DeadSeaScrollsDialog {
         card.setOrientation(LinearLayout.VERTICAL);
         int border = statusColor(fe.status);
         card.setBackground(new EvaThemeViews.ChamferButtonDrawable(
-                COLOR_CARD_BG, Color.argb(150, Color.red(border), Color.green(border), Color.blue(border)),
+                COLOR_CARD_BG, Color.argb(160, Color.red(border), Color.green(border), Color.blue(border)),
                 dp(d, 6), Math.max(1f, 1.0f * d), false));
         card.setPadding(dp(d, 10), dp(d, 8), dp(d, 10), dp(d, 8));
 
-        LinearLayout top = new LinearLayout(activity);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
+        // V153: unified stacked header matching addVersionCard() (Title -> [Status] Version -> Detail)
+        TextView t = new TextView(activity);
+        t.setText(fe.id + " — " + fe.title);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(cs(11.2f));
+        t.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        t.setIncludeFontPadding(false);
+        t.setPadding(0, 0, 0, dp(d, 2));
+        card.addView(t, new LinearLayout.LayoutParams(-1, -2));
 
-        LinearLayout leftCol = new LinearLayout(activity);
-        leftCol.setOrientation(LinearLayout.VERTICAL);
-        leftCol.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout metaRow = new LinearLayout(activity);
+        metaRow.setOrientation(LinearLayout.HORIZONTAL);
+        metaRow.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+
+        TextView badge = makeStatusBadge(activity, d, fe.status);
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(-2, -2);
+        bLp.rightMargin = dp(d, 6);
+        metaRow.addView(badge, bLp);
 
         if (fe.version != null && !fe.version.trim().isEmpty()) {
             TextView ver = new TextView(activity);
             ver.setText(fe.version.trim());
-            ver.setTextColor(COLOR_MUTED);
-            ver.setTextSize(cs(9.0f));
+            ver.setTextColor(COLOR_AMBER_SOFT);
+            ver.setTextSize(cs(9f));
             ver.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
             ver.setIncludeFontPadding(false);
             ver.setSingleLine(true);
-            LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(-2, -2);
-            vLp.bottomMargin = dp(d, 3);
-            leftCol.addView(ver, vLp);
+            ver.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            metaRow.addView(ver, new LinearLayout.LayoutParams(-2, -2));
         }
-
-        TextView badge = makeStatusBadge(activity, d, fe.status);
-        leftCol.addView(badge, new LinearLayout.LayoutParams(-2, -2));
-
-        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(-2, -2);
-        leftLp.rightMargin = dp(d, 10);
-        top.addView(leftCol, leftLp);
-
-        TextView t = new TextView(activity);
-        t.setText(fe.id + " — " + fe.title);
-        t.setTextColor(Color.WHITE);
-        t.setTextSize(cs(11f));
-        t.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        top.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        card.addView(top);
+        card.addView(metaRow, new LinearLayout.LayoutParams(-1, -2));
 
         TextView body = new TextView(activity);
         body.setText(fe.detail);
         body.setTextColor(COLOR_TEXT);
         body.setTextSize(cs(9.8f));
         body.setLineSpacing(dp(d, 2), 1f);
-        body.setPadding(0, dp(d, 5), 0, 0);
+        body.setPadding(0, dp(d, 4), 0, 0);
         card.addView(body);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
