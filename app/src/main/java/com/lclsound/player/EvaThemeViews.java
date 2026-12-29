@@ -1781,17 +1781,19 @@ public final class EvaThemeViews {
         public void setDiscRotation(float deg) {
             if (getVisibility() != View.VISIBLE) return;
             long now = android.os.SystemClock.uptimeMillis();
-            if (now - lastDiscDrawMs < minFrameIntervalMs) return;
+            long threshold = Math.max(0L, minFrameIntervalMs - 2L);
+            if (lastDiscDrawMs != 0L && (now - lastDiscDrawMs < threshold)) return;
             lastDiscDrawMs = now;
             float wrapped = ((deg % 360f) + 360f) % 360f;
             float delta = wrapped - lastRawRotation;
             if (delta < -180f) delta += 360f;
             else if (delta > 180f) delta -= 360f;
+            if (Math.abs(delta) < 0.001f) return;
             lastRawRotation = wrapped;
             this.discRotation = wrapped;
-            this.outerArcAngle = (outerArcAngle - delta * 0.25f) % 360f;
-            this.tickAngle = (tickAngle - delta * 0.35f) % 360f;
-            this.innerArcAngle = (innerArcAngle + delta * 1.45f) % 360f;
+            this.outerArcAngle = ((outerArcAngle - delta * 0.25f) % 360f + 360f) % 360f;
+            this.tickAngle = ((tickAngle - delta * 0.35f) % 360f + 360f) % 360f;
+            this.innerArcAngle = ((innerArcAngle + delta * 1.45f) % 360f + 360f) % 360f;
             if (lastDiscRight > lastDiscLeft && lastDiscBottom > lastDiscTop) {
                 invalidate(lastDiscLeft, lastDiscTop, lastDiscRight, lastDiscBottom);
             } else {

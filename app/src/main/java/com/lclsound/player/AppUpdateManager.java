@@ -354,16 +354,28 @@ public final class AppUpdateManager {
                 final File finalFile = new File(dir, safeName);
                 partFile = new File(dir, safeName + ".part");
 
-                URL url = new URL(info.apkUrl);
-                conn = (HttpURLConnection) url.openConnection();
-                applyCompatSsl(conn, appCtx);
-                conn.setInstanceFollowRedirects(true);
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(25000);
-                conn.setRequestProperty("User-Agent", USER_AGENT);
-                int code = conn.getResponseCode();
+                URL currentUrl = new URL(info.apkUrl);
+                int code = -1;
+                for (int hop = 0; hop < 6; hop++) {
+                    if (conn != null) conn.disconnect();
+                    conn = (HttpURLConnection) currentUrl.openConnection();
+                    applyCompatSsl(conn, appCtx);
+                    conn.setInstanceFollowRedirects(false);
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(25000);
+                    conn.setRequestProperty("User-Agent", USER_AGENT);
+                    conn.setRequestProperty("Accept", "application/octet-stream, */*");
+                    code = conn.getResponseCode();
+                    if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                        String loc = conn.getHeaderField("Location");
+                        if (loc == null || loc.trim().isEmpty()) break;
+                        currentUrl = new URL(currentUrl, loc.trim());
+                        continue;
+                    }
+                    break;
+                }
                 if (code < 200 || code >= 300) {
-                    throw new RuntimeException("HTTP " + code);
+                    throw new RuntimeException("HTTP " + code + " (" + currentUrl.getHost() + ")");
                 }
                 long total = conn.getContentLength();
                 if (total <= 0L) total = info.apkSizeBytes;

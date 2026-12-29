@@ -32,6 +32,9 @@ public final class PlaybackPrefs {
     private static final String KEY_QUEUE_JSON = "saved_queue_json";
     private static final String KEY_FAVORITES_JSON = "saved_favorites_json";
     private static final String KEY_QUEUE_INDEX = "saved_queue_index";
+    private static final String KEY_ACTIVE_QUEUE_SOURCE = "active_queue_source";
+    private static final String KEY_ACTIVE_QUEUE_JSON = "active_queue_json";
+    private static final String KEY_ACTIVE_QUEUE_INDEX = "active_queue_index";
     private static final String KEY_MIN_DUR_MS = "min_duration_ms";
     private static final String KEY_AUTO_RESUME = "auto_resume_enabled";
     private static final String KEY_CAR_LITE_MODE = "car_lite_mode_enabled";
@@ -159,6 +162,56 @@ public final class PlaybackPrefs {
 
     public static int getSavedQueueIndex(Context ctx) {
         return prefs(ctx).getInt(KEY_QUEUE_INDEX, 0);
+    }
+
+    public static void saveActiveTempQueue(Context ctx, String source, List<String> paths, int index) {
+        if (ctx == null) return;
+        String src = (source == null || source.trim().isEmpty()) ? "temp" : source.trim();
+        JSONArray arr = new JSONArray();
+        if (paths != null) {
+            for (String p : paths) {
+                if (p != null && !p.isEmpty()) arr.put(p);
+            }
+        }
+        prefs(ctx).edit()
+                .putString(KEY_ACTIVE_QUEUE_SOURCE, src)
+                .putString(KEY_ACTIVE_QUEUE_JSON, arr.toString())
+                .putInt(KEY_ACTIVE_QUEUE_INDEX, Math.max(0, index))
+                .commit();
+    }
+
+    public static void clearActiveTempQueue(Context ctx) {
+        if (ctx == null) return;
+        prefs(ctx).edit()
+                .putString(KEY_ACTIVE_QUEUE_SOURCE, "main")
+                .remove(KEY_ACTIVE_QUEUE_JSON)
+                .remove(KEY_ACTIVE_QUEUE_INDEX)
+                .commit();
+    }
+
+    public static String getActiveQueueSource(Context ctx) {
+        if (ctx == null) return "main";
+        String s = prefs(ctx).getString(KEY_ACTIVE_QUEUE_SOURCE, "main");
+        return (s == null || s.trim().isEmpty()) ? "main" : s.trim();
+    }
+
+    public static ArrayList<String> getActiveTempQueue(Context ctx) {
+        ArrayList<String> list = new ArrayList<>();
+        if (ctx == null) return list;
+        String raw = prefs(ctx).getString(KEY_ACTIVE_QUEUE_JSON, "");
+        if (raw == null || raw.isEmpty()) return list;
+        try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                String p = arr.optString(i, "");
+                if (!p.isEmpty()) list.add(p);
+            }
+        } catch (Exception ignored) {}
+        return list;
+    }
+
+    public static int getActiveTempQueueIndex(Context ctx) {
+        return prefs(ctx).getInt(KEY_ACTIVE_QUEUE_INDEX, 0);
     }
 
     public static ArrayList<String> getFavorites(Context ctx) {

@@ -1,3 +1,15 @@
+## 3.33.172 (33472) — 2026-12-28
+- **雙軌播放隊列持久化（徹底修復覆蓋出擊序列）**：
+  - `saved_queue_json` / `saved_queue_index` 永遠只保存「出擊序列」主隊列。
+  - 新增 `active_queue_source` / `active_queue_json` / `active_queue_index` 獨立保存「精選全部出擊 / 最近 / 常聽」活動快照；切換不再覆蓋出擊序列，關閉重啟後仍自動記憶並續播所選列表；切回出擊序列時自動清空快照。
+- **橫屏更新確認框防遮擋**：
+  - 正文包入限高 `ScrollView`（橫屏限制 24% 屏高）、剝離原始 Markdown 符號，並在掛載後執行 `requestApplyInsets()` 與重算布局，嚴格避讓頂部「非常事態」與三機框。
+- **修復點擊立即更新 404**：
+  - `AppUpdateManager.startDownload()` 改為最多 6 跳手動重定向（`301/302/303/307/308`），每跳重新掛載複合 SSL 工廠並補上 `Accept: application/octet-stream, */*`。
+- **UI 與動效打磨**：
+  - 設定頁底部版本號 `NEW` 改為琥珀金粗體右上角上標（`#FFC107`）。
+  - `EvaThemeViews.setDiscRotation()` 補 `2ms` 限幀容差與 `[0, 360)` 連續歸一，消除旋轉一圈後的拍頻卡頓感。
+
 ## 3.33.171 (33471) — 2026-12-28
 - **切歌 AT 力場與模糊底錯峰限幅優化（方案 A）**：
   - `EvaThemeViews.java`：模糊底 `ambientFadeAnimator` 補上 `33ms` 限幀，`carLite` 輕量模式改為單層直切避免全屏 `1024×600` 雙層 Alpha 疊繪；`onPause` / `setAnimationsEnabled(false)` 同步取消淡入動畫。

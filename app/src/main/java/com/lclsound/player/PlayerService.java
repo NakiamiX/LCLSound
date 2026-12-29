@@ -291,11 +291,23 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         playMode = PlaybackPrefs.getPlayMode(this);
         if (playMode < MODE_LOOP_ALL || playMode > MODE_REPEAT_ONE) playMode = MODE_LOOP_ALL;
         userPaused = PlaybackPrefs.isUserPaused(this);
-        ArrayList<String> initialQueue = PlaybackPrefs.getSavedQueue(this);
-        if (!initialQueue.isEmpty()) {
-            paths = new ArrayList<>(initialQueue);
-            int savedIdx = PlaybackPrefs.getSavedQueueIndex(this);
+        ArrayList<String> initialMainQueue = PlaybackPrefs.getSavedQueue(this);
+        int initialMainIdx = PlaybackPrefs.getSavedQueueIndex(this);
+        savedMainQueue = new ArrayList<>(initialMainQueue);
+        savedMainQueueIndex = initialMainQueue.isEmpty() ? 0 : Math.max(0, Math.min(initialMainIdx, initialMainQueue.size() - 1));
+        String activeSource = PlaybackPrefs.getActiveQueueSource(this);
+        ArrayList<String> activeTemp = !"main".equals(activeSource) ? PlaybackPrefs.getActiveTempQueue(this) : new ArrayList<>();
+        if (!activeTemp.isEmpty()) {
+            playingTempList = true;
+            paths = new ArrayList<>(activeTemp);
+            int savedIdx = PlaybackPrefs.getActiveTempQueueIndex(this);
             index = Math.max(0, Math.min(savedIdx, paths.size() - 1));
+        } else if (!initialMainQueue.isEmpty()) {
+            playingTempList = false;
+            paths = new ArrayList<>(initialMainQueue);
+            index = savedMainQueueIndex;
+        }
+        if (!paths.isEmpty()) {
             String lastP = PlaybackPrefs.getLastPath(this);
             if (lastP != null && !lastP.isEmpty()) {
                 int match = paths.indexOf(lastP);
@@ -536,8 +548,9 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             } else if (ACTION_PLAY_TEMP_LIST.equals(action)) {
                 ArrayList<String> list = intent.getStringArrayListExtra("paths");
                 int selected = intent.getIntExtra("index", 0);
+                String source = intent.getStringExtra("source");
                 if (list != null && !list.isEmpty()) {
-                    playTempList(list, selected);
+                    playTempList(list, selected, source);
                 }
             } else if (ACTION_PLAY_QUEUE_INDEX.equals(action)) {
                 restoreMainQueueIfNeeded();
@@ -690,14 +703,20 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             paths = new ArrayList<>(savedMainQueue);
             index = Math.max(0, Math.min(savedMainQueueIndex, Math.max(0, paths.size() - 1)));
             playingTempList = false;
+            PlaybackPrefs.clearActiveTempQueue(this);
         }
     }
 
     public void playTempList(ArrayList<String> list, int selected) {
+        playTempList(list, selected, "temp");
+    }
+
+    public void playTempList(ArrayList<String> list, int selected, String source) {
         if (list == null || list.isEmpty()) return;
         if (!playingTempList) {
             savedMainQueue = new ArrayList<>(paths);
             savedMainQueueIndex = index;
+            persistMainQueueIfPresent();
         }
         playingTempList = true;
         paths = new ArrayList<>(list);
@@ -707,12 +726,14 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         }
         lastQueueSignature = qSig;
         int target = Math.max(0, Math.min(selected, paths.size() - 1));
+        PlaybackPrefs.saveActiveTempQueue(this, source, paths, target);
         playAt(target, 0, true);
     }
 
     public void playList(ArrayList<String> list, int selected) {
         if (list == null || list.isEmpty()) return;
         playingTempList = false;
+        PlaybackPrefs.clearActiveTempQueue(this);
         paths = new ArrayList<>(list);
         int qSig = paths.hashCode();
         if (qSig != lastQueueSignature && lastQueueSignature != 0) {
@@ -916,7 +937,10 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
 
         resuming = true;
         try {
-            ArrayList<String> savedQueue = PlaybackPrefs.getSavedQueue(this);
+            String resumeSource = PlaybackPrefs.getActiveQueueSource(this);
+            ArrayList<String> savedTemp = !"main".equals(resumeSource) ? PlaybackPrefs.getActiveTempQueue(this) : new ArrayList<>();
+            boolean resumingTemp = !savedTemp.isEmpty();
+            ArrayList<String> savedQueue = resumingTemp ? savedTemp : PlaybackPrefs.getSavedQueue(this);
             if (!savedQueue.isEmpty()) {
                 ArrayList<String> validQueue = new ArrayList<>();
                 for (String p : savedQueue) {
@@ -937,8 +961,10 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                             logEvent("attemptAutoResume fallback: saved lastPath missing, using queue head");
                         }
                     } else {
-                        targetIdx = Math.min(Math.max(0, PlaybackPrefs.getSavedQueueIndex(this)), validQueue.size() - 1);
+                        int idxPref = resumingTemp ? PlaybackPrefs.getActiveTempQueueIndex(this) : PlaybackPrefs.getSavedQueueIndex(this);
+                        targetIdx = Math.min(Math.max(0, idxPref), validQueue.size() - 1);
                     }
+                    playingTempList = resumingTemp;
                     paths = validQueue;
                     playAt(Math.max(0, targetIdx), resumePos, autoStart);
                     return true;
@@ -1486,7 +1512,8 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             return false;
         }
         boolean hasSaved = !PlaybackPrefs.getLastPath(this).isEmpty()
-                || !PlaybackPrefs.getSavedQueue(this).isEmpty();
+                || !PlaybackPrefs.getSavedQueue(this).isEmpty()
+                || !PlaybackPrefs.getActiveTempQueue(this).isEmpty();
         if (!hasSaved) {
             logEvent("[AutoResume] skip reason=" + reason + " noSavedTrack=true");
             return false;

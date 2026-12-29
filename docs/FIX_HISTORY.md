@@ -4,6 +4,11 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
+| `FIX-205` | 專輯封面旋轉一圈後出現週期性卡頓感 | `3.33.172` | `setDiscRotation()` 補 `2ms` 限幀容差並將副環角度歸一至 `[0,360)` | 待實機驗收 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
+| `FIX-204` | 設定頁底部版本號 `NEW` 徽標樣式與位置調整 | `3.33.172` | 改為琥珀金（`#FFC107`）粗體右上角上標（`SuperscriptSpan`） | 待實機驗收 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
+| `FIX-203` | 更新下載框點擊立即更新 404 但瀏覽器下載正常 | `3.33.172` | `startDownload()` 改為最多 6 跳手動重定向並攜帶 `Accept: application/octet-stream, */*` | 待實機驗收 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
+| `FIX-202` | 橫屏更新下載確認框遮擋頂部非常事態與三機框 | `3.33.172` | 正文限高 `ScrollView`、剝離 Markdown 符號並補掛載後重算安全區 | 待實機驗收 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
+| `FIX-201` | 點擊精選全部出擊會覆蓋原有出擊序列 | `3.33.172` | 雙軌持久化拆分 `saved_queue_json` 與 `active_queue_source/json/index` | 待實機驗收 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
 | `FIX-200` | Android 5.1.1 車機檢查更新報 `Trust anchor for certification path not found` | `3.33.171` | `AppUpdateManager` 於 API < 26 新增複合 `X509TrustManager` 鉤子（系統 CA 優先，可選讀取 `res/raw/lcl_extra_roots.pem`） | 待實機驗收 | `v171_at_field_option_a_playlist_persist_tls_hook` |
 | `FIX-199` | 切換至精選全部出擊後關閉重啟會重置回出擊序列 | `3.33.171` | 新增 `PlayerService.ACTION_PLAY_LIST` 並改接精選全部出擊、單曲與歷史清單切換，持久化至 `PlaybackPrefs` 自動續播 | 待實機驗收 | `v171_at_field_option_a_playlist_persist_tls_hook` |
 | `FIX-198` | 車機開啟模糊底＋切歌自動 AT 力場時切歌卡頓甚至完全無動效 | `3.33.171` | `ambientFadeAnimator` 限幀 `33ms`（`carLite` 單層直切）、`AT_AUTO_DEPLOY` 改 `postOnAnimation`（`dt≤40ms`）與 2 環精簡、錯峰啟動＋性能匯總日誌 | 待實機驗收 | `v171_at_field_option_a_playlist_persist_tls_hook` |

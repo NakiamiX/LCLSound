@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.171",
-  "currentVersionCode": 33471,
+  "currentVersion": "3.33.172",
+  "currentVersionCode": 33472,
   "integrity": {
-    "expectedVersions": 149,
-    "expectedFixes": 200,
-    "expectedTimeline": 88,
+    "expectedVersions": 150,
+    "expectedFixes": 205,
+    "expectedTimeline": 89,
     "anchorVersions": [
       "0.3",
       "0.4 Lyrics",
@@ -25,18 +25,35 @@
       "3.33.45",
       "3.33.46"
     ],
-    "crc32": "8D43C3B9",
-    "versionCount": 149,
-    "fixCount": 200,
-    "timelineCount": 88,
-    "canonicalBytes": 253055
+    "crc32": "1B446334",
+    "versionCount": 150,
+    "fixCount": 205,
+    "timelineCount": 89,
+    "canonicalBytes": 256116
   },
   "versions": [
+    {
+      "version": "3.33.172",
+      "versionCode": 33472,
+      "date": "2026-12-28",
+      "status": "等待使用者回饋",
+      "title": "雙軌播放隊列解耦防覆蓋、橫屏更新框防遮擋、手動重定向修 404 與轉盤絲滑優化",
+      "items": [
+        "徹底分離「出擊序列」主隊列（saved_queue_json）與當前活動來源快照（active_queue_source / active_queue_json / active_queue_index）；精選全部出擊、單曲與歷史清單不再覆蓋出擊序列，同時重啟 App 自動續播最後所選列表。",
+        "橫屏更新下載確認框 body 改為限高 ScrollView 並清除原始 Markdown 符號，補齊掛載後 requestApplyInsets 與重算布局，嚴格避讓頂部非常事態與三機框。",
+        "AppUpdateManager 下載改為最多 6 跳手動重定向（處理 301/302/303/307/308），每跳套用複合 SSL 工廠並補上 Accept: application/octet-stream, */*，修復點擊立即更新 404 而瀏覽器正常問題。",
+        "設定頁底部版本號 NEW 徽標改為琥珀金粗體右上角上標（SuperscriptSpan）。",
+        "唱片 setDiscRotation() 補 2ms 限幀容差消除 16.6ms/33.3ms 拍頻丟幀，並將副環角度正規化為正值 [0, 360) 消除旋轉一圈後的跳頓感。"
+      ],
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "source": "v172_dual_track_queue_update_ui_redirect_disc_smooth",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
     {
       "version": "3.33.171",
       "versionCode": 33471,
       "date": "2026-12-28",
-      "status": "等待使用者回饋",
+      "status": "已通過",
       "title": "切歌 AT 力場與模糊底錯峰限幅優化、播放列表記憶續播與 API 22 根證書相容鉤子",
       "items": [
         "切歌 AT 力場改為 postOnAnimation 幀推進（單幀 dt 上限 40ms），避免低配車機切歌瞬間因主線程阻塞直接跳過動畫；carLite 輕量模式精簡為 2 層八邊形環並錯峰 160ms（full 為 80ms）啟動。",
@@ -2591,6 +2608,51 @@
   ],
   "fixes": [
     {
+      "id": "FIX-205",
+      "version": "3.33.172",
+      "status": "待實機驗收",
+      "title": "專輯封面旋轉一圈後出現週期性卡頓感",
+      "detail": "EvaThemeViews.setDiscRotation() 補 2ms 幀間隔容差（避免 16.6ms/33.3ms vsync 與 15ms/30ms 門限拍頻丟幀）、跳過微小零位移重繪，並將外/刻度/內環角度穩定歸一至 [0,360)。",
+      "source": "v172_dual_track_queue_update_ui_redirect_disc_smooth",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-204",
+      "version": "3.33.172",
+      "status": "待實機驗收",
+      "title": "設定頁底部版本號 NEW 徽標樣式與位置調整",
+      "detail": "MainActivity.refreshSettingsUpdateFooter() 將綠色行內 NEW 改為琥珀金粗體右上角上標（SuperscriptSpan + RelativeSizeSpan(0.60f) + #FFC107）。",
+      "source": "v172_dual_track_queue_update_ui_redirect_disc_smooth",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-203",
+      "version": "3.33.172",
+      "status": "待實機驗收",
+      "title": "更新下載框點擊立即更新返回 404 但瀏覽器下載正常",
+      "detail": "AppUpdateManager.startDownload() 改用顯式手動重定向迴圈（最多 6 跳，涵蓋 301/302/303/307/308），每跳重新掛載 API 22 複合 SSL 工廠並攜帶 Accept: application/octet-stream, */*。",
+      "source": "v172_dual_track_queue_update_ui_redirect_disc_smooth",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-202",
+      "version": "3.33.172",
+      "status": "待實機驗收",
+      "title": "橫屏更新下載確認框遮擋頂部非常事態與三機框",
+      "detail": "MainActivity.showUpdateEmergencyOverlay() 將說明正文包入限高 ScrollView（橫屏 24% 屏高）、剝離原始 Markdown 符號，並補齊掛載後 requestApplyInsets() 與 post(updateEmergencyCardLayout)。",
+      "source": "v172_dual_track_queue_update_ui_redirect_disc_smooth",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-201",
+      "version": "3.33.172",
+      "status": "待實機驗收",
+      "title": "點擊精選全部出擊會覆蓋原有出擊序列",
+      "detail": "改採雙軌持久化：saved_queue_json 專供「出擊序列」，新增 active_queue_source / active_queue_json / active_queue_index 記錄精選/最近/常聽快照；冷啟動與自動續播優先恢復活動快照同時完整保留 savedMainQueue。",
+      "source": "v172_dual_track_queue_update_ui_redirect_disc_smooth",
+      "evidenceLevel": "A"
+    },
+    {
       "id": "FIX-200",
       "version": "3.33.171",
       "status": "待實機驗收",
@@ -5028,11 +5090,19 @@
       "decision": "AT FIELD 三套主樣式文件與 13 篇敘事作品零改動；res/raw/lcl_extra_roots.pem 須由本地編譯環境置入真實公共根證書，未置入時自動回退系統默認 CA 庫。",
       "source": "v171_at_field_option_a_playlist_persist_tls_hook",
       "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V172 雙軌隊列解耦＋橫屏更新框防遮擋＋手動重定向修 404＋轉盤絲滑優化",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "徹底拆開「出擊序列」與「當前活動播放列表快照」，同步修復橫屏更新框遮擋三機框、點擊立即更新 404、琥珀金右上角 NEW 徽標與唱片旋轉拍頻卡頓。",
+      "decision": "AT FIELD 三套主樣式文件與 13 篇敘事作品零改動。",
+      "source": "v172_dual_track_queue_update_ui_redirect_disc_smooth",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.171",
-    "versionCode": 33471,
+    "currentVersion": "3.33.172",
+    "versionCode": 33472,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {

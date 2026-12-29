@@ -2162,7 +2162,8 @@ public class MainActivity extends Activity {
                 return;
             }
             Intent pl = new Intent(MainActivity.this, PlayerService.class);
-            pl.setAction(PlayerService.ACTION_PLAY_LIST);
+            pl.setAction(PlayerService.ACTION_PLAY_TEMP_LIST);
+            pl.putExtra("source", favViewMode == 1 ? "recent" : (favViewMode == 2 ? "most" : "favorites"));
             pl.putStringArrayListExtra("paths", paths);
             pl.putExtra("index", 0);
             sendPlayerCmd(pl);
@@ -2231,7 +2232,8 @@ public class MainActivity extends Activity {
                 ArrayList<String> favs = new ArrayList<>();
                 for (PlaylistRow r : filteredFavRows) favs.add(r.path);
                 Intent pi = new Intent(MainActivity.this, PlayerService.class);
-                pi.setAction(PlayerService.ACTION_PLAY_LIST);
+                pi.setAction(PlayerService.ACTION_PLAY_TEMP_LIST);
+                pi.putExtra("source", favViewMode == 1 ? "recent" : (favViewMode == 2 ? "most" : "favorites"));
                 pi.putStringArrayListExtra("paths", favs);
                 pi.putExtra("index", pos);
                 sendPlayerCmd(pi);
@@ -5470,7 +5472,8 @@ public class MainActivity extends Activity {
             return;
         }
         Intent pl = new Intent(this, PlayerService.class);
-        pl.setAction(PlayerService.ACTION_PLAY_LIST);
+        pl.setAction(PlayerService.ACTION_PLAY_TEMP_LIST);
+        pl.putExtra("source", mostPlayed ? "most" : "recent");
         pl.putStringArrayListExtra("paths", valid);
         pl.putExtra("index", 0);
         sendPlayerCmd(pl);
@@ -6688,12 +6691,14 @@ public class MainActivity extends Activity {
         if (updateVerTitleView != null) {
             String base = "LCL Sound " + updateBaseVerName;
             if (cachedUpdateInfo != null) {
-                android.text.SpannableString ss = new android.text.SpannableString(base + "  NEW");
-                int start = base.length() + 2;
+                android.text.SpannableString ss = new android.text.SpannableString(base + " NEW");
+                int start = base.length() + 1;
                 int end = ss.length();
-                ss.setSpan(new android.text.style.ForegroundColorSpan(EvaThemeViews.COLOR_GREEN),
+                ss.setSpan(new android.text.style.ForegroundColorSpan(Color.rgb(255, 193, 7)),
                         start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                ss.setSpan(new android.text.style.RelativeSizeSpan(0.76f),
+                ss.setSpan(new android.text.style.SuperscriptSpan(),
+                        start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ss.setSpan(new android.text.style.RelativeSizeSpan(0.60f),
                         start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 ss.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
                         start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -6824,21 +6829,32 @@ public class MainActivity extends Activity {
 
         String flavorTag = BuildConfig.HAS_CAR_LITE_MODE ? "carLite" : "full";
         String sizeText = info.apkSizeBytes > 0 ? (" · " + AppUpdateManager.formatBytes(info.apkSizeBytes)) : "";
-        String noteText = (info.releaseNotes != null && !info.releaseNotes.isEmpty())
-                ? ("\n\n" + info.releaseNotes) : "";
+        String cleanNotes = "";
+        if (info.releaseNotes != null && !info.releaseNotes.isEmpty()) {
+            cleanNotes = info.releaseNotes
+                    .replaceAll("(?m)^#{1,6}\\s*", "")
+                    .replace("**", "")
+                    .replace("`", "")
+                    .trim();
+            if (cleanNotes.length() > 220) cleanNotes = cleanNotes.substring(0, 220) + "…";
+        }
+        String noteText = cleanNotes.isEmpty() ? "" : ("\n\n" + cleanNotes);
         final TextView bodyView = new TextView(this);
         bodyView.setText(ZhConverter.tr(
                 "當前：v" + BuildConfig.VERSION_NAME + "  →  新版：v" + info.versionName + " (" + flavorTag + ")" + sizeText
                 + "\n覆蓋安裝將完整保留所有設定與歌單。" + noteText));
         bodyView.setTextColor(Color.rgb(236, 226, 232));
-        bodyView.setTextSize(12.5f);
-        bodyView.setLineSpacing(dp(3), 1f);
+        bodyView.setTextSize(12f);
+        bodyView.setLineSpacing(dp(2), 1f);
         bodyView.setGravity(Gravity.CENTER);
-        bodyView.setMaxLines(8);
-        bodyView.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(-1, -2);
-        bLp.setMargins(0, 0, 0, dp(14));
-        card.addView(bodyView, bLp);
+        final ScrollView bodyScroll = new ScrollView(this);
+        bodyScroll.setVerticalScrollBarEnabled(true);
+        bodyScroll.addView(bodyView, new ScrollView.LayoutParams(-1, -2));
+        boolean isLandDlg = getResources().getDisplayMetrics().widthPixels > getResources().getDisplayMetrics().heightPixels;
+        int maxBodyH = isLandDlg ? Math.max(dp(72), Math.round(getResources().getDisplayMetrics().heightPixels * 0.24f)) : dp(200);
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(-1, maxBodyH);
+        bLp.setMargins(0, 0, 0, dp(10));
+        card.addView(bodyScroll, bLp);
 
         // Inline foreground download progress UI (hidden until download starts)
         final LinearLayout progWrap = new LinearLayout(this);
@@ -6985,6 +7001,11 @@ public class MainActivity extends Activity {
         bg.setSafeInsets(emgInsetT, emgInsetB, emgInsetL, emgInsetR);
         updateEmergencyCardLayout();
         rootFrame.addView(root, new FrameLayout.LayoutParams(-1, -1));
+        applySystemBarsPreference();
+        root.bringToFront();
+        root.requestFocus();
+        if (Build.VERSION.SDK_INT >= 20) root.requestApplyInsets();
+        root.post(this::updateEmergencyCardLayout);
     }
 
     private void showEvaEmergencyConfirmDialog(String codeLine, String targetTitle, String message,
