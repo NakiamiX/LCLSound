@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
     // Cross-process state mirror synced via PlayerService.ACTION_STATE
     private boolean svcPlaying = false;
     private String svcPath = "";
+    private String svcActiveQueueSource = "";
     private int svcPlayMode = PlayerService.MODE_LOOP_ALL;
     private String lastPrefetchedNextPath = "";
     private static final class PrefetchedLyrics {
@@ -535,6 +536,12 @@ public class MainActivity extends Activity {
                 int mode = intent.getIntExtra("playMode", PlayerService.MODE_LOOP_ALL);
                 int qSize = intent.getIntExtra("queueSize", svcQueueSize);
                 int qIdx = intent.getIntExtra("queueIndex", svcQueueIndex);
+                String srcExtra = intent.getStringExtra("activeQueueSource");
+                String nextSrc = srcExtra == null ? "" : srcExtra;
+                if (!nextSrc.equals(svcActiveQueueSource)) {
+                    svcActiveQueueSource = nextSrc;
+                    refreshDrawerSourceBanner();
+                }
                 int pos = intent.getIntExtra("position", svcPositionMs);
                 int dur = intent.getIntExtra("duration", svcDurationMs);
                 ArrayList<String> qList = intent.getStringArrayListExtra("queue");
@@ -3319,7 +3326,7 @@ public class MainActivity extends Activity {
 
     private void refreshDrawerSourceBanner() {
         if (drawerSourceBanner == null) return;
-        String src = PlaybackPrefs.getActiveQueueSource(this);
+        String src = svcActiveQueueSource == null ? "" : svcActiveQueueSource;
         String srcLabel;
         if ("favorites".equals(src)) srcLabel = "精選";
         else if ("recent".equals(src)) srcLabel = "最近";
@@ -3327,14 +3334,14 @@ public class MainActivity extends Activity {
         else srcLabel = "";
         int acc = getUnitAccentColor();
         if (!srcLabel.isEmpty()) {
-            drawerSourceBanner.setText(ZhConverter.tr("● 當前播放來源：" + srcLabel + " · 獨立快照，不覆蓋出擊序列"));
+            drawerSourceBanner.setText(ZhConverter.tr("● 當前播放來源：" + srcLabel));
             drawerSourceBanner.setTextColor(Color.rgb(142, 238, 152));
             drawerSourceBanner.setBackground(new EvaThemeViews.ChamferButtonDrawable(
                     Color.argb(90, 18, 40, 26),
                     Color.argb(135, 72, 224, 118),
                     dp(5), dp(0.9f)));
         } else {
-            drawerSourceBanner.setText(ZhConverter.tr("○ 當前播放來源：出擊序列 · 點選精選／歷史不會覆蓋主隊列"));
+            drawerSourceBanner.setText(ZhConverter.tr("○ 當前播放來源：出擊序列"));
             drawerSourceBanner.setTextColor(Color.argb(190, 200, 208, 228));
             drawerSourceBanner.setBackground(new EvaThemeViews.ChamferButtonDrawable(
                     Color.argb(72, 16, 18, 30),

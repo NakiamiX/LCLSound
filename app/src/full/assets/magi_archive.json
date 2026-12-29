@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.175",
-  "currentVersionCode": 33475,
+  "currentVersion": "3.33.176",
+  "currentVersionCode": 33476,
   "integrity": {
-    "expectedVersions": 153,
-    "expectedFixes": 216,
-    "expectedTimeline": 92,
+    "expectedVersions": 154,
+    "expectedFixes": 217,
+    "expectedTimeline": 93,
     "anchorVersions": [
       "0.3",
       "0.4 Lyrics",
@@ -25,15 +25,31 @@
       "3.33.45",
       "3.33.46",
       "3.33.174",
-      "3.33.175"
+      "3.33.175",
+      "3.33.176"
     ],
-    "crc32": "CD235D42",
-    "versionCount": 153,
-    "fixCount": 216,
-    "timelineCount": 92,
+    "crc32": "0DC274CC",
+    "versionCount": 154,
+    "fixCount": 217,
+    "timelineCount": 93,
     "canonicalBytes": 258469
   },
   "versions": [
+    {
+      "version": "3.33.176",
+      "versionCode": 33476,
+      "date": "2026-12-29",
+      "status": "等待使用者回饋",
+      "title": "修復跨進程播放來源狀態條不同步並精簡文案",
+      "items": [
+        "PlayerService.sendState() 直接廣播 activeQueueSource（以 :playback 進程即時狀態為唯一真實來源），解決 MainActivity 讀取過期 SharedPreferences 緩存導致出擊序列播放時誤顯示「精選」的問題。",
+        "精簡播放列表／精選抽屉來源狀態條文案，移除內部實作說明（僅顯示「當前播放來源：出擊序列／精選／最近／常聽」）。",
+        "完整保留 V175 全部視覺升級與 V174 玻璃擬態／動效／更新說明修復；AT Field 與 13 篇敘事零改動。"
+      ],
+      "contributors": "訓練員 / Gemini・哈基米貓娘",
+      "source": "v176_live_queue_source_banner_fix",
+      "evidenceLevel": "A"
+    },
     {
       "version": "3.33.175",
       "versionCode": 33475,
@@ -2661,6 +2677,15 @@
   ],
   "fixes": [
     {
+      "id": "FIX-217",
+      "version": "3.33.176",
+      "status": "待實機驗收",
+      "title": "出擊序列播放時切到精選頁誤顯示「當前播放來源：精選」且文案冗長",
+      "detail": "改由 PlayerService.sendState() 跨進程即時廣播 activeQueueSource 至 MainActivity，並精簡狀態條文案隱藏內部快照邏輯字樣。",
+      "source": "v176_live_queue_source_banner_fix",
+      "evidenceLevel": "A"
+    },
+    {
       "id": "FIX-216",
       "version": "3.33.175",
       "status": "待實機驗收",
@@ -5274,11 +5299,19 @@
       "decision": "零第三方依賴；AT Field 三套主渲染器與 13 篇敘事作品凍結不改。",
       "source": "v175_settings_new_align_unit_cards_toggle",
       "evidenceLevel": "A"
+    },
+    {
+      "era": "V176 跨進程播放來源即時同步與文案精簡",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "修復 :playback 與 UI 進程間播放來源快取不同步問題，並精簡抽屉狀態條提示文字。",
+      "decision": "不改變雙軌持久化底層邏輯；AT Field 與 13 篇敘事零改動。",
+      "source": "v176_live_queue_source_banner_fix",
+      "evidenceLevel": "A"
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.175",
-    "versionCode": 33475,
+    "currentVersion": "3.33.176",
+    "versionCode": 33476,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {

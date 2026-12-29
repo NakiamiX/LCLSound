@@ -4,6 +4,7 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
+| `FIX-217` | 出擊序列播放時切到精選頁誤顯示「當前播放來源：精選」且文案冗長 | `3.33.176` | 由 `PlayerService.sendState()` 即時廣播 `activeQueueSource` 並精簡狀態條文案 | 待實機驗收 | `v176_live_queue_source_banner_fix` |
 | `FIX-216` | 設定頁純開關仍為文字按鈕，缺少統一工業撥動開關質感 | `3.33.175` | 新增 `EvaThemeViews.MagiToggleSwitchDrawable` 並套用至 `addSettingToggleRowWithSync()` | 待實機驗收 | `v175_settings_new_align_unit_cards_toggle` |
 | `FIX-215` | 設定頁 `01` 機體主題仍為普通橫向文字按鈕 | `3.33.175` | 升級為三張切角機體儀表卡（`UNIT 00/01/02`），保留既有持久化 ID 與順序 | 待實機驗收 | `v175_settings_new_align_unit_cards_toggle` |
 | `FIX-214` | 設定頁折疊態底部留白過大，版本區塊懸空 | `3.33.175` | 將 `verFooter` 移出可滾動 `body` 並釘定於 `settingsPanel` 底部 | 待實機驗收 | `v175_settings_new_align_unit_cards_toggle` |

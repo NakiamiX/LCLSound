@@ -153,6 +153,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     private ArrayList<String> savedMainQueue = new ArrayList<>();
     private int savedMainQueueIndex = 0;
     private boolean playingTempList = false;
+    private String activeQueueSource = "";
     private int index = -1;
     private int playMode = MODE_LOOP_ALL;
     private final ArrayList<Integer> shuffleOrder = new ArrayList<>();
@@ -299,6 +300,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         ArrayList<String> activeTemp = !"main".equals(activeSource) ? PlaybackPrefs.getActiveTempQueue(this) : new ArrayList<>();
         if (!activeTemp.isEmpty()) {
             playingTempList = true;
+            activeQueueSource = (activeSource == null || "main".equals(activeSource)) ? "" : activeSource;
             paths = new ArrayList<>(activeTemp);
             int savedIdx = PlaybackPrefs.getActiveTempQueueIndex(this);
             index = Math.max(0, Math.min(savedIdx, paths.size() - 1));
@@ -703,6 +705,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             paths = new ArrayList<>(savedMainQueue);
             index = Math.max(0, Math.min(savedMainQueueIndex, Math.max(0, paths.size() - 1)));
             playingTempList = false;
+            activeQueueSource = "";
             PlaybackPrefs.clearActiveTempQueue(this);
         }
     }
@@ -719,6 +722,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             persistMainQueueIfPresent();
         }
         playingTempList = true;
+        activeQueueSource = (source == null ? "" : source);
         paths = new ArrayList<>(list);
         int qSig = paths.hashCode();
         if (qSig != lastQueueSignature && lastQueueSignature != 0) {
@@ -733,6 +737,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     public void playList(ArrayList<String> list, int selected) {
         if (list == null || list.isEmpty()) return;
         playingTempList = false;
+        activeQueueSource = "";
         PlaybackPrefs.clearActiveTempQueue(this);
         paths = new ArrayList<>(list);
         int qSig = paths.hashCode();
@@ -1859,6 +1864,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         ArrayList<String> reportQ = playingTempList ? savedMainQueue : paths;
         int reportIdx = playingTempList ? savedMainQueueIndex : index;
         i.putExtra("queueIndex", reportIdx);
+        i.putExtra("activeQueueSource", playingTempList ? activeQueueSource : "");
         i.putExtra("queueSize", reportQ.size());
         i.putExtra("sleepMode", sleepMode);
         i.putExtra("sleepRemainingMs", getSleepRemainingMs());
