@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.174",
-  "currentVersionCode": 33474,
+  "currentVersion": "3.33.175",
+  "currentVersionCode": 33475,
   "integrity": {
-    "expectedVersions": 152,
-    "expectedFixes": 211,
-    "expectedTimeline": 91,
+    "expectedVersions": 153,
+    "expectedFixes": 216,
+    "expectedTimeline": 92,
     "anchorVersions": [
       "0.3",
       "0.4 Lyrics",
@@ -24,15 +24,33 @@
       "3.33.43",
       "3.33.45",
       "3.33.46",
-      "3.33.174"
+      "3.33.174",
+      "3.33.175"
     ],
-    "crc32": "6A2F4CB1",
-    "versionCount": 152,
-    "fixCount": 211,
-    "timelineCount": 91,
+    "crc32": "CD235D42",
+    "versionCount": 153,
+    "fixCount": 216,
+    "timelineCount": 92,
     "canonicalBytes": 258469
   },
   "versions": [
+    {
+      "version": "3.33.175",
+      "versionCode": 33475,
+      "date": "2026-12-29",
+      "status": "等待使用者回饋",
+      "title": "設定頁 NEW 右上角基線對齊修復、豎屏置中釘底、三機儀表卡與工業撥動開關",
+      "items": [
+        "修復設定頁版本號旁 NEW 徽標被橫向 LinearLayout 預設基線對齊拉低的問題：關閉 verRow 基線對齊並微調頂部光學偏移，使琥珀金半高 NEW 精準貼合版本號右上角。",
+        "豎屏設定頁抽屉改為對稱水平置中並保留均衡邊距（橫屏與車機版維持右側貼齊），同時將版本頁腳釘定於面板底部消除半屏留白。",
+        "01 // 機體主題配色升級為三張切角機體儀表卡（UNIT 00 蒼藍／UNIT 01 懸浮／UNIT 02 紅蓮），顯示機體代碼與啟動狀態標記，維持持久化 ID 0/1/2 與顯示順序不變。",
+        "新增零依賴 EvaThemeViews.MagiToggleSwitchDrawable，將設定頁純開關項統一升級為工業撥動開關（開啟翠綠柔光／關閉冷灰靜止）。",
+        "完整保留 V174 抽屉玻璃擬態、NERV 展開／底部滑入動效、雙軌來源狀態條與更新說明完整顯示；AT Field 與 13 篇敘事作品零改動。"
+      ],
+      "contributors": "訓練員 / Gemini・哈基米貓娘",
+      "source": "v175_settings_new_align_unit_cards_toggle",
+      "evidenceLevel": "A"
+    },
     {
       "version": "3.33.174",
       "versionCode": 33474,
@@ -2643,6 +2661,51 @@
   ],
   "fixes": [
     {
+      "id": "FIX-216",
+      "version": "3.33.175",
+      "status": "待實機驗收",
+      "title": "設定頁純開關仍為文字按鈕，缺少統一工業撥動開關質感",
+      "detail": "新增 EvaThemeViews.MagiToggleSwitchDrawable 並套用至 addSettingToggleRowWithSync()。",
+      "source": "v175_settings_new_align_unit_cards_toggle",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-215",
+      "version": "3.33.175",
+      "status": "待實機驗收",
+      "title": "設定頁 01 機體主題仍為普通橫向文字按鈕",
+      "detail": "升級為三張切角機體儀表卡（UNIT 00/01/02）並保留既有持久化 ID 與順序。",
+      "source": "v175_settings_new_align_unit_cards_toggle",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-214",
+      "version": "3.33.175",
+      "status": "待實機驗收",
+      "title": "設定頁折疊態底部留白過大，版本區塊懸空",
+      "detail": "將 verFooter 移出可滾動 body 並釘定於 settingsPanel 底部。",
+      "source": "v175_settings_new_align_unit_cards_toggle",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-213",
+      "version": "3.33.175",
+      "status": "待實機驗收",
+      "title": "豎屏設定頁抽屉貼右不對稱，左側露出一窄條暗縫",
+      "detail": "豎屏改用 Gravity.CENTER_HORIZONTAL 對稱邊距與上下留白，橫屏車機保持 Gravity.RIGHT。",
+      "source": "v175_settings_new_align_unit_cards_toggle",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-212",
+      "version": "3.33.175",
+      "status": "待實機驗收",
+      "title": "設定頁版本號旁 NEW 徽標字號已減半但仍被拉低至基線",
+      "detail": "verRow.setBaselineAligned(false) 並補上 -dp(1) 光學頂部微調，使 NEW 嚴格貼合右上角。",
+      "source": "v175_settings_new_align_unit_cards_toggle",
+      "evidenceLevel": "A"
+    },
+    {
       "id": "FIX-211",
       "version": "3.33.174",
       "status": "待實機驗收",
@@ -5203,11 +5266,19 @@
       "decision": "零第三方依賴（GlassPanelDrawable + API 31+ RenderEffect）；carLite／API 22 零模糊負擔；AT Field 三套主渲染器與 13 篇敘事零改動。",
       "source": "v174_magi_drawers_glass_motion_update_notes",
       "evidenceLevel": "A"
+    },
+    {
+      "era": "V175 設定頁實拍問題一次清零：NEW 對齊／置中釘底／儀表卡／撥動開關",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "依 1000212053.jpg 實拍一次修復 NEW 基線對齊、豎屏抽屉置中、底部大片留白，並落地三機儀表卡與工業撥動開關。",
+      "decision": "零第三方依賴；AT Field 三套主渲染器與 13 篇敘事作品凍結不改。",
+      "source": "v175_settings_new_align_unit_cards_toggle",
+      "evidenceLevel": "A"
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.174",
-    "versionCode": 33474,
+    "currentVersion": "3.33.175",
+    "versionCode": 33475,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {

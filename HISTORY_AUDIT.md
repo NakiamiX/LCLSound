@@ -305,3 +305,8 @@
 - Archive counts: versions=152, fixes=211, timeline=91
 - Canonical bytes: 261504, `MAGI_ARCHIVE_V3` CRC32: `6A2F4CB1`
 - Protected boundaries: AT Field renderers (3) and narrative works (13) unchanged.
+
+## V175 (3.33.175 / 33475) — 2026-12-29
+- Archive counts: versions=153, fixes=216, timeline=92
+- Canonical bytes: 263924, `MAGI_ARCHIVE_V3` CRC32: `CD235D42`
+- Protected boundaries: AT Field renderers (3) and narrative works (13) unchanged.

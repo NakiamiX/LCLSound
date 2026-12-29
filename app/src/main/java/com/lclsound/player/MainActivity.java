@@ -2627,7 +2627,7 @@ public class MainActivity extends Activity {
         int maxAllowedW = Math.round(screenW * 0.94f);
         int sideW = portrait ? Math.min(dp(560), Math.round(screenW * 0.90f))
                 : (carWide ? Math.min(dp(500), Math.round(screenW * 0.62f)) : Math.min(dp(460), Math.round(screenW * 0.56f)));
-        int setW = portrait ? Math.min(dp(600), Math.round(screenW * 0.92f))
+        int setW = portrait ? Math.min(dp(560), Math.max(dp(300), screenW - dp(24)))
                 : (carWide ? Math.min(dp(560), Math.round(screenW * 0.68f)) : Math.min(dp(500), Math.round(screenW * 0.60f)));
         sideW = Math.min(sideW, maxAllowedW);
         setW = Math.min(setW, maxAllowedW);
@@ -2641,10 +2641,20 @@ public class MainActivity extends Activity {
                 plPanel.setTranslationX(0f);
             }
         }
-        if (settingsPanel != null && settingsPanel.getLayoutParams() != null) {
-            if (settingsPanel.getLayoutParams().width != setW) {
-                settingsPanel.getLayoutParams().width = setW;
-                settingsPanel.requestLayout();
+        if (settingsPanel != null && settingsPanel.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams slp = (FrameLayout.LayoutParams) settingsPanel.getLayoutParams();
+            int wantGravity = portrait ? Gravity.CENTER_HORIZONTAL : Gravity.RIGHT;
+            int wantVPad = portrait ? dp(14) : 0;
+            boolean changed = false;
+            if (slp.width != setW) { slp.width = setW; changed = true; }
+            if (slp.gravity != wantGravity) { slp.gravity = wantGravity; changed = true; }
+            if (slp.topMargin != wantVPad || slp.bottomMargin != wantVPad) {
+                slp.topMargin = wantVPad;
+                slp.bottomMargin = wantVPad;
+                changed = true;
+            }
+            if (changed) {
+                settingsPanel.setLayoutParams(slp);
             }
             if (settingsOverlay != null && settingsOverlay.getVisibility() == View.VISIBLE) {
                 settingsPanel.setTranslationX(0f);
@@ -3792,27 +3802,89 @@ public class MainActivity extends Activity {
         themeRow.setOrientation(LinearLayout.HORIZONTAL);
         final int[] themeOrder = UiThemeSpec.DISPLAY_ORDER;
         final Button[] seekBtnsRef = new Button[4];
-        final Button[] themeBtns = new Button[3];
+        final LinearLayout[] unitCards = new LinearLayout[3];
+        final TextView[] unitCodes = new TextView[3];
+        final TextView[] unitNames = new TextView[3];
+        final TextView[] unitBadges = new TextView[3];
+        final Runnable refreshUnitCards = () -> {
+            int activeId = PlaybackPrefs.getUiTheme(MainActivity.this);
+            for (int k = 0; k < 3; k++) {
+                UiThemeSpec s = UiThemeSpec.of(themeOrder[k]);
+                boolean act = (s.id == activeId);
+                int ac = s.primary;
+                int fill = act
+                        ? Color.argb(150, Color.red(ac) / 4, Color.green(ac) / 4, Color.blue(ac) / 4)
+                        : Color.argb(115, 14, 16, 28);
+                int stroke = act
+                        ? Color.argb(230, Color.red(ac), Color.green(ac), Color.blue(ac))
+                        : Color.argb(110, Color.red(ac) / 2 + 40, Color.green(ac) / 2 + 40, Color.blue(ac) / 2 + 40);
+                unitCards[k].setBackground(new EvaThemeViews.ChamferButtonDrawable(
+                        fill, stroke, dp(7), dp(act ? 1.6f : 1.0f)));
+                unitCodes[k].setTextColor(act ? Color.WHITE : Color.argb(185, 204, 210, 228));
+                unitNames[k].setTextColor(act ? Color.WHITE : Color.argb(210, 220, 224, 238));
+                unitBadges[k].setText(act ? "ACTIVE" : String.format(Locale.US, "0%d", s.id));
+                unitBadges[k].setTextColor(act ? Color.rgb(122, 244, 164) : ac);
+                unitBadges[k].setBackground(act
+                        ? new EvaThemeViews.ChamferButtonDrawable(Color.argb(140, 20, 88, 52), Color.argb(190, 76, 232, 134), dp(4), dp(0.8f))
+                        : null);
+            }
+        };
         for (int i = 0; i < 3; i++) {
-            final int displayPos = i;
             final UiThemeSpec spec = UiThemeSpec.of(themeOrder[i]);
             final int themeId = spec.id;
-            themeBtns[i] = makeHexPillButton(spec.label, spec.pillInactiveFill, spec.pillInactiveStroke, v -> {
+            final String unitTag = (themeId == UiThemeSpec.ID_UNIT_00) ? "UNIT 00"
+                    : (themeId == UiThemeSpec.ID_UNIT_02 ? "UNIT 02" : "UNIT 01");
+            final String unitCn = (themeId == UiThemeSpec.ID_UNIT_00) ? "蒼藍"
+                    : (themeId == UiThemeSpec.ID_UNIT_02 ? "紅蓮" : "懸浮");
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(9), dp(7), dp(9), dp(8));
+            card.setClickable(true);
+            card.setOnClickListener(v -> {
                 PlaybackPrefs.setUiTheme(MainActivity.this, themeId);
                 currentUiTheme = themeId;
-                refreshOptionGroup(themeBtns, displayPos);
+                refreshUnitCards.run();
                 applyUiTheme();
                 if (hudLayer != null) hudLayer.requestLayout();
                 Toast.makeText(MainActivity.this, ZhConverter.tr("顯示協議已重構：" + spec.toastName), Toast.LENGTH_SHORT).show();
             });
-            themeBtns[i].setTextSize(stText(10.5f));
-            themeBtns[i].setSingleLine(true);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(36), 1f);
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            TextView tvCode = new TextView(this);
+            tvCode.setTag(ZhConverter.TAG_NO_CONVERT);
+            tvCode.setText(unitTag);
+            tvCode.setTextSize(stText(9f));
+            tvCode.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            top.addView(tvCode, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView tvBadge = new TextView(this);
+            tvBadge.setTag(ZhConverter.TAG_NO_CONVERT);
+            tvBadge.setTextSize(stText(7.5f));
+            tvBadge.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            tvBadge.setPadding(dp(4), dp(1), dp(4), dp(1));
+            top.addView(tvBadge, new LinearLayout.LayoutParams(-2, -2));
+            card.addView(top, new LinearLayout.LayoutParams(-1, -2));
+
+            TextView tvName = new TextView(this);
+            tvName.setText(ZhConverter.tr(unitCn));
+            tvName.setTextSize(stText(13f));
+            tvName.setTypeface(null, Typeface.BOLD);
+            LinearLayout.LayoutParams nmLp = new LinearLayout.LayoutParams(-1, -2);
+            nmLp.topMargin = dp(4);
+            card.addView(tvName, nmLp);
+
+            unitCards[i] = card;
+            unitCodes[i] = tvCode;
+            unitNames[i] = tvName;
+            unitBadges[i] = tvBadge;
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
             lp.topMargin = dp(4);
             if (i > 0) lp.setMargins(dp(6), dp(4), 0, 0);
-            themeRow.addView(themeBtns[i], lp);
+            themeRow.addView(card, lp);
         }
-        refreshOptionGroup(themeBtns, UiThemeSpec.displayIndexOf(PlaybackPrefs.getUiTheme(this)));
+        refreshUnitCards.run();
+        settingsThemeRefreshers.add(refreshUnitCards);
         sec2.addView(themeRow, new LinearLayout.LayoutParams(-1, -2));
 
         addSettingLabel(sec2, "02 // 右上角 NERV 徽標（即時切換）");
@@ -4437,7 +4509,7 @@ public class MainActivity extends Activity {
         LinearLayout verFooter = new LinearLayout(this);
         verFooter.setOrientation(LinearLayout.VERTICAL);
         verFooter.setGravity(Gravity.CENTER_HORIZONTAL);
-        verFooter.setPadding(dp(12), dp(22), dp(12), dp(16));
+        verFooter.setPadding(dp(12), dp(10), dp(12), dp(14));
 
         View footerLine = new View(this);
         footerLine.setBackgroundColor(Color.argb(90, 122, 79, 214));
@@ -4455,6 +4527,7 @@ public class MainActivity extends Activity {
         LinearLayout verRow = new LinearLayout(this);
         verRow.setOrientation(LinearLayout.HORIZONTAL);
         verRow.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        verRow.setBaselineAligned(false);
         verRow.setPadding(dp(8), dp(4), dp(8), dp(4));
         verRow.setOnClickListener(v -> {
             if (cachedUpdateInfo != null) {
@@ -4489,6 +4562,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams nbLp = new LinearLayout.LayoutParams(-2, -2);
         nbLp.gravity = Gravity.TOP;
         nbLp.setMargins(dp(3), 0, 0, 0);
+        newBadge.setTranslationY(-dp(1));
         updateNewBadgeView = newBadge;
         verRow.addView(newBadge, nbLp);
 
@@ -4559,10 +4633,9 @@ public class MainActivity extends Activity {
         verFooter.addView(iconBadgeCol, ibColLp);
         refreshSettingsUpdateFooter();
 
-        body.addView(verFooter, new LinearLayout.LayoutParams(-1, -2));
-
         scroll.addView(body);
         panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        panel.addView(verFooter, new LinearLayout.LayoutParams(-1, -2));
 
         overlay.addView(panel, new FrameLayout.LayoutParams(dp(460), -1, Gravity.RIGHT));
         return overlay;
@@ -4683,37 +4756,23 @@ public class MainActivity extends Activity {
         row.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
 
         final boolean[] state = {initial};
-        Button btn = new Button(this);
-        btn.setText(initial ? "ACTIVE" : "OFFLINE");
-        btn.setTextSize(stText(10.5f));
-        btn.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        btn.setTextColor(initial ? Color.rgb(142, 238, 152) : Color.rgb(158, 152, 186));
-        btn.setPadding(0, 0, 0, 0);
-        btn.setMinWidth(0); btn.setMinimumWidth(0); btn.setMinHeight(0); btn.setMinimumHeight(0);
-        btn.setBackground(new EvaThemeViews.ChamferButtonDrawable(
-                initial ? Color.argb(118, 18, 34, 24) : Color.argb(95, 16, 15, 28),
-                initial ? Color.argb(165, 72, 232, 92) : Color.argb(92, 122, 108, 174),
-                dp(6), dp(initial ? 1.4f : 1.0f)));
-        btn.setOnClickListener(v -> {
+        final View sw = new View(this);
+        sw.setClickable(true);
+        sw.setContentDescription(label);
+        final Runnable renderSw = () -> sw.setBackground(
+                new EvaThemeViews.MagiToggleSwitchDrawable(state[0], dp(1.1f)));
+        renderSw.run();
+        sw.setOnClickListener(v -> {
             state[0] = !state[0];
-            btn.setText(state[0] ? "ACTIVE" : "OFFLINE");
-            btn.setTextColor(state[0] ? Color.rgb(142, 238, 152) : Color.rgb(158, 152, 186));
-            btn.setBackground(new EvaThemeViews.ChamferButtonDrawable(
-                    state[0] ? Color.argb(118, 18, 34, 24) : Color.argb(95, 16, 15, 28),
-                    state[0] ? Color.argb(165, 72, 232, 92) : Color.argb(92, 122, 108, 174),
-                    dp(6), dp(state[0] ? 1.4f : 1.0f)));
+            renderSw.run();
             cb.onChanged(state[0]);
         });
-        row.addView(btn, new LinearLayout.LayoutParams(dp(84), dp(34)));
+        row.setOnClickListener(v -> sw.performClick());
+        row.addView(sw, new LinearLayout.LayoutParams(dp(52), dp(28)));
         parent.addView(row, new LinearLayout.LayoutParams(-1, -2));
         return newVal -> {
             state[0] = newVal;
-            btn.setText(newVal ? "ACTIVE" : "OFFLINE");
-            btn.setTextColor(newVal ? Color.rgb(142, 238, 152) : Color.rgb(158, 152, 186));
-            btn.setBackground(new EvaThemeViews.ChamferButtonDrawable(
-                    newVal ? Color.argb(118, 18, 34, 24) : Color.argb(95, 16, 15, 28),
-                    newVal ? Color.argb(165, 72, 232, 92) : Color.argb(92, 122, 108, 174),
-                    dp(6), dp(newVal ? 1.4f : 1.0f)));
+            renderSw.run();
         };
     }
 

@@ -4,6 +4,11 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
+| `FIX-216` | 設定頁純開關仍為文字按鈕，缺少統一工業撥動開關質感 | `3.33.175` | 新增 `EvaThemeViews.MagiToggleSwitchDrawable` 並套用至 `addSettingToggleRowWithSync()` | 待實機驗收 | `v175_settings_new_align_unit_cards_toggle` |
+| `FIX-215` | 設定頁 `01` 機體主題仍為普通橫向文字按鈕 | `3.33.175` | 升級為三張切角機體儀表卡（`UNIT 00/01/02`），保留既有持久化 ID 與順序 | 待實機驗收 | `v175_settings_new_align_unit_cards_toggle` |
+| `FIX-214` | 設定頁折疊態底部留白過大，版本區塊懸空 | `3.33.175` | 將 `verFooter` 移出可滾動 `body` 並釘定於 `settingsPanel` 底部 | 待實機驗收 | `v175_settings_new_align_unit_cards_toggle` |
+| `FIX-213` | 豎屏設定頁抽屉貼右不對稱，左側露出一窄條暗縫 | `3.33.175` | 豎屏改用 `Gravity.CENTER_HORIZONTAL` 對稱邊距與上下留白，橫屏車機保持 `Gravity.RIGHT` | 待實機驗收 | `v175_settings_new_align_unit_cards_toggle` |
+| `FIX-212` | 設定頁版本號旁 `NEW` 徽標字號已減半但仍被拉低至基線 | `3.33.175` | `verRow.setBaselineAligned(false)` 並補 `-dp(1)` 光學頂部微調 | 待實機驗收 | `v175_settings_new_align_unit_cards_toggle` |
 | `FIX-211` | 更新確認框版本說明被雙重截斷（260/220 字元）無法完整閱讀 | `3.33.174` | `AppUpdateManager` 上限放寬至 `4000` 字元並移除 `MainActivity` `220` 字元截斷，擴大豎屏捲動區並左對齊 | 待實機驗收 | `v174_magi_drawers_glass_motion_update_notes` |
 | `FIX-210` | 播放列表／精選抽屉缺少雙軌來源提示與當前曲目視覺錨點 | `3.33.174` | 新增 `drawerSourceBanner` 來源狀態條，當前曲目列新增左側機體色細條與半透底色 | 待實機驗收 | `v174_magi_drawers_glass_motion_update_notes` |
 | `FIX-209` | 設定頁與播放列表彈出／關閉缺少方向感平滑過渡 | `3.33.174` | 設定頁從 NERV 徽標中心縮放展開／收合；播放列表從底部平滑上滑／下滑收起 | 待實機驗收 | `v174_magi_drawers_glass_motion_update_notes` |

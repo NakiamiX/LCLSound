@@ -4117,5 +4117,73 @@ public final class EvaThemeViews {
 
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
+    /**
+     * MAGI Design System 2.0: industrial pill toggle switch drawable (zero third-party deps).
+     * Active state uses emerald-green energy fill with crisp right-aligned thumb;
+     * inactive state uses muted obsidian track with left-aligned slate thumb.
+     */
+    public static class MagiToggleSwitchDrawable extends Drawable {
+        private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        private final boolean checked;
+        private final float strokePx;
+
+        public MagiToggleSwitchDrawable(boolean checked, float strokePx) {
+            this.checked = checked;
+            this.strokePx = Math.max(1f, strokePx);
+            trackPaint.setStyle(Paint.Style.FILL);
+            borderPaint.setStyle(Paint.Style.STROKE);
+            borderPaint.setStrokeWidth(this.strokePx);
+            thumbPaint.setStyle(Paint.Style.FILL);
+            glowPaint.setStyle(Paint.Style.FILL);
+        }
+
+        @Override public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+            float pad = strokePx * 0.6f;
+            rect.set(b.left + pad, b.top + pad, b.right - pad, b.bottom - pad);
+            float rad = rect.height() * 0.5f;
+
+            trackPaint.setColor(checked ? Color.argb(185, 22, 128, 76) : Color.argb(165, 28, 30, 44));
+            borderPaint.setColor(checked ? Color.argb(225, 76, 232, 134) : Color.argb(120, 126, 132, 162));
+            canvas.drawRoundRect(rect, rad, rad, trackPaint);
+            canvas.drawRoundRect(rect, rad, rad, borderPaint);
+
+            float thumbInset = Math.max(2f, rect.height() * 0.14f);
+            float thumbR = (rect.height() - thumbInset * 2f) * 0.5f;
+            float cy = rect.centerY();
+            float cx = checked ? (rect.right - thumbInset - thumbR) : (rect.left + thumbInset + thumbR);
+
+            if (checked) {
+                glowPaint.setColor(Color.argb(72, 92, 255, 160));
+                canvas.drawCircle(cx, cy, thumbR * 1.45f, glowPaint);
+                thumbPaint.setColor(Color.rgb(220, 255, 234));
+            } else {
+                thumbPaint.setColor(Color.rgb(168, 174, 198));
+            }
+            canvas.drawCircle(cx, cy, thumbR, thumbPaint);
+        }
+
+        @Override public void setAlpha(int alpha) {
+            trackPaint.setAlpha(alpha);
+            borderPaint.setAlpha(alpha);
+            thumbPaint.setAlpha(alpha);
+            glowPaint.setAlpha(alpha);
+        }
+
+        @Override public void setColorFilter(ColorFilter cf) {
+            trackPaint.setColorFilter(cf);
+            borderPaint.setColorFilter(cf);
+            thumbPaint.setColorFilter(cf);
+            glowPaint.setColorFilter(cf);
+        }
+
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
 }
+
 
