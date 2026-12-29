@@ -255,7 +255,7 @@ public final class AppUpdateManager {
                 String ver = normalizeVersion(tag);
                 String htmlUrl = json.optString("html_url", "https://github.com/NakiamiX/LCLSound/releases").trim();
                 String body = json.optString("body", "").trim();
-                if (body.length() > 260) body = body.substring(0, 260) + "...";
+                if (body.length() > 4000) body = body.substring(0, 4000) + "...";
 
                 sp.edit().putLong(KEY_LAST_CHECK_MS, System.currentTimeMillis()).apply();
 

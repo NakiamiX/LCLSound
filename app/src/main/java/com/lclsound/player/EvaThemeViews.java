@@ -4010,4 +4010,112 @@ public final class EvaThemeViews {
         @Override public void setColorFilter(ColorFilter cf) { paint.setColorFilter(cf); }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
+    /**
+     * MAGI Design System 2.0: chamfered dark-glass surface for Settings & Playlist drawers.
+     * Zero third-party deps; pairs with API 31+ backdrop RenderEffect blur on full phone builds
+     * while staying crisp and low-cost on Android 5.1.1 / carLite.
+     */
+    public static class GlassPanelDrawable extends Drawable {
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private final int baseFill;
+        private final int strokeColor;
+        private final int accentColor;
+        private final float chamferPx;
+        private final float strokePx;
+        private final boolean glassBoost;
+        private int lastH = -1;
+
+        public GlassPanelDrawable(int baseFill, int strokeColor, int accentColor,
+                                  float chamferPx, float strokePx, boolean glassBoost) {
+            this.baseFill = baseFill;
+            this.strokeColor = strokeColor;
+            this.accentColor = accentColor;
+            this.chamferPx = Math.max(0f, chamferPx);
+            this.strokePx = Math.max(1f, strokePx);
+            this.glassBoost = glassBoost;
+            fillPaint.setStyle(Paint.Style.FILL);
+            edgePaint.setStyle(Paint.Style.STROKE);
+            edgePaint.setColor(strokeColor);
+            edgePaint.setStrokeWidth(this.strokePx);
+            glowPaint.setStyle(Paint.Style.STROKE);
+            glowPaint.setStrokeWidth(Math.max(1f, this.strokePx * 0.9f));
+        }
+
+        private void rebuildPath(Rect b) {
+            float half = strokePx * 0.5f;
+            float l = b.left + half;
+            float t = b.top + half;
+            float r = b.right - half;
+            float bt = b.bottom - half;
+            float c = Math.min(chamferPx, Math.min((r - l) * 0.16f, (bt - t) * 0.16f));
+            path.reset();
+            path.moveTo(l + c, t);
+            path.lineTo(r - c, t);
+            path.lineTo(r, t + c);
+            path.lineTo(r, bt - c);
+            path.lineTo(r - c, bt);
+            path.lineTo(l + c, bt);
+            path.lineTo(l, bt - c);
+            path.lineTo(l, t + c);
+            path.close();
+        }
+
+        @Override public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+            rebuildPath(b);
+            if (lastH != b.height()) {
+                lastH = b.height();
+                int r = Color.red(baseFill);
+                int gr = Color.green(baseFill);
+                int bl = Color.blue(baseFill);
+                int aTop = glassBoost ? Math.min(220, Color.alpha(baseFill) + 8) : Color.alpha(baseFill);
+                int aMid = glassBoost ? Math.max(168, Color.alpha(baseFill) - 24) : Color.alpha(baseFill);
+                int aBot = glassBoost ? Math.min(238, Color.alpha(baseFill) + 18) : Math.min(244, Color.alpha(baseFill) + 10);
+                int topCol = Color.argb(aTop,
+                        Math.min(255, r + (glassBoost ? 22 : 10)),
+                        Math.min(255, gr + (glassBoost ? 20 : 10)),
+                        Math.min(255, bl + (glassBoost ? 30 : 14)));
+                int midCol = Color.argb(aMid, r, gr, bl);
+                int botCol = Color.argb(aBot, Math.max(0, r - 4), Math.max(0, gr - 4), Math.max(0, bl - 4));
+                fillPaint.setShader(new LinearGradient(
+                        b.left, b.top, b.left, b.bottom,
+                        new int[]{topCol, midCol, botCol},
+                        new float[]{0f, 0.42f, 1f},
+                        Shader.TileMode.CLAMP));
+            }
+            canvas.drawPath(path, fillPaint);
+            // Subtle top specular hairline matching frosted glass edge
+            float c = Math.min(chamferPx, b.width() * 0.16f);
+            int topAlpha = glassBoost ? 148 : 88;
+            glowPaint.setColor(Color.argb(topAlpha,
+                    Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)));
+            canvas.drawLine(b.left + c + strokePx, b.top + strokePx * 1.4f,
+                    b.right - c - strokePx, b.top + strokePx * 1.4f, glowPaint);
+            if (glassBoost) {
+                glowPaint.setColor(Color.argb(38, 255, 255, 255));
+                canvas.drawLine(b.left + c + strokePx * 2f, b.top + strokePx * 2.6f,
+                        b.right - c - strokePx * 2f, b.top + strokePx * 2.6f, glowPaint);
+            }
+            canvas.drawPath(path, edgePaint);
+        }
+
+        @Override public void setAlpha(int alpha) {
+            fillPaint.setAlpha(alpha);
+            edgePaint.setAlpha(alpha);
+            glowPaint.setAlpha(alpha);
+        }
+
+        @Override public void setColorFilter(ColorFilter cf) {
+            fillPaint.setColorFilter(cf);
+            edgePaint.setColorFilter(cf);
+            glowPaint.setColorFilter(cf);
+        }
+
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
 }
+

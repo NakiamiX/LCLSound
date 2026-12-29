@@ -300,3 +300,8 @@
 - **V169 (`3.33.170` / `33470`, `CRC32=3039F06D`)**: `FIX-195`（修復全屏歌詞當前句變暗）、`FIX-196`（新裝默認改為戰術網格與經典力場）。
 
 - **V170 (`3.33.170` / `33470`, `CRC32=3039F06D`)**: `FIX-197`（零依賴應用內更新器：雙端靜默 24h 檢查、版本號 NEW 徽標、三機圖標觸控更新與非常事態警告框實時百分比進度）。
+
+## V174 (3.33.174 / 33474) — 2026-12-29
+- Archive counts: versions=152, fixes=211, timeline=91
+- Canonical bytes: 261504, `MAGI_ARCHIVE_V3` CRC32: `6A2F4CB1`
+- Protected boundaries: AT Field renderers (3) and narrative works (13) unchanged.

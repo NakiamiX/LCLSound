@@ -271,6 +271,10 @@ public class MainActivity extends Activity {
     private LinearLayout plPanel;
     private LinearLayout settingsPanel;
     private FrameLayout settingsOverlay;
+    private TextView drawerSourceBanner;
+    private boolean drawerBackdropBlurred = false;
+    private boolean settingsClosing = false;
+    private boolean playlistClosing = false;
     private FrameLayout emergencyOverlay;
     private ScrollView settingsScroll;
     private final ArrayList<Runnable> settingsCollapseResetters = new ArrayList<>();
@@ -1191,14 +1195,14 @@ public class MainActivity extends Activity {
         btnGear.setMinimumHeight(0);
         btnGear.setBackground(EvaThemeViews.makeCircularGlowButton(
                 Color.rgb(22, 16, 40), EvaThemeViews.COLOR_PURPLE_DIM, dp(1)));
-        btnGear.setOnClickListener(v -> openSettingsDrawer());
+        btnGear.setOnClickListener(v -> openSettingsDrawer(nervLogoView != null ? nervLogoView : v));
         btnGear.setVisibility(View.GONE); // NERV logo is the sole settings entry (remove duplicate [SYS] button)
         hudLayer.addView(btnGear);
 
         nervLogoView = new ImageView(this);
         nervLogoView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         nervLogoView.setAlpha(0.90f);
-        nervLogoView.setOnClickListener(v -> openSettingsDrawer());
+        nervLogoView.setOnClickListener(v -> openSettingsDrawer(nervLogoView));
         updateNervBadgeDrawable();
         hudLayer.addView(nervLogoView);
 
@@ -1329,7 +1333,7 @@ public class MainActivity extends Activity {
         sleepMiniBadge.setBackground(new EvaThemeViews.ChamferButtonDrawable(
                 Color.argb(150, 42, 28, 10), Color.argb(190, 255, 176, 48), dp(4), dp(0.9f)));
         sleepMiniBadge.setVisibility(View.GONE);
-        sleepMiniBadge.setOnClickListener(v -> openSettingsDrawer());
+        sleepMiniBadge.setOnClickListener(v -> openSettingsDrawer(nervLogoView != null ? nervLogoView : v));
         LinearLayout.LayoutParams smLp = new LinearLayout.LayoutParams(-2, -2);
         smLp.leftMargin = dp(6);
         smLp.gravity = Gravity.CENTER_VERTICAL;
@@ -2200,6 +2204,16 @@ public class MainActivity extends Activity {
         favHeader.addView(btnClearFav, cfvLp);
         favPage.addView(favHeader, new LinearLayout.LayoutParams(-1, -2));
 
+        drawerSourceBanner = new TextView(this);
+        drawerSourceBanner.setTextSize(stText(9.5f));
+        drawerSourceBanner.setTypeface(Typeface.MONOSPACE);
+        drawerSourceBanner.setSingleLine(true);
+        drawerSourceBanner.setEllipsize(TextUtils.TruncateAt.END);
+        drawerSourceBanner.setPadding(dp(10), dp(4), dp(10), dp(4));
+        LinearLayout.LayoutParams srcLp = new LinearLayout.LayoutParams(-1, -2);
+        srcLp.setMargins(dp(8), 0, dp(8), dp(2));
+        favPage.addView(drawerSourceBanner, srcLp);
+
         LinearLayout favFilterRow = new LinearLayout(this);
         favFilterRow.setOrientation(LinearLayout.HORIZONTAL);
         favFilterRow.setBackgroundColor(Color.TRANSPARENT);
@@ -2968,11 +2982,14 @@ public class MainActivity extends Activity {
         }
         int panelFill = spec.panelFill;
         int panelStroke = spec.panelStroke;
+        boolean glassBoost = !BuildConfig.HAS_CAR_LITE_MODE;
+        float chamferPx = dp(spec.panelChamferDp);
+        float strokePx = dp(spec.panelStrokeDp);
         if (settingsPanel != null) {
-            settingsPanel.setBackground(new EvaThemeViews.ChamferButtonDrawable(panelFill, panelStroke, dp(8), dp(1.2f), false));
+            settingsPanel.setBackground(new EvaThemeViews.GlassPanelDrawable(panelFill, panelStroke, accent, chamferPx, strokePx, glassBoost));
         }
         if (plPanel != null) {
-            plPanel.setBackground(new EvaThemeViews.ChamferButtonDrawable(panelFill, panelStroke, dp(8), dp(1.2f), false));
+            plPanel.setBackground(new EvaThemeViews.GlassPanelDrawable(panelFill, panelStroke, accent, chamferPx, strokePx, glassBoost));
         }
         if (tabQueueBtn != null) {
             tabQueueBtn.setBackground(makeDrawerChamferBg(activeDrawerTab == 0));
@@ -3272,13 +3289,96 @@ public class MainActivity extends Activity {
         return new EvaThemeViews.ChamferButtonDrawable(fill, stroke, dp(6), Math.max(1f, (accent ? 1.35f : 1.05f) * d));
     }
 
+    private void applyDrawerBackdropBlur(boolean active) {
+        if (BuildConfig.HAS_CAR_LITE_MODE || Build.VERSION.SDK_INT < 31) return;
+        if (drawerBackdropBlurred == active) return;
+        drawerBackdropBlurred = active;
+        android.graphics.RenderEffect fx = active
+                ? android.graphics.RenderEffect.createBlurEffect(18f, 18f, android.graphics.Shader.TileMode.CLAMP)
+                : null;
+        if (hudBg != null) hudBg.setRenderEffect(fx);
+        if (discView != null) discView.setRenderEffect(fx);
+        if (hudLayer != null) hudLayer.setRenderEffect(fx);
+    }
+
+    private void syncDrawerBackdropBlur() {
+        boolean plVis = playlistOverlay != null && playlistOverlay.getVisibility() == View.VISIBLE && !playlistClosing;
+        boolean setVis = settingsOverlay != null && settingsOverlay.getVisibility() == View.VISIBLE && !settingsClosing;
+        applyDrawerBackdropBlur(plVis || setVis);
+    }
+
+    private void refreshDrawerSourceBanner() {
+        if (drawerSourceBanner == null) return;
+        String src = PlaybackPrefs.getActiveQueueSource(this);
+        String srcLabel;
+        if ("favorites".equals(src)) srcLabel = "精選";
+        else if ("recent".equals(src)) srcLabel = "最近";
+        else if ("most".equals(src)) srcLabel = "常聽";
+        else srcLabel = "";
+        int acc = getUnitAccentColor();
+        if (!srcLabel.isEmpty()) {
+            drawerSourceBanner.setText(ZhConverter.tr("● 當前播放來源：" + srcLabel + " · 獨立快照，不覆蓋出擊序列"));
+            drawerSourceBanner.setTextColor(Color.rgb(142, 238, 152));
+            drawerSourceBanner.setBackground(new EvaThemeViews.ChamferButtonDrawable(
+                    Color.argb(90, 18, 40, 26),
+                    Color.argb(135, 72, 224, 118),
+                    dp(5), dp(0.9f)));
+        } else {
+            drawerSourceBanner.setText(ZhConverter.tr("○ 當前播放來源：出擊序列 · 點選精選／歷史不會覆蓋主隊列"));
+            drawerSourceBanner.setTextColor(Color.argb(190, 200, 208, 228));
+            drawerSourceBanner.setBackground(new EvaThemeViews.ChamferButtonDrawable(
+                    Color.argb(72, 16, 18, 30),
+                    Color.argb(96, Color.red(acc), Color.green(acc), Color.blue(acc)),
+                    dp(5), dp(0.8f)));
+        }
+    }
+
     private void openUnifiedDrawer(int tab) {
-        closeSettingsDrawer();
+        closeSettingsDrawerInstant();
         updateOverlayPanelWidths(isPortraitUi);
+        refreshFavoriteIndicators();
+        refreshDrawerSourceBanner();
+        switchDrawerTab(tab);
+        if (playlistOverlay == null) return;
+        boolean wasVisible = playlistOverlay.getVisibility() == View.VISIBLE && !playlistClosing;
+        playlistClosing = false;
+        playlistOverlay.animate().cancel();
+        if (plPanel != null) plPanel.animate().cancel();
         playlistOverlay.setVisibility(View.VISIBLE);
         playlistOverlay.bringToFront();
-        refreshFavoriteIndicators();
-        switchDrawerTab(tab);
+        applyDrawerBackdropBlur(true);
+        if (!uiAnimationsEnabledCached || plPanel == null) {
+            playlistOverlay.setAlpha(1f);
+            if (plPanel != null) {
+                plPanel.setTranslationY(0f);
+                plPanel.setAlpha(1f);
+            }
+            return;
+        }
+        if (wasVisible) {
+            playlistOverlay.setAlpha(1f);
+            plPanel.setTranslationY(0f);
+            plPanel.setAlpha(1f);
+            return;
+        }
+        UiThemeSpec spec = UiThemeSpec.of(currentUiTheme);
+        float startY = plPanel.getHeight() > 0
+                ? plPanel.getHeight()
+                : getResources().getDisplayMetrics().heightPixels * 0.85f;
+        playlistOverlay.setAlpha(0f);
+        plPanel.setTranslationY(startY);
+        plPanel.setAlpha(0.72f);
+        playlistOverlay.animate()
+                .alpha(1f)
+                .setDuration(spec.motionStdMs)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(2.0f))
+                .start();
+        plPanel.animate()
+                .translationY(0f)
+                .alpha(1f)
+                .setDuration(spec.motionStdMs)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(2.3f))
+                .start();
     }
 
     private void openDrawer() {
@@ -3298,8 +3398,57 @@ public class MainActivity extends Activity {
         openUnifiedDrawer(svcQueue.isEmpty() ? 2 : 0);
     }
 
+    private void closePlaylistDrawerInstant() {
+        playlistClosing = false;
+        if (playlistOverlay != null) {
+            playlistOverlay.animate().cancel();
+            playlistOverlay.setAlpha(1f);
+            playlistOverlay.setVisibility(View.GONE);
+        }
+        if (plPanel != null) {
+            plPanel.animate().cancel();
+            plPanel.setTranslationY(0f);
+            plPanel.setAlpha(1f);
+        }
+    }
+
     private void closePlaylistDrawer() {
-        if (playlistOverlay != null) playlistOverlay.setVisibility(View.GONE);
+        if (playlistOverlay == null || playlistOverlay.getVisibility() != View.VISIBLE) {
+            syncDrawerBackdropBlur();
+            return;
+        }
+        if (!uiAnimationsEnabledCached || plPanel == null) {
+            closePlaylistDrawerInstant();
+            syncDrawerBackdropBlur();
+            return;
+        }
+        if (playlistClosing) return;
+        playlistClosing = true;
+        UiThemeSpec spec = UiThemeSpec.of(currentUiTheme);
+        float endY = plPanel.getHeight() > 0
+                ? plPanel.getHeight()
+                : getResources().getDisplayMetrics().heightPixels * 0.85f;
+        playlistOverlay.animate().cancel();
+        plPanel.animate().cancel();
+        playlistOverlay.animate()
+                .alpha(0f)
+                .setDuration(spec.motionFastMs)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator(1.6f))
+                .start();
+        plPanel.animate()
+                .translationY(endY)
+                .alpha(0.55f)
+                .setDuration(spec.motionFastMs)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator(1.6f))
+                .withEndAction(() -> {
+                    playlistClosing = false;
+                    playlistOverlay.setVisibility(View.GONE);
+                    playlistOverlay.setAlpha(1f);
+                    plPanel.setTranslationY(0f);
+                    plPanel.setAlpha(1f);
+                    syncDrawerBackdropBlur();
+                })
+                .start();
     }
 
     private void refreshSettingsOffsetUi() {
@@ -3309,19 +3458,122 @@ public class MainActivity extends Activity {
     }
 
     private void openSettingsDrawer() {
-        closeDrawer();
-        closePlaylistDrawer();
+        openSettingsDrawer(nervLogoView);
+    }
+
+    private void openSettingsDrawer(final View anchor) {
+        closePlaylistDrawerInstant();
         refreshSettingsOffsetUi();
         if (settingsCoverModeRefresher != null) settingsCoverModeRefresher.run();
         refreshSettingsUpdateFooter();
         updateOverlayPanelWidths(isPortraitUi);
+        if (settingsOverlay == null) return;
+        settingsClosing = false;
+        settingsOverlay.animate().cancel();
+        if (settingsPanel != null) settingsPanel.animate().cancel();
         settingsOverlay.setVisibility(View.VISIBLE);
         settingsOverlay.bringToFront();
+        applyDrawerBackdropBlur(true);
+        if (!uiAnimationsEnabledCached || settingsPanel == null) {
+            settingsOverlay.setAlpha(1f);
+            if (settingsPanel != null) {
+                settingsPanel.setScaleX(1f);
+                settingsPanel.setScaleY(1f);
+                settingsPanel.setAlpha(1f);
+            }
+            return;
+        }
+        settingsOverlay.setAlpha(0f);
+        settingsPanel.setAlpha(0f);
+        settingsPanel.setScaleX(0.16f);
+        settingsPanel.setScaleY(0.16f);
+        final UiThemeSpec spec = UiThemeSpec.of(currentUiTheme);
+        settingsPanel.post(() -> {
+            if (settingsPanel == null || settingsOverlay == null || settingsOverlay.getVisibility() != View.VISIBLE) return;
+            float pw = Math.max(1f, settingsPanel.getWidth());
+            float ph = Math.max(1f, settingsPanel.getHeight());
+            float pivotX = pw - dp(36);
+            float pivotY = dp(30);
+            if (anchor != null && anchor.getWidth() > 0 && anchor.getHeight() > 0) {
+                int[] aLoc = new int[2];
+                int[] pLoc = new int[2];
+                anchor.getLocationInWindow(aLoc);
+                settingsPanel.getLocationInWindow(pLoc);
+                pivotX = (aLoc[0] + anchor.getWidth() * 0.5f) - pLoc[0];
+                pivotY = (aLoc[1] + anchor.getHeight() * 0.5f) - pLoc[1];
+                pivotX = Math.max(0f, Math.min(pw, pivotX));
+                pivotY = Math.max(0f, Math.min(ph, pivotY));
+            }
+            settingsPanel.setPivotX(pivotX);
+            settingsPanel.setPivotY(pivotY);
+            settingsOverlay.animate()
+                    .alpha(1f)
+                    .setDuration(spec.motionStdMs)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(2.0f))
+                    .start();
+            settingsPanel.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .alpha(1f)
+                    .setDuration(spec.motionStdMs)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(2.3f))
+                    .start();
+        });
+    }
+
+    private void closeSettingsDrawerInstant() {
+        settingsClosing = false;
+        if (settingsOverlay != null) {
+            settingsOverlay.animate().cancel();
+            settingsOverlay.setAlpha(1f);
+            settingsOverlay.setVisibility(View.GONE);
+        }
+        if (settingsPanel != null) {
+            settingsPanel.animate().cancel();
+            settingsPanel.setScaleX(1f);
+            settingsPanel.setScaleY(1f);
+            settingsPanel.setAlpha(1f);
+        }
+        resetSettingsCollapsedState();
     }
 
     private void closeSettingsDrawer() {
-        if (settingsOverlay != null) settingsOverlay.setVisibility(View.GONE);
-        resetSettingsCollapsedState();
+        if (settingsOverlay == null || settingsOverlay.getVisibility() != View.VISIBLE) {
+            syncDrawerBackdropBlur();
+            return;
+        }
+        if (!uiAnimationsEnabledCached || settingsPanel == null) {
+            closeSettingsDrawerInstant();
+            syncDrawerBackdropBlur();
+            return;
+        }
+        if (settingsClosing) return;
+        settingsClosing = true;
+        UiThemeSpec spec = UiThemeSpec.of(currentUiTheme);
+        settingsOverlay.animate().cancel();
+        settingsPanel.animate().cancel();
+        settingsOverlay.animate()
+                .alpha(0f)
+                .setDuration(spec.motionFastMs)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator(1.6f))
+                .start();
+        settingsPanel.animate()
+                .scaleX(0.16f)
+                .scaleY(0.16f)
+                .alpha(0f)
+                .setDuration(spec.motionFastMs)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator(1.6f))
+                .withEndAction(() -> {
+                    settingsClosing = false;
+                    settingsOverlay.setVisibility(View.GONE);
+                    settingsOverlay.setAlpha(1f);
+                    settingsPanel.setScaleX(1f);
+                    settingsPanel.setScaleY(1f);
+                    settingsPanel.setAlpha(1f);
+                    resetSettingsCollapsedState();
+                    syncDrawerBackdropBlur();
+                })
+                .start();
     }
 
     private void resetSettingsCollapsedState() {
@@ -4351,8 +4603,9 @@ public class MainActivity extends Activity {
         int initStroke = startExpanded
                 ? Color.argb(165, Color.red(initAcc), Color.green(initAcc), Color.blue(initAcc))
                 : getUnitNeutralStrokeColor();
+        UiThemeSpec initSpec = UiThemeSpec.of(currentUiTheme);
         head.setBackground(new EvaThemeViews.ChamferButtonDrawable(
-                Color.argb(95, 0, 0, 0), initStroke, dp(6), dp(1.05f)));
+                Color.argb(118, 10, 12, 22), initStroke, dp(initSpec.panelChamferDp * 0.75f), dp(initSpec.panelStrokeDp)));
 
         final TextView tvTitle = new TextView(this);
         ZhConverter.setText(tvTitle, (startExpanded ? "▾ " : "▸ ") + titleText);
@@ -4374,10 +4627,15 @@ public class MainActivity extends Activity {
 
         final LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setBackgroundColor(Color.argb(85, 0, 0, 0));
-        content.setPadding(dp(12), dp(8), dp(12), dp(10));
+        content.setBackground(new EvaThemeViews.ChamferButtonDrawable(
+                Color.argb(108, 6, 8, 16),
+                Color.argb(96, Color.red(initAcc), Color.green(initAcc), Color.blue(initAcc)),
+                dp(initSpec.panelChamferDp * 0.75f), dp(0.9f)));
+        content.setPadding(dp(12), dp(10), dp(12), dp(12));
         content.setVisibility(startExpanded ? View.VISIBLE : View.GONE);
-        parent.addView(content, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(-1, -2);
+        cLp.topMargin = dp(3);
+        parent.addView(content, cLp);
 
         final Runnable applySectorUi = () -> {
             int sAcc = getUnitAccentColor();
@@ -4386,10 +4644,15 @@ public class MainActivity extends Activity {
             tvTitle.setTextColor(getUnitAccentSoftTextColor());
             ZhConverter.setText(tvSum, summaryText + (expanded[0] ? " · 收起 ▴" : " · 展開 ▾"));
             tvSum.setTextColor(expanded[0] ? getUnitAccentSoftTextColor() : Color.rgb(174, 178, 196));
+            UiThemeSpec sSpec = UiThemeSpec.of(currentUiTheme);
             head.setBackground(new EvaThemeViews.ChamferButtonDrawable(
-                    Color.argb(95, 0, 0, 0),
-                    expanded[0] ? Color.argb(165, Color.red(sAcc), Color.green(sAcc), Color.blue(sAcc)) : getUnitNeutralStrokeColor(),
-                    dp(6), dp(1.05f)));
+                    Color.argb(expanded[0] ? 132 : 104, 10, 12, 22),
+                    expanded[0] ? Color.argb(180, Color.red(sAcc), Color.green(sAcc), Color.blue(sAcc)) : getUnitNeutralStrokeColor(),
+                    dp(sSpec.panelChamferDp * 0.75f), dp(sSpec.panelStrokeDp)));
+            content.setBackground(new EvaThemeViews.ChamferButtonDrawable(
+                    Color.argb(108, 6, 8, 16),
+                    Color.argb(96, Color.red(sAcc), Color.green(sAcc), Color.blue(sAcc)),
+                    dp(sSpec.panelChamferDp * 0.75f), dp(0.9f)));
         };
         head.setOnClickListener(v -> {
             expanded[0] = !expanded[0];
@@ -6852,22 +7115,36 @@ public class MainActivity extends Activity {
                     .replace("**", "")
                     .replace("`", "")
                     .trim();
-            if (cleanNotes.length() > 220) cleanNotes = cleanNotes.substring(0, 220) + "…";
         }
-        String noteText = cleanNotes.isEmpty() ? "" : ("\n\n" + cleanNotes);
-        final TextView bodyView = new TextView(this);
-        bodyView.setText(ZhConverter.tr(
+        final LinearLayout bodyContent = new LinearLayout(this);
+        bodyContent.setOrientation(LinearLayout.VERTICAL);
+        final TextView bodyHeader = new TextView(this);
+        bodyHeader.setText(ZhConverter.tr(
                 "當前：v" + BuildConfig.VERSION_NAME + "  →  新版：v" + info.versionName + " (" + flavorTag + ")" + sizeText
-                + "\n覆蓋安裝將完整保留所有設定與歌單。" + noteText));
-        bodyView.setTextColor(Color.rgb(236, 226, 232));
-        bodyView.setTextSize(12f);
-        bodyView.setLineSpacing(dp(2), 1f);
-        bodyView.setGravity(Gravity.CENTER);
+                + "\n覆蓋安裝將完整保留所有設定與歌單。"));
+        bodyHeader.setTextColor(Color.rgb(236, 226, 232));
+        bodyHeader.setTextSize(12f);
+        bodyHeader.setLineSpacing(dp(2), 1f);
+        bodyHeader.setGravity(Gravity.CENTER);
+        bodyContent.addView(bodyHeader, new LinearLayout.LayoutParams(-1, -2));
+        if (!cleanNotes.isEmpty()) {
+            final TextView bodyView = new TextView(this);
+            bodyView.setText(ZhConverter.tr(cleanNotes));
+            bodyView.setTextColor(Color.rgb(218, 212, 228));
+            bodyView.setTextSize(11.5f);
+            bodyView.setLineSpacing(dp(3), 1f);
+            bodyView.setGravity(Gravity.START);
+            LinearLayout.LayoutParams nvLp = new LinearLayout.LayoutParams(-1, -2);
+            nvLp.topMargin = dp(10);
+            bodyContent.addView(bodyView, nvLp);
+        }
         final ScrollView bodyScroll = new ScrollView(this);
         bodyScroll.setVerticalScrollBarEnabled(true);
-        bodyScroll.addView(bodyView, new ScrollView.LayoutParams(-1, -2));
+        bodyScroll.addView(bodyContent, new ScrollView.LayoutParams(-1, -2));
         boolean isLandDlg = getResources().getDisplayMetrics().widthPixels > getResources().getDisplayMetrics().heightPixels;
-        int maxBodyH = isLandDlg ? Math.max(dp(72), Math.round(getResources().getDisplayMetrics().heightPixels * 0.24f)) : dp(200);
+        int maxBodyH = isLandDlg
+                ? Math.max(dp(72), Math.round(getResources().getDisplayMetrics().heightPixels * 0.24f))
+                : Math.min(dp(280), Math.round(getResources().getDisplayMetrics().heightPixels * 0.34f));
         LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(-1, maxBodyH);
         bLp.setMargins(0, 0, 0, dp(10));
         card.addView(bodyScroll, bLp);
@@ -7280,6 +7557,7 @@ public class MainActivity extends Activity {
         if (favFilterInput != null) {
             favFilterInput.setHint("檢索" + getFavViewModeLabel() + "…");
         }
+        refreshDrawerSourceBanner();
     }
 
     private void refreshFavoritesData() {
@@ -7338,8 +7616,34 @@ public class MainActivity extends Activity {
         Integer dur = durationCacheMs.get(row.path);
         String durSuffix = (dur != null && dur > 0) ? ("  [" + formatMs(dur) + "]") : "";
         tv.setText(prefix + row.title + durSuffix);
-        tv.setTextColor(isCurrent ? getUnitAccentColor() : Color.WHITE);
+        int rowAcc = getUnitAccentColor();
+        tv.setTextColor(isCurrent ? rowAcc : Color.WHITE);
         tv.setTypeface(null, isCurrent ? Typeface.BOLD : Typeface.NORMAL);
+        if (isCurrent) {
+            android.graphics.drawable.GradientDrawable bgFill = new android.graphics.drawable.GradientDrawable();
+            bgFill.setColor(Color.argb(46, Color.red(rowAcc), Color.green(rowAcc), Color.blue(rowAcc)));
+            android.graphics.drawable.GradientDrawable leftBar = new android.graphics.drawable.GradientDrawable();
+            leftBar.setColor(Color.argb(235, Color.red(rowAcc), Color.green(rowAcc), Color.blue(rowAcc)));
+            final int barW = dp(3);
+            final int barPad = dp(4);
+            final int barFill = Color.argb(46, Color.red(rowAcc), Color.green(rowAcc), Color.blue(rowAcc));
+            final int barColor = Color.argb(235, Color.red(rowAcc), Color.green(rowAcc), Color.blue(rowAcc));
+            box.setBackground(new Drawable() {
+                private final android.graphics.Paint p = new android.graphics.Paint();
+                @Override public void draw(android.graphics.Canvas c) {
+                    android.graphics.Rect b = getBounds();
+                    p.setColor(barFill);
+                    c.drawRect(b, p);
+                    p.setColor(barColor);
+                    c.drawRect(b.left, b.top + barPad, b.left + barW, b.bottom - barPad, p);
+                }
+                @Override public void setAlpha(int a) { p.setAlpha(a); }
+                @Override public void setColorFilter(android.graphics.ColorFilter cf) { p.setColorFilter(cf); }
+                @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+            });
+        } else {
+            box.setBackgroundColor(Color.TRANSPARENT);
+        }
         heart.setText(isFav ? "♥" : "♡");
         heart.setTextColor(isFav ? Color.rgb(255, 77, 106) : EvaThemeViews.COLOR_TEXT_MUTED);
         final String rowPath = row.path;
@@ -7413,6 +7717,7 @@ public class MainActivity extends Activity {
             discView.cancelPulse();
             discView.resetAtField();
         }
+        applyDrawerBackdropBlur(false);
         super.onPause();
     }
 

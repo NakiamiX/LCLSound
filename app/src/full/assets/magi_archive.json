@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.173",
-  "currentVersionCode": 33473,
+  "currentVersion": "3.33.174",
+  "currentVersionCode": 33474,
   "integrity": {
-    "expectedVersions": 151,
-    "expectedFixes": 207,
-    "expectedTimeline": 90,
+    "expectedVersions": 152,
+    "expectedFixes": 211,
+    "expectedTimeline": 91,
     "anchorVersions": [
       "0.3",
       "0.4 Lyrics",
@@ -23,15 +23,33 @@
       "3.33.42",
       "3.33.43",
       "3.33.45",
-      "3.33.46"
+      "3.33.46",
+      "3.33.174"
     ],
-    "crc32": "D294C586",
-    "versionCount": 151,
-    "fixCount": 207,
-    "timelineCount": 90,
+    "crc32": "6A2F4CB1",
+    "versionCount": 152,
+    "fixCount": 211,
+    "timelineCount": 91,
     "canonicalBytes": 258469
   },
   "versions": [
+    {
+      "version": "3.33.174",
+      "versionCode": 33474,
+      "date": "2026-12-29",
+      "status": "等待使用者回饋",
+      "title": "MAGI 2.0 抽屜玻璃擬態、NERV 展開／底部滑入動效與更新說明完整顯示",
+      "items": [
+        "新增 EvaThemeViews.GlassPanelDrawable（零第三方依賴切角暗色玻璃底板與頂部高光細邊），套用至設定頁與播放列表／精選抽屉，並於 full 手機端 API 31+ 開啟抽屉時為底層主介面套用 RenderEffect 模糊實現真實玻璃擬態（carLite／API 22 零開銷零崩潰）。",
+        "重構抽屉進出動效：設定頁改為錨定 NERV 徽標中心平滑縮放展開與收合；播放列表／精選抽屉改為平滑從底部上滑展開與下滑收起，遵循 UiThemeSpec 動效節奏並尊重總動效開關。",
+        "強化設定頁與播放列表視覺層級：SECTOR 摺疊區展開體升級為內凹暗色玻璃艙板並對齊切角與描邊令牌；播放列表／精選頁新增雙軌來源狀態條（明示獨立快照不覆蓋出擊序列），當前播放曲目列加上左側機體色細條與柔光底色。",
+        "修復更新彈窗說明截斷：將 AppUpdateManager 擷取上限由 260 放寬至 4000 字元、移除 MainActivity 220 字元截斷，豎屏說明區擴大限高捲動並改為左對齊排布；同時確認 v3.33.173 的 ???? 係 GitHub Release 頁面發布端編碼所致（App 端 UTF-8 解碼正常）。",
+        "完整保留 V173 設計令牌與主介面降噪、V172 雙軌隊列／手動重定向／琥珀金半高 NEW／轉盤 2ms 限幀容差；AT Field 三套主渲染器與 13 篇敘事作品零改動。"
+      ],
+      "contributors": "訓練員 / Gemini・哈基米貓娘",
+      "source": "v174_magi_drawers_glass_motion_update_notes",
+      "evidenceLevel": "A"
+    },
     {
       "version": "3.33.173",
       "versionCode": 33473,
@@ -2625,6 +2643,42 @@
   ],
   "fixes": [
     {
+      "id": "FIX-211",
+      "version": "3.33.174",
+      "status": "待實機驗收",
+      "title": "更新確認框版本說明被雙重截斷（260/220 字元）無法完整閱讀",
+      "detail": "AppUpdateManager body 上限放寬至 4000 字元，移除 MainActivity 220 字元截斷，說明區擴大限高 ScrollView 並左對齊排版。",
+      "source": "v174_magi_drawers_glass_motion_update_notes",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-210",
+      "version": "3.33.174",
+      "status": "待實機驗收",
+      "title": "播放列表／精選抽屉缺少雙軌來源提示與當前曲目視覺錨點",
+      "detail": "精選頁頂部新增 drawerSourceBanner 動態顯示來源快照狀態，當前播放行新增左側機體色細條與半透底色。",
+      "source": "v174_magi_drawers_glass_motion_update_notes",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-209",
+      "version": "3.33.174",
+      "status": "待實機驗收",
+      "title": "設定頁與播放列表彈出／關閉缺少方向感平滑過渡",
+      "detail": "設定頁改為以 NERV 徽標為 pivot 平滑縮放展開／收合；播放列表改為從底部平滑上滑展開／下滑收起，遵循動效總開關與 UiThemeSpec 節奏。",
+      "source": "v174_magi_drawers_glass_motion_update_notes",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-208",
+      "version": "3.33.174",
+      "status": "待實機驗收",
+      "title": "設定頁與抽屉缺少統一玻璃擬態材質與 SECTOR 內凹艙板層級",
+      "detail": "新增 EvaThemeViews.GlassPanelDrawable 並於 full 手機端 API 31+ 搭配底層 RenderEffect 模糊；SECTOR 展開區改為切角內凹暗色玻璃底板。",
+      "source": "v174_magi_drawers_glass_motion_update_notes",
+      "evidenceLevel": "A"
+    },
+    {
       "id": "FIX-207",
       "version": "3.33.173",
       "status": "待實機驗收",
@@ -5141,11 +5195,19 @@
       "decision": "零新增字體依賴、零即時模糊開銷（API 22 / CarLite 安全），AT Field 三套主渲染器與 13 篇敘事凍結不改。",
       "source": "v173_magi_design_system_2_and_cockpit_denoising",
       "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V174 MAGI 2.0 抽屉玻璃擬態、空間展開動效與更新說明修復",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "依核准效果圖升級設定頁 SECTOR 與播放列表／精選抽屉，落地手機端玻璃擬態、NERV 徽標展開動效與底部滑入動效，並修復更新說明雙重截斷。",
+      "decision": "零第三方依賴（GlassPanelDrawable + API 31+ RenderEffect）；carLite／API 22 零模糊負擔；AT Field 三套主渲染器與 13 篇敘事零改動。",
+      "source": "v174_magi_drawers_glass_motion_update_notes",
+      "evidenceLevel": "A"
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.173",
-    "versionCode": 33473,
+    "currentVersion": "3.33.174",
+    "versionCode": 33474,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {

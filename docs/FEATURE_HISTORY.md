@@ -281,3 +281,5 @@
 | 四源在线歌词（NetEase / Kugou / QQ 音乐 / LRCLIB）与简繁 / 日文汉字自动重搜 | `3.33.104`–`3.33.105` | 保留并实机验收通过 | `OnlineLyricsHelper` 首轮未命中自动转繁体第二轮重搜 |
 | 华为 Mate XT 折叠屏与分屏 / 悬浮小窗优雅降级 | `3.33.102` / `3.33.106` | 保留并实机验收通过 | `resizeableActivity` + `LayoutModeListener` + 最短分屏全高歌词 + `setDockBounds()` |
 | 超宽车机屏（`w/h >= 2.35`）底栏限宽居中与最短分屏大字体夹紧 | `3.33.107` | 已实现（待实机反馈） | 常规手机、折叠屏与 `1024×600` 车机不受影响 |
+
+- **3.33.174 (`V174`)**：MAGI 2.0 抽屉玻璃擬態（`GlassPanelDrawable` + API 31+ `RenderEffect` 背景模糊）、設定頁 NERV 徽標中心展開動效、播放列表底部滑入動效、`drawerSourceBanner` 雙軌狀態條與更新說明完整顯示。

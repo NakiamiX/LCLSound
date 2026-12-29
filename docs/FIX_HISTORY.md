@@ -4,6 +4,10 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
+| `FIX-211` | 更新確認框版本說明被雙重截斷（260/220 字元）無法完整閱讀 | `3.33.174` | `AppUpdateManager` 上限放寬至 `4000` 字元並移除 `MainActivity` `220` 字元截斷，擴大豎屏捲動區並左對齊 | 待實機驗收 | `v174_magi_drawers_glass_motion_update_notes` |
+| `FIX-210` | 播放列表／精選抽屉缺少雙軌來源提示與當前曲目視覺錨點 | `3.33.174` | 新增 `drawerSourceBanner` 來源狀態條，當前曲目列新增左側機體色細條與半透底色 | 待實機驗收 | `v174_magi_drawers_glass_motion_update_notes` |
+| `FIX-209` | 設定頁與播放列表彈出／關閉缺少方向感平滑過渡 | `3.33.174` | 設定頁從 NERV 徽標中心縮放展開／收合；播放列表從底部平滑上滑／下滑收起 | 待實機驗收 | `v174_magi_drawers_glass_motion_update_notes` |
+| `FIX-208` | 設定頁與抽屉缺少統一玻璃擬態材質與 SECTOR 內凹艙板層級 | `3.33.174` | 新增 `GlassPanelDrawable` 並於 `full` 手機端 API 31+ 搭配底層 `RenderEffect` 模糊；`SECTOR` 展開體改為內凹暗色玻璃底板 | 待實機驗收 | `v174_magi_drawers_glass_motion_update_notes` |
 | `FIX-207` | 戰術網格背景線條與光效偏搶，幹擾黑膠唱片與歌名焦點 | `3.33.173` | 戰術網格／十字／雷達／頂角框改由 `UiThemeSpec 2.0` 令牌驅動並整體降噪，同步綁定三機字距 | 待實機驗收 | `v173_magi_design_system_2_and_cockpit_denoising` |
 | `FIX-206` | `UiThemeSpec` 僅統一顏色，缺少完整設計令牌 | `3.33.173` | 擴展為 MAGI Design System 2.0 不可變令牌表（間距、字距、切角、描邊、透明度與動效節奏） | 待實機驗收 | `v173_magi_design_system_2_and_cockpit_denoising` |
 | `FIX-205` | 專輯封面旋轉一圈後出現週期性卡頓感 | `3.33.172` | `setDiscRotation()` 補 `2ms` 限幀容差並將副環角度歸一至 `[0,360)` | 待實機驗收 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
