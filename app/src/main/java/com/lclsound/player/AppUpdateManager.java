@@ -51,6 +51,8 @@ public final class AppUpdateManager {
     private static final String NOTIF_CHANNEL_ID = "lcl_update_channel";
     private static final int NOTIF_ID = 9337;
     private static final String UPDATE_DIR = "updates";
+    private static final long MAX_APK_BYTES = 80L * 1024L * 1024L;
+    private static final String EXPECTED_CERT_SHA256 = "C9C61071EB86F8D3BF6087319088E88A3D37A389E1DC4472D6A5D02317197F0B";
     private static final String USER_AGENT = "LCLSound-Updater/" + BuildConfig.VERSION_NAME;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -357,6 +359,9 @@ public final class AppUpdateManager {
                 URL currentUrl = new URL(info.apkUrl);
                 int code = -1;
                 for (int hop = 0; hop < 6; hop++) {
+                    if (!"https".equalsIgnoreCase(currentUrl.getProtocol())) {
+                        throw new SecurityException("Blocked non-HTTPS update URL: " + currentUrl.getHost());
+                    }
                     if (conn != null) conn.disconnect();
                     conn = (HttpURLConnection) currentUrl.openConnection();
                     applyCompatSsl(conn, appCtx);
@@ -379,6 +384,9 @@ public final class AppUpdateManager {
                 }
                 long total = conn.getContentLength();
                 if (total <= 0L) total = info.apkSizeBytes;
+                if (total > MAX_APK_BYTES) {
+                    throw new SecurityException("APK exceeds max size limit (80 MB)");
+                }
 
                 InputStream is = conn.getInputStream();
                 fos = new FileOutputStream(partFile);
@@ -391,8 +399,11 @@ public final class AppUpdateManager {
                     if (cancelRequested) {
                         throw new InterruptedException("cancelled");
                     }
-                    fos.write(buf, 0, read);
                     got += read;
+                    if (got > MAX_APK_BYTES) {
+                        throw new SecurityException("APK download exceeded 80 MB limit");
+                    }
+                    fos.write(buf, 0, read);
                     int pct = total > 0L ? (int) Math.min(100L, (got * 100L) / total) : -1;
                     long now = System.currentTimeMillis();
                     if (pct != lastPct || now - lastNotifyMs >= 250L) {
@@ -415,6 +426,7 @@ public final class AppUpdateManager {
                 if (!partFile.renameTo(finalFile)) {
                     throw new RuntimeException("Rename failed");
                 }
+                verifyDownloadedApk(appCtx, finalFile);
                 if (backgroundNotif) {
                     postInstallReadyNotification(appCtx, info.versionName, finalFile);
                 }
@@ -513,6 +525,54 @@ public final class AppUpdateManager {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) {
             try { nm.cancel(NOTIF_ID); } catch (Throwable ignored) {}
+        }
+    }
+
+    private static void verifyDownloadedApk(Context ctx, File apkFile) {
+        if (apkFile == null || !apkFile.isFile()) {
+            throw new SecurityException("APK file missing");
+        }
+        try {
+            android.content.pm.PackageManager pm = ctx.getPackageManager();
+            int flags = Build.VERSION.SDK_INT >= 28
+                    ? android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+                    : android.content.pm.PackageManager.GET_SIGNATURES;
+            android.content.pm.PackageInfo pi = pm.getPackageArchiveInfo(apkFile.getAbsolutePath(), flags);
+            if (pi == null) {
+                throw new SecurityException("Invalid APK package");
+            }
+            if (!ctx.getPackageName().equals(pi.packageName)) {
+                throw new SecurityException("Package name mismatch: " + pi.packageName);
+            }
+            int apkVerCode = Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode;
+            if (apkVerCode <= BuildConfig.VERSION_CODE) {
+                throw new SecurityException("APK versionCode rollback blocked: " + apkVerCode);
+            }
+            byte[] certBytes = null;
+            if (Build.VERSION.SDK_INT >= 28 && pi.signingInfo != null) {
+                android.content.pm.Signature[] sigs = pi.signingInfo.hasMultipleSigners()
+                        ? pi.signingInfo.getApkContentsSigners()
+                        : pi.signingInfo.getSigningCertificateHistory();
+                if (sigs != null && sigs.length > 0) certBytes = sigs[0].toByteArray();
+            } else if (pi.signatures != null && pi.signatures.length > 0) {
+                certBytes = pi.signatures[0].toByteArray();
+            }
+            if (certBytes == null) {
+                throw new SecurityException("Missing APK signature");
+            }
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(certBytes);
+            StringBuilder hex = new StringBuilder(digest.length * 2);
+            for (byte b : digest) hex.append(String.format(Locale.US, "%02X", b & 0xFF));
+            if (!EXPECTED_CERT_SHA256.equals(hex.toString())) {
+                throw new SecurityException("APK signing certificate mismatch");
+            }
+        } catch (SecurityException se) {
+            apkFile.delete();
+            throw se;
+        } catch (Throwable t) {
+            apkFile.delete();
+            throw new SecurityException("APK verification failed: " + t.getMessage());
         }
     }
 }

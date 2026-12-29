@@ -1298,7 +1298,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                     pendingSeekMs = 0;
                 }
                 consecutiveErrors = 0;
-                if (autoStart) {
+                if (autoStart && !userPaused && !focusPaused) {
                     userPaused = false;
                     focusPaused = false;
                     PlaybackPrefs.setUserPaused(PlayerService.this, false);
@@ -2000,6 +2000,12 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             }
             releaseWakeLock();
             update("音訊通道遭搶佔");
+            return;
+        }
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT && mpState == MP_PREPARING) {
+            focusPaused = true;
+            pendingPlay = false;
+            update("外部通訊介入 · 暫掛");
             return;
         }
         if (player == null || !prepared) return;

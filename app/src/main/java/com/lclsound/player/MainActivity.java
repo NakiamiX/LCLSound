@@ -170,7 +170,11 @@ public class MainActivity extends Activity {
     private PlaylistAdapter playlistAdapter;
     private final List<PlaylistRow> allPlaylistRows = new ArrayList<>();
     private final List<PlaylistRow> filteredPlaylistRows = new ArrayList<>();
-    private final Map<String, Integer> durationCacheMs = new HashMap<>();
+    private final Map<String, Integer> durationCacheMs = new java.util.LinkedHashMap<String, Integer>(128, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Integer> eldest) {
+            return size() > 2048;
+        }
+    };
 
     // MAGI HUD Views
     private FrameLayout rootFrame;
@@ -402,19 +406,17 @@ public class MainActivity extends Activity {
         handleExternalAudioIntent(intent);
     }
 
-    private boolean handleExternalAudioIntent(Intent intent) {
-        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return false;
-        Uri uri = intent.getData();
-        if (uri == null) return false;
-        String resolvedPath = resolveAudioUriPath(uri);
+    private static final long MAX_EXTERNAL_AUDIO_BYTES = 120L * 1024L * 1024L;
+
+    private void playExternalResolvedPath(String resolvedPath) {
         if (resolvedPath == null || resolvedPath.isEmpty()) {
             Toast.makeText(this, ZhConverter.tr("音訊信號路徑失效"), Toast.LENGTH_SHORT).show();
-            return false;
+            return;
         }
         File f = new File(resolvedPath);
         if (!f.isFile() || !f.canRead()) {
             Toast.makeText(this, ZhConverter.tr("音訊檔案無法存取"), Toast.LENGTH_SHORT).show();
-            return false;
+            return;
         }
         ArrayList<String> single = new ArrayList<>();
         single.add(f.getAbsolutePath());
@@ -423,53 +425,96 @@ public class MainActivity extends Activity {
         pl.putStringArrayListExtra("paths", single);
         pl.putExtra("index", 0);
         sendPlayerCmd(pl);
-        return true;
     }
 
-    private String resolveAudioUriPath(Uri uri) {
-        if (uri == null) return null;
+    private boolean handleExternalAudioIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return false;
+        final Uri uri = intent.getData();
+        if (uri == null) return false;
         String scheme = uri.getScheme();
         if ("file".equalsIgnoreCase(scheme)) {
-            return uri.getPath();
+            playExternalResolvedPath(uri.getPath());
+            return true;
         }
         if ("content".equalsIgnoreCase(scheme)) {
-            Cursor c = null;
-            try {
-                c = getContentResolver().query(uri,
-                        new String[]{MediaStore.Audio.Media.DATA}, null, null, null);
-                if (c != null && c.moveToFirst()) {
-                    int col = c.getColumnIndex(MediaStore.Audio.Media.DATA);
-                    if (col >= 0) return c.getString(col);
-                }
-            } catch (Exception ignored) {
-            } finally {
-                if (c != null) try { c.close(); } catch (Exception ignored) {}
-            }
-            // Fallback for Android 10+ / FileProvider content:// URIs without _data column
-            try {
-                java.io.InputStream in = getContentResolver().openInputStream(uri);
-                if (in != null) {
-                    String mime = getContentResolver().getType(uri);
-                    String ext = ".mp3";
-                    if (mime != null) {
-                        if (mime.contains("flac")) ext = ".flac";
-                        else if (mime.contains("wav")) ext = ".wav";
-                        else if (mime.contains("mp4") || mime.contains("m4a") || mime.contains("aac")) ext = ".m4a";
-                        else if (mime.contains("ogg")) ext = ".ogg";
-                    }
-                    File tmp = new File(getCacheDir(), "external_preview" + ext);
-                    java.io.FileOutputStream out = new java.io.FileOutputStream(tmp, false);
-                    byte[] buf = new byte[16384];
-                    int r;
-                    while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
-                    out.flush();
-                    out.close();
-                    in.close();
-                    return tmp.getAbsolutePath();
-                }
-            } catch (Exception ignored) {}
+            ioExecutor.submit(() -> {
+                final String resolved = resolveContentAudioUriPath(uri);
+                runOnUiThread(() -> {
+                    if (!activityDestroyed) playExternalResolvedPath(resolved);
+                });
+            });
+            return true;
         }
-        return null;
+        Toast.makeText(this, ZhConverter.tr("音訊信號路徑失效"), Toast.LENGTH_SHORT).show();
+        return false;
+    }
+
+    private String resolveContentAudioUriPath(Uri uri) {
+        if (uri == null) return null;
+        Cursor c = null;
+        try {
+            c = getContentResolver().query(uri,
+                    new String[]{MediaStore.Audio.Media.DATA}, null, null, null);
+            if (c != null && c.moveToFirst()) {
+                int col = c.getColumnIndex(MediaStore.Audio.Media.DATA);
+                if (col >= 0) {
+                    String p = c.getString(col);
+                    if (p != null && !p.isEmpty()) return p;
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) try { c.close(); } catch (Exception ignored) {}
+        }
+        // Fallback for Android 10+ / FileProvider content:// URIs (async, bounded, unique file)
+        java.io.InputStream in = null;
+        java.io.FileOutputStream out = null;
+        File tmp = null;
+        try {
+            in = getContentResolver().openInputStream(uri);
+            if (in == null) return null;
+            String mime = getContentResolver().getType(uri);
+            String ext = ".mp3";
+            if (mime != null) {
+                if (mime.contains("flac")) ext = ".flac";
+                else if (mime.contains("wav")) ext = ".wav";
+                else if (mime.contains("mp4") || mime.contains("m4a") || mime.contains("aac")) ext = ".m4a";
+                else if (mime.contains("ogg")) ext = ".ogg";
+            }
+            File dir = new File(getCacheDir(), "ext_audio");
+            if (!dir.exists()) dir.mkdirs();
+            // Prune older temp files keeping at most 2 previous files
+            File[] existing = dir.listFiles();
+            if (existing != null && existing.length > 2) {
+                java.util.Arrays.sort(existing, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+                for (int i = 0; i < existing.length - 2; i++) {
+                    if (existing[i].isFile()) existing[i].delete();
+                }
+            }
+            tmp = new File(dir, "ext_" + System.currentTimeMillis() + ext);
+            out = new java.io.FileOutputStream(tmp, false);
+            byte[] buf = new byte[16384];
+            long total = 0L;
+            int r;
+            while ((r = in.read(buf)) > 0) {
+                total += r;
+                if (total > MAX_EXTERNAL_AUDIO_BYTES) {
+                    out.close();
+                    out = null;
+                    tmp.delete();
+                    return null;
+                }
+                out.write(buf, 0, r);
+            }
+            out.flush();
+            return tmp.getAbsolutePath();
+        } catch (Exception ignored) {
+            if (tmp != null && tmp.exists()) tmp.delete();
+            return null;
+        } finally {
+            if (out != null) try { out.close(); } catch (Exception ignored) {}
+            if (in != null) try { in.close(); } catch (Exception ignored) {}
+        }
     }
 
     @Override protected void onCreate(Bundle state) {

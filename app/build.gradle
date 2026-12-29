@@ -24,8 +24,8 @@ android {
         applicationId 'com.lclsound.player'
         minSdk 22
         targetSdk 28
-        versionCode 33476
-        versionName '3.33.176'
+        versionCode 33477
+        versionName '3.33.177'
     }
 
     signingConfigs {

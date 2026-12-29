@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.176",
-  "currentVersionCode": 33476,
+  "currentVersion": "3.33.177",
+  "currentVersionCode": 33477,
   "integrity": {
-    "expectedVersions": 154,
-    "expectedFixes": 217,
-    "expectedTimeline": 93,
+    "expectedVersions": 155,
+    "expectedFixes": 224,
+    "expectedTimeline": 94,
     "anchorVersions": [
       "0.3",
       "0.4 Lyrics",
@@ -26,15 +26,34 @@
       "3.33.46",
       "3.33.174",
       "3.33.175",
-      "3.33.176"
+      "3.33.176",
+      "3.33.177"
     ],
-    "crc32": "0DC274CC",
-    "versionCount": 154,
-    "fixCount": 217,
-    "timelineCount": 93,
+    "crc32": "1F7E11E1",
+    "versionCount": 155,
+    "fixCount": 224,
+    "timelineCount": 94,
     "canonicalBytes": 258469
   },
   "versions": [
+    {
+      "version": "3.33.177",
+      "versionCode": 33477,
+      "date": "2026-12-29",
+      "status": "等待使用者回饋",
+      "title": "編譯錯誤修復與 Muse 審查安全加固（更新校驗／Preparing 失焦／異步複製／歌詞編碼與快取上限）",
+      "items": [
+        "修復 V175/V176 三機儀表卡引用不存在成員導致的編譯錯誤（s.accent 改為 s.primary、UiThemeSpec.UNIT_00/02 改為 ID_UNIT_00/02）。",
+        "強化應用內更新鏈路：全程禁止重定向降級至明文 HTTP、加入 80 MB 下載大小上限，安裝前校驗 APK 包名、versionCode 遞增與 LCL Sound Release 簽名證書 SHA-256。",
+        "修復 Preparing 階段按暫停或暫時失焦後仍自動出聲的問題：onPrepared 尊重 userPaused／focusPaused，onAudioFocusChange 在準備階段亦正確標記暫掛。",
+        "外部音訊 Intent 改為 ioExecutor 異步複製並加上 120 MB 上限與獨立檔名（保留最近 3 檔），避免主執行緒 ANR 與覆蓋播放中緩存。",
+        "修復 LyricsParser 死代碼 GBK 回退（改為嚴格 UTF-8 解碼失敗後自動回退 GB18030，並限制 2 MB 上限）；OnlineLyricsHelper 不再靜默覆蓋已有本地 .lrc；durationCacheMs 升級為 2048 項 LRU 上限。",
+        "完整保留 V176 跨進程播放來源同步、V175 設定頁視覺升級與 V174 玻璃擬態／動效；AT Field 與 13 篇敘事零改動。"
+      ],
+      "contributors": "訓練員 / Gemini・哈基米貓娘",
+      "source": "v177_compile_fix_and_muse_audit_hardening",
+      "evidenceLevel": "A"
+    },
     {
       "version": "3.33.176",
       "versionCode": 33476,
@@ -2677,6 +2696,69 @@
   ],
   "fixes": [
     {
+      "id": "FIX-224",
+      "version": "3.33.177",
+      "status": "待實機驗收",
+      "title": "durationCacheMs 無容量上限，低內存車機有增長風險",
+      "detail": "改為上限 2048 項的 LRU LinkedHashMap。",
+      "source": "v177_compile_fix_and_muse_audit_hardening",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-223",
+      "version": "3.33.177",
+      "status": "待實機驗收",
+      "title": "在線歌詞會靜默覆蓋本地已有 .lrc 檔案",
+      "detail": "saveLrcNextToAudio() 新增存在且非空判斷，保留既有本地 .lrc。",
+      "source": "v177_compile_fix_and_muse_audit_hardening",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-222",
+      "version": "3.33.177",
+      "status": "待實機驗收",
+      "title": "LyricsParser GBK 編碼回退實際無效且無檔案大小上限",
+      "detail": "改用嚴格 UTF-8 CharsetDecoder，解碼失敗自動回退 GB18030，並加入 2 MB 上限與 BOM 剝離。",
+      "source": "v177_compile_fix_and_muse_audit_hardening",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-221",
+      "version": "3.33.177",
+      "status": "待實機驗收",
+      "title": "外部音訊 Intent 在主執行緒無上限複製並覆蓋同一緩存檔",
+      "detail": "移至 ioExecutor 異步執行、限制 120 MB 上限並使用獨立時間戳檔名（自動清理保留最近 3 檔）。",
+      "source": "v177_compile_fix_and_muse_audit_hardening",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-220",
+      "version": "3.33.177",
+      "status": "待實機驗收",
+      "title": "Preparing 階段暫停或失焦後準備完成仍會自動出聲",
+      "detail": "onPrepared 增加 !userPaused && !focusPaused 保護，onAudioFocusChange 在 MP_PREPARING 亦正確標記 focusPaused。",
+      "source": "v177_compile_fix_and_muse_audit_hardening",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-219",
+      "version": "3.33.177",
+      "status": "待實機驗收",
+      "title": "APK 更新下載未校驗包名／versionCode／證書且可降級 HTTP",
+      "detail": "AppUpdateManager 強制 HTTPS、限制 80 MB，安裝前以 PackageManager 校驗包名、versionCode 與證書 SHA-256。",
+      "source": "v177_compile_fix_and_muse_audit_hardening",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-218",
+      "version": "3.33.177",
+      "status": "待實機驗收",
+      "title": "V175/V176 MainActivity 引用不存在的 UiThemeSpec 成員導致編譯失敗",
+      "detail": "s.accent 修正為 s.primary，UiThemeSpec.UNIT_00/02 修正為 ID_UNIT_00/02。",
+      "source": "v177_compile_fix_and_muse_audit_hardening",
+      "evidenceLevel": "A"
+    },
+    {
       "id": "FIX-217",
       "version": "3.33.176",
       "status": "待實機驗收",
@@ -5307,11 +5389,19 @@
       "decision": "不改變雙軌持久化底層邏輯；AT Field 與 13 篇敘事零改動。",
       "source": "v176_live_queue_source_banner_fix",
       "evidenceLevel": "A"
+    },
+    {
+      "era": "V177 編譯修復與 Muse 審查安全加固",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "修復 V175/V176 編譯報錯，並一次落地更新鏈路校驗、Preparing 失焦防護、外部音訊異步限額複製、嚴格 UTF-8/GB18030 歌詞解碼、不覆蓋本地 .lrc 與快取 LRU 上限。",
+      "decision": "零新增第三方依賴；AT Field 三套主渲染器與 13 篇敘事零改動。",
+      "source": "v177_compile_fix_and_muse_audit_hardening",
+      "evidenceLevel": "A"
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.176",
-    "versionCode": 33476,
+    "currentVersion": "3.33.177",
+    "versionCode": 33477,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {

@@ -151,7 +151,7 @@ public final class OnlineLyricsHelper {
         boolean saved = saveLrcNextToAudio(audioPath, hit.content);
         String msg = saved
                 ? "已匹配 [" + hit.source + "]：" + matchedName + ".lrc"
-                : "已匹配 [" + hit.source + "]：" + matchedName + "（扇區唯讀 · 僅本次同調）";
+                : "已匹配 [" + hit.source + "]：" + matchedName + "（已保留本地 .lrc／扇區唯讀 · 僅本次同調）";
         return new SearchResult(true, hit.content, matchedName, hit.source, saved, msg);
     }
 
@@ -616,6 +616,7 @@ public final class OnlineLyricsHelper {
             int slash = audioPath.lastIndexOf(File.separatorChar);
             String base = dot > slash ? audioPath.substring(0, dot) : audioPath;
             File out = new File(base + ".lrc");
+            if (out.exists() && out.length() > 0L) return false;
             FileOutputStream fos = new FileOutputStream(out, false);
             fos.write(content.getBytes(Charset.forName("UTF-8")));
             fos.flush();

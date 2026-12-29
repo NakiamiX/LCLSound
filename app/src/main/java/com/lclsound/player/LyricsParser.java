@@ -41,8 +41,7 @@ public final class LyricsParser {
 
     public static List<LyricLine> parse(File file) {
         if (file == null || !file.isFile()) return Collections.emptyList();
-        List<String> raw = readLines(file, "UTF-8");
-        if (raw == null) raw = readLines(file, "GBK");
+        List<String> raw = readLinesAutoCharset(file);
         if (raw == null) return Collections.emptyList();
 
         long offset = 0L;
@@ -100,17 +99,41 @@ public final class LyricsParser {
         return result;
     }
 
-    private static List<String> readLines(File file, String charset) {
-        List<String> lines = new ArrayList<>();
+    private static final long MAX_LYRIC_BYTES = 2L * 1024L * 1024L;
+
+    private static List<String> readLinesAutoCharset(File file) {
+        if (file == null || file.length() > MAX_LYRIC_BYTES) return null;
+        FileInputStream fis = null;
         try {
-            BufferedReader reader = new BufferedReader(new InputStreamReader(
-                    new FileInputStream(file), Charset.forName(charset)));
-            String line;
-            while ((line = reader.readLine()) != null) lines.add(line);
-            reader.close();
+            fis = new FileInputStream(file);
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream((int) Math.min(file.length(), 65536L));
+            byte[] buf = new byte[8192];
+            long total = 0L;
+            int r;
+            while ((r = fis.read(buf)) > 0) {
+                total += r;
+                if (total > MAX_LYRIC_BYTES) return null;
+                bos.write(buf, 0, r);
+            }
+            byte[] bytes = bos.toByteArray();
+            String text;
+            try {
+                java.nio.charset.CharsetDecoder dec = Charset.forName("UTF-8").newDecoder()
+                        .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT);
+                text = dec.decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+            } catch (java.nio.charset.CharacterCodingException ex) {
+                text = new String(bytes, Charset.forName("GB18030"));
+            }
+            if (!text.isEmpty() && text.charAt(0) == '\uFEFF') text = text.substring(1);
+            String[] arr = text.split("\r?\n");
+            List<String> lines = new ArrayList<>(arr.length);
+            Collections.addAll(lines, arr);
             return lines;
         } catch (Exception e) {
             return null;
+        } finally {
+            if (fis != null) try { fis.close(); } catch (Exception ignored) {}
         }
     }
 

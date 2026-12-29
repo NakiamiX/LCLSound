@@ -314,3 +314,7 @@
 ## V176 (3.33.176 / 33476) — 2026-12-29
 - Archive counts: versions=154, fixes=217, timeline=93
 - Canonical bytes: 265125, `MAGI_ARCHIVE_V3` CRC32: `0DC274CC`
+
+## V177 (3.33.177 / 33477) — 2026-12-29
+- Archive counts: versions=155, fixes=224, timeline=94
+- Canonical bytes: 268162, `MAGI_ARCHIVE_V3` CRC32: `1F7E11E1`

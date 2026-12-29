@@ -1,3 +1,11 @@
+## 3.33.177 (33477) — 2026-12-29
+- **修復編譯報錯**：修正 `MainActivity.java` 三機儀表卡引用錯誤（`s.accent` → `s.primary`、`UiThemeSpec.UNIT_00/02` → `ID_UNIT_00/02`）。
+- **應用內更新鏈路安全加固**：`AppUpdateManager.java` 強制全程 HTTPS 防降級、加入 `80 MB` 下載上限，並在安裝前校驗 APK 包名、`versionCode` 遞增與 `LCL Sound Release` 簽名證書 SHA-256。
+- **Preparing 階段暫停／失焦防護**：`PlayerService.java` `onPrepared` 新增 `!userPaused && !focusPaused` 校驗，`onAudioFocusChange` 在 `MP_PREPARING` 亦正確暫掛不自動出聲。
+- **外部音訊異步限額複製**：移出主執行緒至 `ioExecutor`、加上 `120 MB` 上限並使用獨立時間戳檔名（自動清理保留最近 3 檔）。
+- **歌詞與低內存保護**：`LyricsParser.java` 改用嚴格 UTF-8 解碼失敗後自動回退 `GB18030`（附 `2 MB` 上限）；`OnlineLyricsHelper.java` 不再靜默覆蓋已有本地 `.lrc`；`durationCacheMs` 升級為 `2048` 項 LRU。
+- 完整保留 `V176`／`V175`／`V174` 全部功能與視覺升級；AT Field 與 13 篇敘事零改動。
+
 ## 3.33.176 (33476) — 2026-12-29
 - **修復跨進程播放來源狀態條不同步並精簡文案**：
   - `PlayerService.sendState()` 新增即時廣播 `activeQueueSource`，`MainActivity` 不再讀取可能過期的跨進程 `SharedPreferences` 緩存，徹底解決「出擊序列播放時切到精選頁誤顯精選」的問題。

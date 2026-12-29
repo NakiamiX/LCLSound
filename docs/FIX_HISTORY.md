@@ -4,6 +4,13 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
+| `FIX-224` | durationCacheMs 無容量上限，低內存車機有增長風險 | `3.33.177` | 改為上限 2048 項的 LRU LinkedHashMap。 | 待實機驗收 | `v177_compile_fix_and_muse_audit_hardening` |
+| `FIX-223` | 在線歌詞會靜默覆蓋本地已有 .lrc 檔案 | `3.33.177` | saveLrcNextToAudio() 新增存在且非空判斷，保留既有本地 .lrc。 | 待實機驗收 | `v177_compile_fix_and_muse_audit_hardening` |
+| `FIX-222` | LyricsParser GBK 編碼回退實際無效且無檔案大小上限 | `3.33.177` | 改用嚴格 UTF-8 CharsetDecoder，解碼失敗自動回退 GB18030，並加入 2 MB 上限與 BOM 剝離。 | 待實機驗收 | `v177_compile_fix_and_muse_audit_hardening` |
+| `FIX-221` | 外部音訊 Intent 在主執行緒無上限複製並覆蓋同一緩存檔 | `3.33.177` | 移至 ioExecutor 異步執行、限制 120 MB 上限並使用獨立時間戳檔名（自動清理保留最近 3 檔）。 | 待實機驗收 | `v177_compile_fix_and_muse_audit_hardening` |
+| `FIX-220` | Preparing 階段暫停或失焦後準備完成仍會自動出聲 | `3.33.177` | onPrepared 增加 !userPaused && !focusPaused 保護，onAudioFocusChange 在 MP_PREPARING 亦正確標記 focusPaused。 | 待實機驗收 | `v177_compile_fix_and_muse_audit_hardening` |
+| `FIX-219` | APK 更新下載未校驗包名／versionCode／證書且可降級 HTTP | `3.33.177` | AppUpdateManager 強制 HTTPS、限制 80 MB，安裝前以 PackageManager 校驗包名、versionCode 與證書 SHA-256。 | 待實機驗收 | `v177_compile_fix_and_muse_audit_hardening` |
+| `FIX-218` | V175/V176 MainActivity 引用不存在的 UiThemeSpec 成員導致編譯失敗 | `3.33.177` | s.accent 修正為 s.primary，UiThemeSpec.UNIT_00/02 修正為 ID_UNIT_00/02。 | 待實機驗收 | `v177_compile_fix_and_muse_audit_hardening` |
 | `FIX-217` | 出擊序列播放時切到精選頁誤顯示「當前播放來源：精選」且文案冗長 | `3.33.176` | 由 `PlayerService.sendState()` 即時廣播 `activeQueueSource` 並精簡狀態條文案 | 待實機驗收 | `v176_live_queue_source_banner_fix` |
 | `FIX-216` | 設定頁純開關仍為文字按鈕，缺少統一工業撥動開關質感 | `3.33.175` | 新增 `EvaThemeViews.MagiToggleSwitchDrawable` 並套用至 `addSettingToggleRowWithSync()` | 待實機驗收 | `v175_settings_new_align_unit_cards_toggle` |
 | `FIX-215` | 設定頁 `01` 機體主題仍為普通橫向文字按鈕 | `3.33.175` | 升級為三張切角機體儀表卡（`UNIT 00/01/02`），保留既有持久化 ID 與順序 | 待實機驗收 | `v175_settings_new_align_unit_cards_toggle` |
