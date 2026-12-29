@@ -3,7 +3,8 @@ package com.lclsound.player;
 import android.graphics.Color;
 
 /**
- * Immutable Theme 2.0 token contract & single source of truth for display order (V148+).
+ * Immutable MAGI Design System 2.0 token contract & single source of truth for display order.
+ * (Upgraded from Theme 2.0 V148 color tokens in V173 — Direction B: EVA Cinematic Cockpit.)
  *
  * Persisted IDs MUST remain identical to legacy PlaybackPrefs KEY_UI_THEME values (0/1/2)
  * so upgrading users never have their saved theme scrambled:
@@ -26,6 +27,13 @@ final class UiThemeSpec {
     // UI button order decoupled from persisted IDs
     static final int[] DISPLAY_ORDER = {ID_UNIT_00, ID_UNIT_01, ID_UNIT_02};
 
+    // Shared spacing scale (dp) — single structural skeleton across all 3 units
+    static final int SPACE_XS_DP = 4;
+    static final int SPACE_SM_DP = 8;
+    static final int SPACE_MD_DP = 12;
+    static final int SPACE_LG_DP = 16;
+
+    // Color tokens
     final int id;
     final String label;
     final String toastName;
@@ -42,12 +50,36 @@ final class UiThemeSpec {
     final int seekEnd;
     final boolean roundPlayButton;
 
+    // MAGI Design System 2.0 structural, typography, restraint & motion tokens
+    final float titleLetterSpacing;
+    final float subtitleLetterSpacing;
+    final float telemetryLetterSpacing;
+    final int panelChamferDp;
+    final float panelStrokeDp;
+    final int tacGridMajorAlpha;
+    final int tacGridMinorAlpha;
+    final int tacCrosshairAlpha;
+    final int tacRadarBaseAlpha;
+    final int tacRadarPulseAlpha;
+    final int tacCornerAlpha;
+    final float tacStrokeScale;
+    final float energyPulseScale;
+    final int motionFastMs;
+    final int motionStdMs;
+    final int motionSlowMs;
+
     private UiThemeSpec(
             int id, String label, String toastName,
             int bgBase, int panelFill, int panelStroke,
             int primary, int secondary, int dimStroke, int mutedText,
             int pillInactiveFill, int pillInactiveStroke,
-            int seekStart, int seekEnd, boolean roundPlayButton) {
+            int seekStart, int seekEnd, boolean roundPlayButton,
+            float titleLetterSpacing, float subtitleLetterSpacing, float telemetryLetterSpacing,
+            int panelChamferDp, float panelStrokeDp,
+            int tacGridMajorAlpha, int tacGridMinorAlpha, int tacCrosshairAlpha,
+            int tacRadarBaseAlpha, int tacRadarPulseAlpha, int tacCornerAlpha,
+            float tacStrokeScale, float energyPulseScale,
+            int motionFastMs, int motionStdMs, int motionSlowMs) {
         this.id = id;
         this.label = label;
         this.toastName = toastName;
@@ -63,8 +95,25 @@ final class UiThemeSpec {
         this.seekStart = seekStart;
         this.seekEnd = seekEnd;
         this.roundPlayButton = roundPlayButton;
+        this.titleLetterSpacing = titleLetterSpacing;
+        this.subtitleLetterSpacing = subtitleLetterSpacing;
+        this.telemetryLetterSpacing = telemetryLetterSpacing;
+        this.panelChamferDp = panelChamferDp;
+        this.panelStrokeDp = panelStrokeDp;
+        this.tacGridMajorAlpha = tacGridMajorAlpha;
+        this.tacGridMinorAlpha = tacGridMinorAlpha;
+        this.tacCrosshairAlpha = tacCrosshairAlpha;
+        this.tacRadarBaseAlpha = tacRadarBaseAlpha;
+        this.tacRadarPulseAlpha = tacRadarPulseAlpha;
+        this.tacCornerAlpha = tacCornerAlpha;
+        this.tacStrokeScale = tacStrokeScale;
+        this.energyPulseScale = energyPulseScale;
+        this.motionFastMs = motionFastMs;
+        this.motionStdMs = motionStdMs;
+        this.motionSlowMs = motionSlowMs;
     }
 
+    // EVA-00: calm precision, tighter hairline geometry, crisp cool restraint
     static final UiThemeSpec UNIT_00 = new UiThemeSpec(
             ID_UNIT_00,
             "EVA-00 蒼藍",
@@ -75,14 +124,21 @@ final class UiThemeSpec {
             EvaThemeViews.COLOR_UNIT00_PRIMARY,
             EvaThemeViews.COLOR_UNIT00_SECONDARY,
             Color.argb(150, 96, 182, 234),
-            Color.rgb(168, 194, 214),
+            Color.rgb(176, 200, 220),
             Color.rgb(8, 18, 32),
             Color.argb(128, 96, 182, 234),
             EvaThemeViews.COLOR_UNIT00_PRIMARY,
             EvaThemeViews.COLOR_UNIT00_SECONDARY,
-            true
+            true,
+            -0.01f, 0.02f, 0.08f,
+            8, 1.0f,
+            30, 12, 42,
+            18, 12, 62,
+            0.88f, 0.92f,
+            120, 180, 300
     );
 
+    // EVA-01 (default): poised floating depth, dual purple/green vitality
     static final UiThemeSpec UNIT_01 = new UiThemeSpec(
             ID_UNIT_01,
             "EVA-01 懸浮",
@@ -93,14 +149,21 @@ final class UiThemeSpec {
             EvaThemeViews.COLOR_PURPLE,
             EvaThemeViews.COLOR_GREEN,
             Color.rgb(74, 46, 132),
-            Color.rgb(162, 154, 194),
+            Color.rgb(172, 164, 202),
             Color.rgb(20, 16, 36),
             Color.rgb(74, 46, 132),
             EvaThemeViews.COLOR_PURPLE,
             EvaThemeViews.COLOR_GREEN,
-            false
+            false,
+            -0.02f, 0.015f, 0.06f,
+            10, 1.2f,
+            28, 11, 38,
+            18, 14, 58,
+            1.0f, 1.0f,
+            140, 220, 360
     );
 
+    // EVA-02: sharp chamfered presence, decisive speed-line pulse
     static final UiThemeSpec UNIT_02 = new UiThemeSpec(
             ID_UNIT_02,
             "EVA-02 紅蓮",
@@ -111,12 +174,18 @@ final class UiThemeSpec {
             EvaThemeViews.COLOR_UNIT02_PRIMARY,
             EvaThemeViews.COLOR_UNIT02_SECONDARY,
             Color.argb(162, 255, 92, 52),
-            Color.rgb(206, 162, 152),
+            Color.rgb(214, 170, 160),
             Color.rgb(24, 11, 12),
             Color.argb(136, 255, 92, 52),
             EvaThemeViews.COLOR_UNIT02_PRIMARY,
             EvaThemeViews.COLOR_UNIT02_SECONDARY,
-            false
+            false,
+            -0.015f, 0.025f, 0.07f,
+            12, 1.35f,
+            34, 14, 46,
+            20, 16, 66,
+            1.08f, 1.18f,
+            110, 170, 280
     );
 
     static UiThemeSpec of(int themeId) {

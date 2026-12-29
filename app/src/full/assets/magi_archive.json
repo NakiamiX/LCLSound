@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.172",
-  "currentVersionCode": 33472,
+  "currentVersion": "3.33.173",
+  "currentVersionCode": 33473,
   "integrity": {
-    "expectedVersions": 150,
-    "expectedFixes": 205,
-    "expectedTimeline": 89,
+    "expectedVersions": 151,
+    "expectedFixes": 207,
+    "expectedTimeline": 90,
     "anchorVersions": [
       "0.3",
       "0.4 Lyrics",
@@ -25,18 +25,35 @@
       "3.33.45",
       "3.33.46"
     ],
-    "crc32": "1B446334",
-    "versionCount": 150,
-    "fixCount": 205,
-    "timelineCount": 89,
-    "canonicalBytes": 256116
+    "crc32": "D294C586",
+    "versionCount": 151,
+    "fixCount": 207,
+    "timelineCount": 90,
+    "canonicalBytes": 258469
   },
   "versions": [
+    {
+      "version": "3.33.173",
+      "versionCode": 33473,
+      "date": "2026-12-28",
+      "status": "等待使用者回饋",
+      "title": "MAGI Design System 2.0 設計令牌與主播放駕駛艙減噪（方向 B）",
+      "items": [
+        "基於 V172 基線確立方向 B（EVA 電影級未來駕駛艙，吸收工業秩序與克制），並保留全部 V172 修復。",
+        "擴展 UiThemeSpec.java 為不可變 MAGI Design System 2.0 令牌表：新增共享間距階梯（4/8/12/16dp）、三機字距（Display/Subtitle/Telemetry）、切角/描邊比例、戰術網格克制透明度與動效節奏參數（零新增第三方字體依賴，API 22 安全）。",
+        "MagiHudBackgroundView 戰術網格／十字刻度／雷達環／頂角取景框全面接入 UiThemeSpec 2.0 令牌，顯著降噪退居環境層（主線網格 50→28–34、副線 20→11–14、十字 72→38–46、頂角 88→58–66），讓黑膠唱片與歌名成為絕對視覺焦點。",
+        "MainActivity.applyUiTheme() 將主標題與副標題字距綁定至當前機體令牌，強化三機性格差異（EVA-00 精密冷靜、EVA-01 平衡懸浮、EVA-02 俐落切角脈衝）。",
+        "嚴守邊界：AT Field 三套主樣式渲染器與 13 篇敘事作品零改動，:playback 雙進程架構不變。"
+      ],
+      "contributor": "訓練員 / ChatGPT・白龍娘 / Gemini・哈基米貓娘",
+      "source": "v173_magi_design_system_2_and_cockpit_denoising",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
     {
       "version": "3.33.172",
       "versionCode": 33472,
       "date": "2026-12-28",
-      "status": "等待使用者回饋",
+      "status": "已通過",
       "title": "雙軌播放隊列解耦防覆蓋、橫屏更新框防遮擋、手動重定向修 404 與轉盤絲滑優化",
       "items": [
         "徹底分離「出擊序列」主隊列（saved_queue_json）與當前活動來源快照（active_queue_source / active_queue_json / active_queue_index）；精選全部出擊、單曲與歷史清單不再覆蓋出擊序列，同時重啟 App 自動續播最後所選列表。",
@@ -2608,6 +2625,24 @@
   ],
   "fixes": [
     {
+      "id": "FIX-207",
+      "version": "3.33.173",
+      "status": "待實機驗收",
+      "title": "戰術網格背景線條與光效偏搶，幹擾黑膠唱片與歌名焦點",
+      "detail": "EvaThemeViews.MagiHudBackgroundView 將網格主/副線、十字刻度、中心雷達雙環與頂角 L 框改由 UiThemeSpec 2.0 令牌驅動並整體降噪，MainActivity 同步綁定三機標題/副標題字距。",
+      "source": "v173_magi_design_system_2_and_cockpit_denoising",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-206",
+      "version": "3.33.173",
+      "status": "待實機驗收",
+      "title": "UiThemeSpec 僅統一顏色，缺少字距、間距、描邊、環境強度與動效節奏令牌",
+      "detail": "擴展 UiThemeSpec.java 為 MAGI Design System 2.0 不可變令牌表，保持持久化 ID（0/1/2）與按鈕顯示順序（00→01→02）不變，為後續歌詞/設定/抽屜統一奠基。",
+      "source": "v173_magi_design_system_2_and_cockpit_denoising",
+      "evidenceLevel": "A"
+    },
+    {
       "id": "FIX-205",
       "version": "3.33.172",
       "status": "待實機驗收",
@@ -5098,11 +5133,19 @@
       "decision": "AT FIELD 三套主樣式文件與 13 篇敘事作品零改動。",
       "source": "v172_dual_track_queue_update_ui_redirect_disc_smooth",
       "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V173 MAGI COCKPIT 2.0：設計系統令牌化與主介面減噪（階段 1＋2 合併）",
+      "actor": "訓練員／ChatGPT・白龍娘／Gemini・哈基米貓娘",
+      "summary": "依方向 B（電影級未來駕駛艙＋工業秩序＋克制）於 V172 基線上一次完成階段 1（UiThemeSpec 2.0 令牌體系）與階段 2（戰術網格退居環境層與三機字距/性格差異化）。",
+      "decision": "零新增字體依賴、零即時模糊開銷（API 22 / CarLite 安全），AT Field 三套主渲染器與 13 篇敘事凍結不改。",
+      "source": "v173_magi_design_system_2_and_cockpit_denoising",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.172",
-    "versionCode": 33472,
+    "currentVersion": "3.33.173",
+    "versionCode": 33473,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {

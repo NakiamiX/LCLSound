@@ -325,6 +325,7 @@ public class MainActivity extends Activity {
     private boolean updateCheckingUi = false;
     private String updateBaseVerName = BuildConfig.VERSION_NAME;
     private TextView updateVerTitleView;
+    private TextView updateNewBadgeView;
     private ImageView updateBadgeImgView;
     private TextView updateBadgeLabelView;
     private android.animation.ObjectAnimator updateBadgePulseAnimator;
@@ -2917,6 +2918,11 @@ public class MainActivity extends Activity {
         boolean isUnit02 = (currentUiTheme == UiThemeSpec.ID_UNIT_02);
         boolean isUnit00 = (currentUiTheme == UiThemeSpec.ID_UNIT_00);
         if (hudBg != null) hudBg.setThemeMode(currentUiTheme);
+        if (Build.VERSION.SDK_INT >= 21) {
+            UiThemeSpec dsTypo = UiThemeSpec.of(currentUiTheme);
+            if (trackTitleView != null) trackTitleView.setLetterSpacing(dsTypo.titleLetterSpacing);
+            if (trackSubView != null) trackSubView.setLetterSpacing(dsTypo.subtitleLetterSpacing);
+        }
         if (discView != null) discView.setThemeMode(currentUiTheme);
         if (hudLayer != null) hudLayer.setUiTheme(currentUiTheme);
         updateNervBadgeDrawable();
@@ -4194,15 +4200,11 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
         updateBaseVerName = verName;
 
-        TextView verTitle = new TextView(this);
-        verTitle.setTag(ZhConverter.TAG_NO_CONVERT);
-        verTitle.setText("LCL Sound " + verName);
-        verTitle.setTextColor(Color.rgb(240, 236, 255));
-        verTitle.setTextSize(stText(14));
-        verTitle.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
-        verTitle.setGravity(Gravity.CENTER);
-        verTitle.setPadding(dp(8), dp(4), dp(8), dp(4));
-        verTitle.setOnClickListener(v -> {
+        LinearLayout verRow = new LinearLayout(this);
+        verRow.setOrientation(LinearLayout.HORIZONTAL);
+        verRow.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        verRow.setPadding(dp(8), dp(4), dp(8), dp(4));
+        verRow.setOnClickListener(v -> {
             if (cachedUpdateInfo != null) {
                 updateTrioArmed = true;
                 refreshSettingsUpdateFooter();
@@ -4211,8 +4213,34 @@ public class MainActivity extends Activity {
                 }
             }
         });
+
+        TextView verTitle = new TextView(this);
+        verTitle.setTag(ZhConverter.TAG_NO_CONVERT);
+        verTitle.setText("LCL Sound " + verName);
+        verTitle.setTextColor(Color.rgb(240, 236, 255));
+        float verTitleSp = stText(14);
+        verTitle.setTextSize(verTitleSp);
+        verTitle.setIncludeFontPadding(false);
+        verTitle.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
+        verTitle.setGravity(Gravity.CENTER_VERTICAL);
         updateVerTitleView = verTitle;
-        verFooter.addView(verTitle, new LinearLayout.LayoutParams(-1, -2));
+        verRow.addView(verTitle, new LinearLayout.LayoutParams(-2, -2));
+
+        TextView newBadge = new TextView(this);
+        newBadge.setTag(ZhConverter.TAG_NO_CONVERT);
+        newBadge.setText("NEW");
+        newBadge.setTextColor(Color.rgb(255, 191, 0)); // #FFBF00 vivid amber-gold
+        newBadge.setTextSize(verTitleSp * 0.50f);      // strictly half height of version text
+        newBadge.setIncludeFontPadding(false);
+        newBadge.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        newBadge.setVisibility(View.GONE);
+        LinearLayout.LayoutParams nbLp = new LinearLayout.LayoutParams(-2, -2);
+        nbLp.gravity = Gravity.TOP;
+        nbLp.setMargins(dp(3), 0, 0, 0);
+        updateNewBadgeView = newBadge;
+        verRow.addView(newBadge, nbLp);
+
+        verFooter.addView(verRow, new LinearLayout.LayoutParams(-1, -2));
 
         TextView verSub = new TextView(this);
         verSub.setText("「YOU CAN (NOT) REDO」");
@@ -6689,23 +6717,11 @@ public class MainActivity extends Activity {
 
     private void refreshSettingsUpdateFooter() {
         if (updateVerTitleView != null) {
-            String base = "LCL Sound " + updateBaseVerName;
-            if (cachedUpdateInfo != null) {
-                android.text.SpannableString ss = new android.text.SpannableString(base + " NEW");
-                int start = base.length() + 1;
-                int end = ss.length();
-                ss.setSpan(new android.text.style.ForegroundColorSpan(Color.rgb(255, 193, 7)),
-                        start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                ss.setSpan(new android.text.style.SuperscriptSpan(),
-                        start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                ss.setSpan(new android.text.style.RelativeSizeSpan(0.60f),
-                        start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                ss.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
-                        start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                updateVerTitleView.setText(ss);
-            } else {
-                updateVerTitleView.setText(base);
-            }
+            updateVerTitleView.setText("LCL Sound " + updateBaseVerName);
+        }
+        if (updateNewBadgeView != null) {
+            updateNewBadgeView.setTextColor(Color.rgb(255, 191, 0));
+            updateNewBadgeView.setVisibility(cachedUpdateInfo != null ? View.VISIBLE : View.GONE);
         }
         if (updateBadgeLabelView != null) {
             if (updateCheckingUi) {

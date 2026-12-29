@@ -653,49 +653,55 @@ public final class EvaThemeViews {
                 canvas.drawRect(0, 0, w, h, auraPaint);
                 auraPaint.setShader(null);
 
-                // Dual-layer MAGI coordinate grid (fine sub-grid + major sector lines)
+                // Dual-layer MAGI coordinate grid driven by UiThemeSpec 2.0 restraint tokens
+                UiThemeSpec ds = UiThemeSpec.of(themeMode);
+                float strokeK = ds.tacStrokeScale;
                 float step = Math.max(42f, minD / 10f);
                 gridLinePaint.setStyle(Paint.Style.STROKE);
                 int idxX = 0;
                 for (float gx = 0; gx <= w; gx += step, idxX++) {
                     boolean major = (idxX % 2 == 0);
-                    gridLinePaint.setStrokeWidth(major ? 1.4f : 0.9f);
-                    gridLinePaint.setColor(Color.argb(major ? 50 : 20, Color.red(activeA), Color.green(activeA), Color.blue(activeA)));
+                    gridLinePaint.setStrokeWidth((major ? 1.25f : 0.8f) * strokeK);
+                    gridLinePaint.setColor(Color.argb(major ? ds.tacGridMajorAlpha : ds.tacGridMinorAlpha,
+                            Color.red(activeA), Color.green(activeA), Color.blue(activeA)));
                     canvas.drawLine(gx, 0, gx, h, gridLinePaint);
                 }
                 int idxY = 0;
                 for (float gy = 0; gy <= h; gy += step, idxY++) {
                     boolean major = (idxY % 2 == 0);
-                    gridLinePaint.setStrokeWidth(major ? 1.4f : 0.9f);
-                    gridLinePaint.setColor(Color.argb(major ? 50 : 20, Color.red(activeA), Color.green(activeA), Color.blue(activeA)));
+                    gridLinePaint.setStrokeWidth((major ? 1.25f : 0.8f) * strokeK);
+                    gridLinePaint.setColor(Color.argb(major ? ds.tacGridMajorAlpha : ds.tacGridMinorAlpha,
+                            Color.red(activeA), Color.green(activeA), Color.blue(activeA)));
                     canvas.drawLine(0, gy, w, gy, gridLinePaint);
                 }
-                // Crosshair ticks on major intersections
-                gridLinePaint.setStrokeWidth(1.6f);
-                gridLinePaint.setColor(Color.argb(72, Color.red(activeB), Color.green(activeB), Color.blue(activeB)));
-                float tick = 6f;
+                // Restrained crosshair ticks on major intersections
+                gridLinePaint.setStrokeWidth(1.3f * strokeK);
+                gridLinePaint.setColor(Color.argb(ds.tacCrosshairAlpha, Color.red(activeB), Color.green(activeB), Color.blue(activeB)));
+                float tick = 5.5f;
                 for (float gx = step * 2f; gx < w; gx += step * 2f) {
                     for (float gy = step * 2f; gy < h * 0.84f; gy += step * 2f) {
                         canvas.drawLine(gx - tick, gy, gx + tick, gy, gridLinePaint);
                         canvas.drawLine(gx, gy - tick, gx, gy + tick, gridLinePaint);
                     }
                 }
-                // Subtle pulsing central radar ring aligned with the disc center
+                // Subtle pulsing central radar ring aligned with the disc center (yields focus to vinyl)
                 float pulse = 0.5f + 0.5f * (float) Math.sin(ambientPhase * Math.PI * 2.0);
                 float ringCy = (h > w) ? h * 0.255f : h * 0.42f;
-                float ringR = minD * (0.39f + 0.02f * pulse);
-                gridLinePaint.setStrokeWidth(1.25f);
-                gridLinePaint.setColor(Color.argb(Math.round(28 + 24 * pulse), Color.red(activeA), Color.green(activeA), Color.blue(activeA)));
+                float ringR = minD * (0.39f + 0.016f * pulse * ds.energyPulseScale);
+                gridLinePaint.setStrokeWidth(1.1f * strokeK);
+                gridLinePaint.setColor(Color.argb(Math.round(ds.tacRadarBaseAlpha + ds.tacRadarPulseAlpha * pulse),
+                        Color.red(activeA), Color.green(activeA), Color.blue(activeA)));
                 canvas.drawCircle(w * 0.5f, ringCy, ringR, gridLinePaint);
-                gridLinePaint.setColor(Color.argb(Math.round(20 + 16 * (1f - pulse)), Color.red(activeB), Color.green(activeB), Color.blue(activeB)));
+                gridLinePaint.setColor(Color.argb(Math.round((ds.tacRadarBaseAlpha * 0.7f) + (ds.tacRadarPulseAlpha * 0.65f) * (1f - pulse)),
+                        Color.red(activeB), Color.green(activeB), Color.blue(activeB)));
                 canvas.drawCircle(w * 0.5f, ringCy, ringR * 1.18f, gridLinePaint);
 
                 // Minimal corner L-brackets (shifted clear of the top status bar on portrait phones)
                 float padX = Math.max(14f, minD * 0.035f);
                 float padTop = (h > w) ? Math.max(padX, h * 0.052f) : padX;
                 float br = Math.max(18f, minD * 0.045f);
-                gridLinePaint.setStrokeWidth(1.8f);
-                gridLinePaint.setColor(Color.argb(88, Color.red(activeA), Color.green(activeA), Color.blue(activeA)));
+                gridLinePaint.setStrokeWidth(1.5f * strokeK);
+                gridLinePaint.setColor(Color.argb(ds.tacCornerAlpha, Color.red(activeA), Color.green(activeA), Color.blue(activeA)));
                 canvas.drawLine(padX, padTop, padX + br, padTop, gridLinePaint);
                 canvas.drawLine(padX, padTop, padX, padTop + br, gridLinePaint);
                 canvas.drawLine(w - padX, padTop, w - padX - br, padTop, gridLinePaint);

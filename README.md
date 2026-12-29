@@ -5,9 +5,9 @@
 **把你的老车机和手机，改造成 EVA 驾驶舱里的离线音乐终端**  
 *Android 5.1.1（768 MiB RAM）丝滑常驻 · Android 15 横竖屏通吃 · 三套机体主题全链路联动 · 零第三方依赖*
 
-[![Source](https://img.shields.io/badge/Source-v3.33.172%20(33472)-FF9500?style=flat-square)](https://github.com/NakiamiX/LCLSound)
+[![Source](https://img.shields.io/badge/Source-v3.33.173%20(33473)-FF9500?style=flat-square)](https://github.com/NakiamiX/LCLSound)
 [![Platform](https://img.shields.io/badge/Android-5.1.1%2B%20(API%2022)-38BDF8?style=flat-square)](#目标环境与规格)
-[![Archive](https://img.shields.io/badge/Dead%20Sea%20Scrolls-CRC32%201B446334-34D399?style=flat-square)](CHANGELOG.md)
+[![Archive](https://img.shields.io/badge/Dead%20Sea%20Scrolls-CRC32%20D294C586-34D399?style=flat-square)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/License-GPL--3.0-7A56CE?style=flat-square)](LICENSE)
 
 [**立即前往 GitHub Releases 下载**](https://github.com/NakiamiX/LCLSound/releases) · [更新日志](CHANGELOG.md) · [已知问题](docs/KNOWN_ISSUES.md) · [问题反馈](https://github.com/NakiamiX/LCLSound/issues)
@@ -94,7 +94,7 @@
 
 | 项目 | 规格 |
 | --- | --- |
-| 当前源码版本 | **`3.33.172` / `33472`**（`V172`） |
+| 当前源码版本 | **`3.33.173` / `33473`**（`V173`） |
 | 应用包名 | `com.lclsound.player` |
 | SDK 范围 | `minSdk 22`（Android 5.1.1）/ `targetSdk 28`（车机兼容）/ `compileSdk 35` |
 | 构建工具链 | JDK `17` · AGP `8.6.1` · Gradle Wrapper `8.9` · Java `1.8` |
@@ -127,10 +127,10 @@ Windows PowerShell 可用 `.\gradlew.bat assembleFullDebug assembleCarLiteDebug 
 
 [`CHANGELOG.md`](CHANGELOG.md) · [`docs/VERSION_HISTORY.md`](docs/VERSION_HISTORY.md) · [`docs/FIX_HISTORY.md`](docs/FIX_HISTORY.md) · [`docs/FEATURE_HISTORY.md`](docs/FEATURE_HISTORY.md) · [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md) · [`HISTORY_AUDIT.md`](HISTORY_AUDIT.md) · [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
 
-## 当前状态与校验说明（`3.33.172` / `V172`）
+## 当前状态与校验说明（`3.33.173` / `V173`）
 
-- 源码 `app/build.gradle` 当前为 **`versionName '3.33.172'` / `versionCode 33472`**。
-- `scripts/verify-archive.py` 校验通过：`versions=150` / `fixes=205` / `timeline=89` / `narrative_works=13` / **`CRC32=1B446334`**。
+- 源码 `app/build.gradle` 当前为 **`versionName '3.33.173'` / `versionCode 33473`**。
+- `scripts/verify-archive.py` 校验通过：`versions=151` / `fixes=207` / `timeline=90` / `narrative_works=13` / **`CRC32=D294C586`**。
 - **`V171` 重点更新**：模糊底淡入限帧与 `carLite` 单层直切、切歌 AT 力场改为错峰 + `postOnAnimation` 限幅帧推进（`dt≤40ms`）与 2 环精简、切换「精选全部出击」/ 历史列表后重启记忆续播、`AppUpdateManager` 补齐 API 22 复合 `X509TrustManager` 根证书加载钩子（本地构建可将真实公共根 CA PEM 放入 `app/src/main/res/raw/lcl_extra_roots.pem`）。
 - 已实机通过：主题 2.0（`V148–V153`）、`V146` CarLite 5 点联动、`V155` `三機專屬` 徽标、`V156` `經典純標` 三机徽标、`V162` 横竖屏 `戰術網格` / `流光極光`。
 - 已知限制：`START_STICKY` 与 `WakeLock` 无法保证厂商固件永不清理后台；FLAC / AAC / OGG 解码稳定性依赖设备固件；在线歌词与检查更新依赖第三方接口与网络可用性；`targetSdk 28` 为老车机兼容性有意保留，不面向 Google Play 上架。

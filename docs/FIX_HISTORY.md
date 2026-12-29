@@ -4,6 +4,8 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
+| `FIX-207` | 戰術網格背景線條與光效偏搶，幹擾黑膠唱片與歌名焦點 | `3.33.173` | 戰術網格／十字／雷達／頂角框改由 `UiThemeSpec 2.0` 令牌驅動並整體降噪，同步綁定三機字距 | 待實機驗收 | `v173_magi_design_system_2_and_cockpit_denoising` |
+| `FIX-206` | `UiThemeSpec` 僅統一顏色，缺少完整設計令牌 | `3.33.173` | 擴展為 MAGI Design System 2.0 不可變令牌表（間距、字距、切角、描邊、透明度與動效節奏） | 待實機驗收 | `v173_magi_design_system_2_and_cockpit_denoising` |
 | `FIX-205` | 專輯封面旋轉一圈後出現週期性卡頓感 | `3.33.172` | `setDiscRotation()` 補 `2ms` 限幀容差並將副環角度歸一至 `[0,360)` | 待實機驗收 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
 | `FIX-204` | 設定頁底部版本號 `NEW` 徽標樣式與位置調整 | `3.33.172` | 改為琥珀金（`#FFC107`）粗體右上角上標（`SuperscriptSpan`） | 待實機驗收 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
 | `FIX-203` | 更新下載框點擊立即更新 404 但瀏覽器下載正常 | `3.33.172` | `startDownload()` 改為最多 6 跳手動重定向並攜帶 `Accept: application/octet-stream, */*` | 待實機驗收 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
