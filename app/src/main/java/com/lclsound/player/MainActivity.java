@@ -305,6 +305,7 @@ public class MainActivity extends Activity {
     private long displayCoverGeneration = 0L;
     private boolean uiCombatModeCached = false;
     private boolean uiAnimationsEnabledCached = true;
+    private Runnable pendingAtAutoDeployRunnable;
     private boolean uiRuntimeFlagsInitialized = false;
     private MetadataHelper.TrackMeta currentMeta = null;
     private String currentDisplayCoverSource = null;
@@ -1136,6 +1137,12 @@ public class MainActivity extends Activity {
                                 + " avgFrameMs=" + avgFrameMs + " avgFps=" + avgFps
                                 + " maxFrameMs=" + maxFrameMs
                                 + " carLite=" + PlaybackPrefs.isCarLiteMode(MainActivity.this));
+            }
+            @Override
+            public void onAtFieldAutoDeployPerf(int frames, long totalMs, long maxDtMs, boolean carLite) {
+                PlaybackPrefs.appendLifecycleLog(MainActivity.this, "ATField",
+                        "autoDeploy frames=" + frames + " totalMs=" + totalMs
+                                + " maxDtMs=" + maxDtMs + " carLite=" + carLite);
             }
             @Override
             public void onAtFieldChargeComplete() {
@@ -2155,7 +2162,7 @@ public class MainActivity extends Activity {
                 return;
             }
             Intent pl = new Intent(MainActivity.this, PlayerService.class);
-            pl.setAction(PlayerService.ACTION_PLAY_TEMP_LIST);
+            pl.setAction(PlayerService.ACTION_PLAY_LIST);
             pl.putStringArrayListExtra("paths", paths);
             pl.putExtra("index", 0);
             sendPlayerCmd(pl);
@@ -2224,7 +2231,7 @@ public class MainActivity extends Activity {
                 ArrayList<String> favs = new ArrayList<>();
                 for (PlaylistRow r : filteredFavRows) favs.add(r.path);
                 Intent pi = new Intent(MainActivity.this, PlayerService.class);
-                pi.setAction(PlayerService.ACTION_PLAY_TEMP_LIST);
+                pi.setAction(PlayerService.ACTION_PLAY_LIST);
                 pi.putStringArrayListExtra("paths", favs);
                 pi.putExtra("index", pos);
                 sendPlayerCmd(pi);
@@ -3449,6 +3456,7 @@ public class MainActivity extends Activity {
                                 PlaybackPrefs.isEmergencyStripes(MainActivity.this),
                                 PlaybackPrefs.isAtFieldAutoDeployEnabled(MainActivity.this));
                         PlaybackPrefs.setCarLiteMode(MainActivity.this, true);
+                        if (hudBg != null) hudBg.setCarLiteMode(true);
                         if (discView != null) {
                             discView.setCarLiteMode(true);
                             discView.resetAtField();
@@ -3477,6 +3485,7 @@ public class MainActivity extends Activity {
                     } else {
                         PlaybackPrefs.setCarLiteMode(MainActivity.this, false);
                         wakeFrontWrap.setVisibility(View.VISIBLE);
+                        if (hudBg != null) hudBg.setCarLiteMode(false);
                         if (discView != null) discView.setCarLiteMode(false);
                         boolean[] snap = PlaybackPrefs.consumeCarLiteSnapshot(MainActivity.this);
                         if (snap != null) {
@@ -3669,6 +3678,11 @@ public class MainActivity extends Activity {
                     PlaybackPrefs.setAtFieldAutoDeployEnabled(MainActivity.this, enabled);
                     PlaybackPrefs.updateCarLiteSnapshotAtAutoIfActive(MainActivity.this, enabled);
                     if (!enabled && discView != null) discView.resetAtField();
+                    if (enabled && !uiAnimationsEnabledCached) {
+                        Toast.makeText(MainActivity.this,
+                                ZhConverter.tr("請先開啟「08 // LCL 同步環與歌詞動效」，切歌 AT 力場才會生效"),
+                                Toast.LENGTH_SHORT).show();
+                    }
                 });
 
         addSettingLabel(sec2, "07 // AT 力場樣式（即時切換）");
@@ -5456,7 +5470,7 @@ public class MainActivity extends Activity {
             return;
         }
         Intent pl = new Intent(this, PlayerService.class);
-        pl.setAction(PlayerService.ACTION_PLAY_TEMP_LIST);
+        pl.setAction(PlayerService.ACTION_PLAY_LIST);
         pl.putStringArrayListExtra("paths", valid);
         pl.putExtra("index", 0);
         sendPlayerCmd(pl);
@@ -5720,17 +5734,25 @@ public class MainActivity extends Activity {
                 sendCoverOverrideToService(targetPath, coverMode, presetIdx);
                 applyLyrics(lyricFile, parsed, meta);
                 maybeShowEggQuote(targetPath, displayCover, coverMode, presetIdx, fileSize, lastModified);
+                if (discView != null && pendingAtAutoDeployRunnable != null) {
+                    discView.removeCallbacks(pendingAtAutoDeployRunnable);
+                    pendingAtAutoDeployRunnable = null;
+                }
                 if (discView != null
                         && uiAnimationsEnabledCached
                         && PlaybackPrefs.isAtFieldAutoDeployEnabled(MainActivity.this)) {
-                    discView.post(() -> {
-                        if (discView != null
+                    final long staggerMs = PlaybackPrefs.isCarLiteMode(MainActivity.this) ? 160L : 80L;
+                    pendingAtAutoDeployRunnable = () -> {
+                        pendingAtAutoDeployRunnable = null;
+                        if (!activityDestroyed
+                                && discView != null
                                 && targetPath.equals(loadedTrackPath)
                                 && uiAnimationsEnabledCached
                                 && PlaybackPrefs.isAtFieldAutoDeployEnabled(MainActivity.this)) {
                             discView.triggerAtTrackSwitchDeploy();
                         }
-                    });
+                    };
+                    discView.postDelayed(pendingAtAutoDeployRunnable, staggerMs);
                 }
                 if (parsed.isEmpty() && PlaybackPrefs.isAutoOnlineLyrics(MainActivity.this)
                         && !PlaybackPrefs.isLyricAutoSearchBlocked(MainActivity.this, targetPath)
@@ -6105,7 +6127,9 @@ public class MainActivity extends Activity {
     private void refreshUiRuntimeFlags() {
         uiCombatModeCached = PlaybackPrefs.isCombatMode(this);
         uiAnimationsEnabledCached = PlaybackPrefs.isAnimationsEnabled(this);
-        if (discView != null) discView.setCarLiteMode(PlaybackPrefs.isCarLiteMode(this));
+        boolean cl = PlaybackPrefs.isCarLiteMode(this);
+        if (hudBg != null) hudBg.setCarLiteMode(cl);
+        if (discView != null) discView.setCarLiteMode(cl);
         uiRuntimeFlagsInitialized = true;
     }
 
@@ -7345,6 +7369,10 @@ public class MainActivity extends Activity {
         }
         if (hudBg != null) hudBg.setAnimationsEnabled(false);
         if (discView != null) {
+            if (pendingAtAutoDeployRunnable != null) {
+                discView.removeCallbacks(pendingAtAutoDeployRunnable);
+                pendingAtAutoDeployRunnable = null;
+            }
             discView.cancelPulse();
             discView.resetAtField();
         }

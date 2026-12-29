@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.170",
-  "currentVersionCode": 33470,
+  "currentVersion": "3.33.171",
+  "currentVersionCode": 33471,
   "integrity": {
-    "expectedVersions": 148,
-    "expectedFixes": 197,
-    "expectedTimeline": 87,
+    "expectedVersions": 149,
+    "expectedFixes": 200,
+    "expectedTimeline": 88,
     "anchorVersions": [
       "0.3",
       "0.4 Lyrics",
@@ -25,13 +25,30 @@
       "3.33.45",
       "3.33.46"
     ],
-    "crc32": "3039F06D",
-    "versionCount": 148,
-    "fixCount": 197,
-    "timelineCount": 87,
-    "canonicalBytes": 249995
+    "crc32": "8D43C3B9",
+    "versionCount": 149,
+    "fixCount": 200,
+    "timelineCount": 88,
+    "canonicalBytes": 253055
   },
   "versions": [
+    {
+      "version": "3.33.171",
+      "versionCode": 33471,
+      "date": "2026-12-28",
+      "status": "等待使用者回饋",
+      "title": "切歌 AT 力場與模糊底錯峰限幅優化、播放列表記憶續播與 API 22 根證書相容鉤子",
+      "items": [
+        "切歌 AT 力場改為 postOnAnimation 幀推進（單幀 dt 上限 40ms），避免低配車機切歌瞬間因主線程阻塞直接跳過動畫；carLite 輕量模式精簡為 2 層八邊形環並錯峰 160ms（full 為 80ms）啟動。",
+        "模糊底 ambientFadeAnimator 補上 33ms 限幀，carLite 改為單層直切避免雙層全屏 1024×600 Alpha 疊繪；onPause 時同步取消淡入動畫與待啟動 AT 力場任務，後台維持零實時動畫。",
+        "設定頁開啟 06 切歌自動展開 AT 力場但關閉 08 總動效開關時彈出明確提示；於運行記錄追加單行 autoDeploy 幀數／總耗時／最大 dt 匯總。",
+        "新增 PlayerService.ACTION_PLAY_LIST，將精選全部出擊、精選單曲點選與歷史清單切換統一持久化寫入 PlaybackPrefs 佇列，重啟 App 自動記憶並續播所選列表。",
+        "AppUpdateManager 為 Android 5.1.1（API 22）及 API < 26 裝置補上複合 X509TrustManager 鉤子（系統 CA 優先，可選讀取 res/raw/lcl_extra_roots.pem 公共根證書，嚴禁跳過證書校驗）。"
+      ],
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "source": "v171_at_field_option_a_playlist_persist_tls_hook",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
     {
       "version": "3.33.170",
       "versionCode": 33470,
@@ -2574,6 +2591,33 @@
   ],
   "fixes": [
     {
+      "id": "FIX-200",
+      "version": "3.33.171",
+      "status": "待實機驗收",
+      "title": "Android 5.1.1 車機檢查更新報 Trust anchor for certification path not found",
+      "detail": "AppUpdateManager.java 於 API < 26 接入複合 X509TrustManager（先走系統默認信任庫，失敗時回退至可選內置 res/raw/lcl_extra_roots.pem 公共根證書），保留完整 TLS 校驗並覆蓋檢查與下載兩條 HTTPS 請求。",
+      "source": "v171_at_field_option_a_playlist_persist_tls_hook",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-199",
+      "version": "3.33.171",
+      "status": "待實機驗收",
+      "title": "切換至精選全部出擊後關閉重啟會重置回出擊序列",
+      "detail": "原 btnPlayAllFav、精選條目點擊與歷史播放清單均派發 ACTION_PLAY_TEMP_LIST，導致 PlayerService 跳過 PlaybackPrefs.saveQueue()。改為新增 ACTION_PLAY_LIST 並路由至 playList()，持久化當前列表與索引供冷啟動自動續播。",
+      "source": "v171_at_field_option_a_playlist_persist_tls_hook",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-198",
+      "version": "3.33.171",
+      "status": "待實機驗收",
+      "title": "車機開啟模糊底＋切歌自動 AT 力場時切歌卡頓甚至完全無動效",
+      "detail": "EvaThemeViews.java 對 ambientFadeAnimator 補 33ms 限幀並於 carLite 直切背景消除雙層全屏 Alpha 疊繪；AT_AUTO_DEPLOY 改為 postOnAnimation 限幅幀推進（dt≤40ms）且 carLite 精簡至 2 環；MainActivity 錯峰 160ms/80ms 啟動、補 06/08 連動提示與 autoDeploy 性能匯總日誌。",
+      "source": "v171_at_field_option_a_playlist_persist_tls_hook",
+      "evidenceLevel": "A"
+    },
+    {
       "id": "FIX-197",
       "version": "3.33.170",
       "status": "已修復",
@@ -4976,11 +5020,19 @@
       "decision": "AT FIELD 三套樣式文件與 13 篇敘事作品零改動；非 Root Android 受系統限制，後台下載完成後自動拉起系統安裝確認介面。",
       "source": "v170_in_app_updater_emergency_overlay",
       "evidenceLevel": "PENDING_DEVICE_TEST"
+    },
+    {
+      "era": "V171 AT 力場與模糊底錯峰限幅＋播放列表記憶續播＋API 22 TLS 相容鉤子",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "依車機實測問題完成三項收口：方案 A（模糊底淡入限幀／carLite 單層直切＋錯峰啟動＋postOnAnimation dt≤40ms 幀推進與 2 環精簡＋autoDeploy 匯總日誌）；新增 ACTION_PLAY_LIST 持久化精選／歷史清單切換；補上 API < 26 複合 TrustManager 鉤子並修正 README 定位表述。",
+      "decision": "AT FIELD 三套主樣式文件與 13 篇敘事作品零改動；res/raw/lcl_extra_roots.pem 須由本地編譯環境置入真實公共根證書，未置入時自動回退系統默認 CA 庫。",
+      "source": "v171_at_field_option_a_playlist_persist_tls_hook",
+      "evidenceLevel": "PENDING_DEVICE_TEST"
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.170",
-    "versionCode": 33470,
+    "currentVersion": "3.33.171",
+    "versionCode": 33471,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {

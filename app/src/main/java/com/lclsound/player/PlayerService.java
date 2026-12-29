@@ -52,6 +52,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     public static final String ACTION_SLEEP_STATE = "com.lclsound.player.ACTION_SLEEP_STATE";
     public static final String ACTION_APPEND_QUEUE = "com.lclsound.player.APPEND_QUEUE";
     public static final String ACTION_PLAY_QUEUE_INDEX = "com.lclsound.player.PLAY_QUEUE_INDEX";
+    public static final String ACTION_PLAY_LIST = "com.lclsound.player.PLAY_LIST";
     public static final String ACTION_PLAY_TEMP_LIST = "com.lclsound.player.PLAY_TEMP_LIST";
     public static final String ACTION_REMOVE_QUEUE_INDEX = "com.lclsound.player.REMOVE_QUEUE_INDEX";
     public static final String ACTION_CLEAR_QUEUE = "com.lclsound.player.CLEAR_QUEUE";
@@ -525,6 +526,12 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 if (reqId > 0L) {
                     sendQueueResult(reqId, "append", true, added,
                             paths != null ? paths.size() : 0, "");
+                }
+            } else if (ACTION_PLAY_LIST.equals(action)) {
+                ArrayList<String> list = intent.getStringArrayListExtra("paths");
+                int selected = intent.getIntExtra("index", 0);
+                if (list != null && !list.isEmpty()) {
+                    playList(list, selected);
                 }
             } else if (ACTION_PLAY_TEMP_LIST.equals(action)) {
                 ArrayList<String> list = intent.getStringArrayListExtra("paths");

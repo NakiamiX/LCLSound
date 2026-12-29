@@ -22,7 +22,19 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.KeyStore;
+import java.security.cert.Certificate;
+import java.security.cert.CertificateException;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
+import java.util.Collection;
 import java.util.Locale;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocketFactory;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.TrustManagerFactory;
+import javax.net.ssl.X509TrustManager;
 
 /**
  * Lightweight zero-dependency GitHub Releases updater for LCL Sound.
@@ -45,6 +57,92 @@ public final class AppUpdateManager {
     private static volatile boolean checking = false;
     private static volatile boolean downloading = false;
     private static volatile boolean cancelRequested = false;
+    private static volatile SSLSocketFactory cachedCompatSslFactory = null;
+    private static volatile boolean compatSslAttempted = false;
+
+    /**
+     * On legacy Android 5.1.1 (API 22) devices missing newer public CA roots,
+     * loads optional bundled public root certificates from res/raw/lcl_extra_roots(.pem)
+     * and validates via a composite TrustManager (system default first, then bundled roots).
+     * Never disables certificate verification.
+     */
+    private static void applyCompatSsl(HttpURLConnection conn, Context appCtx) {
+        if (!(conn instanceof HttpsURLConnection) || appCtx == null) return;
+        if (Build.VERSION.SDK_INT >= 26) return;
+        SSLSocketFactory factory = getCompatSslFactory(appCtx);
+        if (factory != null) {
+            ((HttpsURLConnection) conn).setSSLSocketFactory(factory);
+        }
+    }
+
+    private static synchronized SSLSocketFactory getCompatSslFactory(Context appCtx) {
+        if (compatSslAttempted) return cachedCompatSslFactory;
+        compatSslAttempted = true;
+        try {
+            int rawId = appCtx.getResources().getIdentifier("lcl_extra_roots", "raw", appCtx.getPackageName());
+            if (rawId == 0) return null;
+            TrustManagerFactory sysTmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+            sysTmf.init((KeyStore) null);
+            final X509TrustManager sysTm = findX509TrustManager(sysTmf.getTrustManagers());
+            CertificateFactory cf = CertificateFactory.getInstance("X.509");
+            KeyStore extraKs = KeyStore.getInstance(KeyStore.getDefaultType());
+            extraKs.load(null, null);
+            int idx = 0;
+            InputStream is = appCtx.getResources().openRawResource(rawId);
+            try {
+                Collection<? extends Certificate> certs = cf.generateCertificates(is);
+                for (Certificate c : certs) {
+                    extraKs.setCertificateEntry("lcl_root_" + (idx++), c);
+                }
+            } finally {
+                try { is.close(); } catch (Exception ignored) {}
+            }
+            if (idx == 0) return null;
+            TrustManagerFactory extraTmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+            extraTmf.init(extraKs);
+            final X509TrustManager extraTm = findX509TrustManager(extraTmf.getTrustManagers());
+            if (extraTm == null) return null;
+            X509TrustManager composite = new X509TrustManager() {
+                @Override public void checkClientTrusted(X509Certificate[] chain, String authType) throws CertificateException {
+                    if (sysTm != null) sysTm.checkClientTrusted(chain, authType);
+                    else extraTm.checkClientTrusted(chain, authType);
+                }
+                @Override public void checkServerTrusted(X509Certificate[] chain, String authType) throws CertificateException {
+                    if (sysTm != null) {
+                        try {
+                            sysTm.checkServerTrusted(chain, authType);
+                            return;
+                        } catch (CertificateException ignored) {
+                            // Fallback to bundled public CA roots for legacy API 22 trust stores.
+                        }
+                    }
+                    extraTm.checkServerTrusted(chain, authType);
+                }
+                @Override public X509Certificate[] getAcceptedIssuers() {
+                    X509Certificate[] a = sysTm != null ? sysTm.getAcceptedIssuers() : new X509Certificate[0];
+                    X509Certificate[] b = extraTm.getAcceptedIssuers();
+                    X509Certificate[] out = new X509Certificate[a.length + b.length];
+                    System.arraycopy(a, 0, out, 0, a.length);
+                    System.arraycopy(b, 0, out, a.length, b.length);
+                    return out;
+                }
+            };
+            SSLContext sc = SSLContext.getInstance("TLS");
+            sc.init(null, new TrustManager[]{composite}, null);
+            cachedCompatSslFactory = sc.getSocketFactory();
+        } catch (Throwable ignored) {
+            cachedCompatSslFactory = null;
+        }
+        return cachedCompatSslFactory;
+    }
+
+    private static X509TrustManager findX509TrustManager(TrustManager[] tms) {
+        if (tms == null) return null;
+        for (TrustManager tm : tms) {
+            if (tm instanceof X509TrustManager) return (X509TrustManager) tm;
+        }
+        return null;
+    }
 
     public static final class UpdateInfo {
         public final String tagName;
@@ -136,6 +234,7 @@ public final class AppUpdateManager {
             try {
                 URL url = new URL(RELEASES_API);
                 conn = (HttpURLConnection) url.openConnection();
+                applyCompatSsl(conn, appCtx);
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(10000);
                 conn.setReadTimeout(12000);
@@ -257,6 +356,7 @@ public final class AppUpdateManager {
 
                 URL url = new URL(info.apkUrl);
                 conn = (HttpURLConnection) url.openConnection();
+                applyCompatSsl(conn, appCtx);
                 conn.setInstanceFollowRedirects(true);
                 conn.setConnectTimeout(15000);
                 conn.setReadTimeout(25000);

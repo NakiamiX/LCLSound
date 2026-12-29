@@ -1,3 +1,15 @@
+## 3.33.171 (33471) — 2026-12-28
+- **切歌 AT 力場與模糊底錯峰限幅優化（方案 A）**：
+  - `EvaThemeViews.java`：模糊底 `ambientFadeAnimator` 補上 `33ms` 限幀，`carLite` 輕量模式改為單層直切避免全屏 `1024×600` 雙層 Alpha 疊繪；`onPause` / `setAnimationsEnabled(false)` 同步取消淡入動畫。
+  - `AT_AUTO_DEPLOY` 改為 `postOnAnimation` 幀推進（單幀 `dt` 鉗制 `≤40ms`），避免低配車機切歌阻塞直接跳完吞動畫；`carLite` 精簡為 2 層八邊形環，並於結束時輸出單行 `autoDeploy` 性能匯總日誌。
+  - `MainActivity.java`：切歌觸發 AT 力場改為錯峰延遲（`carLite` `160ms` / `full` `80ms`）並於 `onPause` 取消待執行任務；開啟 `06` 自動力場但關閉 `08` 總動效時彈出明確提示。
+- **播放列表記憶續播**：
+  - `PlayerService.java` 新增 `ACTION_PLAY_LIST` 並路由至 `playList()`；將「精選全部出擊」、精選單曲點擊與歷史清單切換統一改為持久化寫入當前播放列表，關閉重啟 App 後自動續播該列表。
+- **Android 5.1.1（API 22）檢查更新 TLS 根證書相容鉤子**：
+  - `AppUpdateManager.java` 於 API < 26 新增複合 `X509TrustManager`（系統 CA 優先，可選讀取 `res/raw/lcl_extra_roots.pem` 公共根證書，保留完整證書校驗）。
+- **文檔修正**：更新 `README.md` 摘要至 `V171`，並修正開篇關於卸載原播放器的表述。
+- **保護邊界**：AT Field 三套主樣式文件與 13 篇敘事作品零改動。
+
 ## 3.33.170 (33470) — 2026-12-24
 - **應用內零依賴更新器（`FIX-197`）**：
   - 新增 `AppUpdateManager.java` 與零依賴 `UpdateApkProvider.java`，對接 GitHub Releases API 自動區分 `full` / `carLite` 包；Manifest 補 `REQUEST_INSTALL_PACKAGES` 與 `UpdateApkProvider`（API 24+ `content://`，API 22 `file://`）。

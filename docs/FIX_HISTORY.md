@@ -4,6 +4,9 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
+| `FIX-200` | Android 5.1.1 車機檢查更新報 `Trust anchor for certification path not found` | `3.33.171` | `AppUpdateManager` 於 API < 26 新增複合 `X509TrustManager` 鉤子（系統 CA 優先，可選讀取 `res/raw/lcl_extra_roots.pem`） | 待實機驗收 | `v171_at_field_option_a_playlist_persist_tls_hook` |
+| `FIX-199` | 切換至精選全部出擊後關閉重啟會重置回出擊序列 | `3.33.171` | 新增 `PlayerService.ACTION_PLAY_LIST` 並改接精選全部出擊、單曲與歷史清單切換，持久化至 `PlaybackPrefs` 自動續播 | 待實機驗收 | `v171_at_field_option_a_playlist_persist_tls_hook` |
+| `FIX-198` | 車機開啟模糊底＋切歌自動 AT 力場時切歌卡頓甚至完全無動效 | `3.33.171` | `ambientFadeAnimator` 限幀 `33ms`（`carLite` 單層直切）、`AT_AUTO_DEPLOY` 改 `postOnAnimation`（`dt≤40ms`）與 2 環精簡、錯峰啟動＋性能匯總日誌 | 待實機驗收 | `v171_at_field_option_a_playlist_persist_tls_hook` |
 | `FIX-174` | 右上角固定紅色明日香 NERV 徽標，切換至 `EVA-00`/`EVA-01` 時串色 | `3.33.154` | 套用原遮罩補齊「原作三人」與「三機專屬」雙系列共 6 枚透明 WebP 徽標，新增 `KEY_NERV_BADGE_MODE` 與 `SECTOR 02` 第 10 項即時切換 | 待構建與實機驗收 | `v154_dual_series_nerv_badges` |
 | `FIX-173` | 死海文書「修復日誌」卡片左窄欄擠壓標題，與「版本迭代」排版層級不一致 | `3.33.153` | `addFixCard()` 改為與 `addVersionCard()` 一致的全寬標題 → `[狀態徽章] 版本號` → 詳情正文垂直堆疊排版 | 已修復（實機驗收） | `v153_theme2_baseline_closure_and_fix_card_layout` |
 | `FIX-172` | V151 三機截圖顯示 `EVA-01` 底欄偏暗、進度條缺紫綠呼應，`01/02` 反光弧偏弱且豎屏折行歌詞略偏右 | `3.33.152` | 提亮 `EVA-01` `strokeMuted` 至 `argb(175,132,86,224)` 並啟用紫→綠進度條；補 `01/02` 唱片暗色分隔環與微提反光弧；豎屏選中歌詞左右 padding 對稱 `dp(18)` | 已修復（實機驗收） | `v152_secondary_ui_and_screenshot_polish` |

@@ -86,6 +86,11 @@ public final class EvaThemeViews {
         private final Paint unit01LogoPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final RectF unit01LogoDst = new RectF();
         private boolean ambientBlurEnabled = true;
+        private boolean carLiteMode = false;
+        private long lastAmbientFadeFrameMs = 0L;
+        public void setCarLiteMode(boolean enabled) {
+            this.carLiteMode = enabled;
+        }
         private int ambientAccentColor = COLOR_PURPLE;
         private int safeTop = 0;
         private int safeBottom = 0;
@@ -298,7 +303,8 @@ public final class EvaThemeViews {
                 ambientFadeAnimator.cancel();
                 ambientFadeAnimator = null;
             }
-            if (ambientBlurEnabled && (ambientBlurBitmap != null || ambientStyle != AMBIENT_STYLE_BLUR)
+            if (!carLiteMode && animationsEnabled && ambientBlurEnabled
+                    && (ambientBlurBitmap != null || ambientStyle != AMBIENT_STYLE_BLUR)
                     && ambientBlurBitmap != next) {
                 prevAmbientBlurBitmap = ambientBlurBitmap;
                 prevAmbientAccentColor = ambientAccentColor;
@@ -307,15 +313,24 @@ public final class EvaThemeViews {
                 ambientAccentColor = nextAccent;
                 ambientSecondaryColor = nextSecondary;
                 ambientFadeProgress = 0f;
+                lastAmbientFadeFrameMs = 0L;
                 ambientFadeAnimator = ValueAnimator.ofFloat(0f, 1f);
                 ambientFadeAnimator.setDuration(AMBIENT_CROSSFADE_MS);
                 ambientFadeAnimator.setInterpolator(new DecelerateInterpolator(1.6f));
                 ambientFadeAnimator.addUpdateListener(anim -> {
-                    ambientFadeProgress = (Float) anim.getAnimatedValue();
-                    if (ambientFadeProgress >= 0.995f) {
+                    float v = (Float) anim.getAnimatedValue();
+                    if (v >= 0.995f) {
                         ambientFadeProgress = 1f;
                         prevAmbientBlurBitmap = null;
+                        invalidate();
+                        return;
                     }
+                    long nowMs = android.os.SystemClock.elapsedRealtime();
+                    if (lastAmbientFadeFrameMs != 0L && (nowMs - lastAmbientFadeFrameMs < AMBIENT_MIN_FRAME_MS)) {
+                        return;
+                    }
+                    lastAmbientFadeFrameMs = nowMs;
+                    ambientFadeProgress = v;
                     invalidate();
                 });
                 ambientFadeAnimator.start();
@@ -756,6 +771,12 @@ public final class EvaThemeViews {
 
         public void setAnimationsEnabled(boolean enabled) {
             this.animationsEnabled = enabled;
+            if (!enabled && ambientFadeAnimator != null) {
+                ambientFadeAnimator.cancel();
+                ambientFadeAnimator = null;
+                ambientFadeProgress = 1f;
+                prevAmbientBlurBitmap = null;
+            }
             syncAmbientAuraAnimator();
             updateEmergencyAnimator();
         }
@@ -1462,6 +1483,7 @@ public final class EvaThemeViews {
         public interface AtFieldInteractionListener {
             void onAtFieldHandoff();
             void onAtFieldDeployPerf(int frames, long totalMs, long avgFrameMs, long maxFrameMs);
+            void onAtFieldAutoDeployPerf(int frames, long totalMs, long maxDtMs, boolean carLite);
             void onAtFieldChargeComplete();
         }
 
@@ -1522,6 +1544,46 @@ public final class EvaThemeViews {
         // V137: one cached sparse membrane mesh; rebuilt only when the View size changes.
         private final Path atMembranePath = new Path();
         private final Path atBarrierClipPath = new Path();
+        private static final long AT_AUTO_MAX_DT_MS = 40L;
+        private final DecelerateInterpolator atAutoInterpolator = new DecelerateInterpolator(2.2f);
+        private int atAutoGen = 0;
+        private long atAutoElapsedMs = 0L;
+        private long atAutoDurationMs = 460L;
+        private long atAutoLastTickMs = 0L;
+        private long atAutoWallStartMs = 0L;
+        private long atAutoMaxDtMs = 0L;
+        private int atAutoFrames = 0;
+        private final Runnable atAutoDeployTickRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (atState != AT_AUTO_DEPLOY || atAutoGen != atGeneration) return;
+                if (!isShown() || getWindowVisibility() != View.VISIBLE) {
+                    resetAtField();
+                    return;
+                }
+                long now = android.os.SystemClock.elapsedRealtime();
+                long rawDt = (atAutoLastTickMs == 0L) ? 16L : Math.max(1L, now - atAutoLastTickMs);
+                atAutoLastTickMs = now;
+                if (rawDt > atAutoMaxDtMs) atAutoMaxDtMs = rawDt;
+                long clampedDt = Math.min(rawDt, AT_AUTO_MAX_DT_MS);
+                atAutoElapsedMs += clampedDt;
+                atAutoFrames++;
+                float t = Math.min(1f, atAutoElapsedMs / (float) Math.max(1L, atAutoDurationMs));
+                if (t >= 0.995f) {
+                    long totalWallMs = Math.max(1L, now - atAutoWallStartMs);
+                    if (atListener != null) {
+                        atListener.onAtFieldAutoDeployPerf(atAutoFrames, totalWallMs, atAutoMaxDtMs, minFrameIntervalMs >= 30L);
+                    }
+                    atState = AT_IDLE;
+                    atFieldProgress = 0f;
+                    invalidate();
+                    return;
+                }
+                atFieldProgress = atAutoInterpolator.getInterpolation(t);
+                invalidate();
+                postOnAnimation(this);
+            }
+        };
         private final Runnable atArmedTimeoutRunnable = () -> {
             if (atState == AT_ARMED) {
                 resetAtField();
@@ -1790,6 +1852,7 @@ public final class EvaThemeViews {
             atGeneration++;
             removeCallbacks(atArmedTimeoutRunnable);
             removeCallbacks(atChargeTickRunnable);
+            removeCallbacks(atAutoDeployTickRunnable);
             if (atFieldAnimator != null) {
                 atFieldAnimator.cancel();
                 atFieldAnimator = null;
@@ -1817,6 +1880,7 @@ public final class EvaThemeViews {
             final int gen = ++atGeneration;
             removeCallbacks(atArmedTimeoutRunnable);
             removeCallbacks(atChargeTickRunnable);
+            removeCallbacks(atAutoDeployTickRunnable);
             if (atFieldAnimator != null) atFieldAnimator.cancel();
             atFillPaint.setStyle(Paint.Style.FILL);
             atStrokePaint.setStyle(Paint.Style.STROKE);
@@ -1860,6 +1924,7 @@ public final class EvaThemeViews {
             atGeneration++;
             removeCallbacks(atArmedTimeoutRunnable);
             removeCallbacks(atChargeTickRunnable);
+            removeCallbacks(atAutoDeployTickRunnable);
             if (atFieldAnimator != null) atFieldAnimator.cancel();
             atFillPaint.setStyle(Paint.Style.FILL);
             atStrokePaint.setStyle(Paint.Style.STROKE);
@@ -1929,6 +1994,7 @@ public final class EvaThemeViews {
             final int gen = ++atGeneration;
             removeCallbacks(atArmedTimeoutRunnable);
             removeCallbacks(atChargeTickRunnable);
+            removeCallbacks(atAutoDeployTickRunnable);
             if (atFieldAnimator != null) atFieldAnimator.cancel();
             atFillPaint.setStyle(Paint.Style.FILL);
             atStrokePaint.setStyle(Paint.Style.STROKE);
@@ -1936,28 +2002,15 @@ public final class EvaThemeViews {
             atFieldProgress = 0.02f;
             atChargeProgress = 0f;
             lastAtFrameElapsedMs = 0L;
+            atAutoGen = gen;
+            atAutoElapsedMs = 0L;
+            atAutoDurationMs = (minFrameIntervalMs >= 30L) ? 600L : 460L;
+            atAutoLastTickMs = 0L;
+            atAutoWallStartMs = now;
+            atAutoMaxDtMs = 0L;
+            atAutoFrames = 0;
             invalidate();
-            atFieldAnimator = ValueAnimator.ofFloat(0f, 1f);
-            atFieldAnimator.setDuration((minFrameIntervalMs >= 30L) ? 600L : 460L);
-            atFieldAnimator.setInterpolator(new DecelerateInterpolator(2.2f));
-            atFieldAnimator.addUpdateListener(anim -> {
-                if (gen != atGeneration || !isShown()) return;
-                float val = (Float) anim.getAnimatedValue();
-                if (val >= 0.995f) {
-                    atState = AT_IDLE;
-                    atFieldProgress = 0f;
-                    invalidate();
-                    return;
-                }
-                long frameNow = android.os.SystemClock.elapsedRealtime();
-                if (lastAtFrameElapsedMs != 0L && (frameNow - lastAtFrameElapsedMs < minFrameIntervalMs)) {
-                    return;
-                }
-                lastAtFrameElapsedMs = frameNow;
-                atFieldProgress = val;
-                invalidate();
-            });
-            atFieldAnimator.start();
+            postOnAnimation(atAutoDeployTickRunnable);
         }
 
                 /** Accessibility / explicit deploy helper when already ARMED. */
@@ -1966,6 +2019,7 @@ public final class EvaThemeViews {
             if (!isShown() || getWindowVisibility() != View.VISIBLE) return;
             removeCallbacks(atArmedTimeoutRunnable);
             removeCallbacks(atChargeTickRunnable);
+            removeCallbacks(atAutoDeployTickRunnable);
             if (atFieldAnimator != null) atFieldAnimator.cancel();
             // Accessibility/armed short-tap deploy is not a completed hold; no LONG_PRESS haptic.
             atHapticFired = false;
@@ -2515,7 +2569,8 @@ public final class EvaThemeViews {
                         atFillPaint.setColor(Color.argb(Math.round(flash * 52f), 255, emergencyMode ? 210 : 244, emergencyMode ? 190 : 206));
                         canvas.drawCircle(cx, cy, coverR * (1.02f + p * 1.15f), atFillPaint);
                     }
-                    for (int k = 0; k < 4; k++) {
+                    final int ringCount = (minFrameIntervalMs >= 30L) ? 2 : 4;
+                    for (int k = 0; k < ringCount; k++) {
                         float delay = k * 0.08f;
                         float local = (p - delay) / (1f - delay);
                         if (local <= 0f || local >= 1f) continue;

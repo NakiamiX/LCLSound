@@ -1,3 +1,4 @@
+- **V171 (`3.33.171` / `33471`, 2026-12-28)**: `FIX-198` 方案 A 優化模糊底淡入與切歌 AT 力場（`33ms` 限幀／`carLite` 單層直切／`postOnAnimation` `dt≤40ms`／錯峰 `160ms/80ms`／2 環精簡／`autoDeploy` 日誌）；`FIX-199` 新增 `ACTION_PLAY_LIST` 持久化精選全部出擊與歷史清單切換；`FIX-200` `AppUpdateManager` 補 API < 26 複合 `X509TrustManager` 鉤子；更新 `README.md` 摘要並修正開篇表述；`CRC32=8D43C3B9`。
 - **V166 (`3.33.170` / `33470`, 2026-12-24)**: `FIX-188` 背景靜態 Shader 快取複用＋`30fps` 限幀；`FIX-189` 模糊底依 flavor 分級（`full` 升級 `64×64`、`carLite` 維持 `32×32`）；AT FIELD 與 13 篇敘事零改動。
 - **V165 (`3.33.165` / `33465`, 2026-12-23)**: `FIX-187` 補齊下一首 `TrackMeta` 元數據、本地歌詞預解析（6 項 LRU 含 `lastModified` 校驗）及洗牌袋跨輪銜接（`pendingNextCycleFirst`）；AT FIELD 與 13 篇敘事零改動。
 - **V164 (`3.33.164` / `33464`, 2026-12-23)**: `FIX-185` 亂序 Fisher-Yates 洗牌袋＋64 條歷史棧＋單曲循環計數／兜底＋`nextPath` 廣播；`FIX-186` 後台靜默預熱下一首 `32×32` 模糊底與雙主色（0ms 命中 LRU）；AT FIELD 與 13 篇敘事零改動。
