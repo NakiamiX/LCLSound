@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.177",
-  "currentVersionCode": 33477,
+  "currentVersion": "3.33.202",
+  "currentVersionCode": 33502,
   "integrity": {
-    "expectedVersions": 155,
-    "expectedFixes": 224,
-    "expectedTimeline": 94,
+    "expectedVersions": 180,
+    "expectedFixes": 262,
+    "expectedTimeline": 105,
     "anchorVersions": [
       "0.3",
       "0.4 Lyrics",
@@ -27,15 +27,382 @@
       "3.33.174",
       "3.33.175",
       "3.33.176",
-      "3.33.177"
+      "3.33.177",
+      "3.33.178",
+      "3.33.179",
+      "3.33.180",
+      "3.33.181",
+      "3.33.182",
+      "3.33.183",
+      "3.33.184",
+      "3.33.185",
+      "3.33.186",
+      "3.33.187",
+      "3.33.188",
+      "3.33.189",
+      "3.33.190",
+      "3.33.191",
+      "3.33.192",
+      "3.33.193",
+      "3.33.194",
+      "3.33.195",
+      "3.33.196",
+      "3.33.197",
+      "3.33.198",
+      "3.33.199",
+      "3.33.200",
+      "3.33.201",
+      "3.33.202"
     ],
-    "crc32": "1F7E11E1",
-    "versionCount": 155,
-    "fixCount": 224,
-    "timelineCount": 94,
-    "canonicalBytes": 258469
+    "crc32": "E4BC2631",
+    "versionCount": 180,
+    "fixCount": 262,
+    "timelineCount": 105,
+    "canonicalBytes": 302978
   },
   "versions": [
+    {
+      "version": "3.33.202",
+      "versionCode": 33502,
+      "date": "2026-12-30",
+      "status": "RELEASED",
+      "title": "V202 車機 AT 力場預烘焙加速層（方案 2）、開關聯動、診斷日誌與移除長按提示詞",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "新增 theme/BakedAtFieldCache.java：車機端（carLite / minFrameIntervalMs>=30ms）預烘焙 512×512 透明八邊形力場紋理（單張約 1 MB、依 style/emergency 復用、detach 釋放），以 Matrix 縮放＋旋轉＋alpha 合成取代每幀全屏多層矢量 overdraw。",
+        "MainActivity.java：選擇任意非「關閉」的 AT 力場樣式時自動聯動開啟「07 // LCL 同步環與歌詞動效」，避免被車機輕量協議靜默攔死；carLite 切歌錯峰延遲調至 220ms。",
+        "診斷日誌：切歌觸發/跳過原因（path/shown/anim/auto）與效能（baked/frames/totalMs/maxDtMs）寫入 SECTOR 05 生命週期日誌；移除 EvaThemeViews 內對 Classic/Breach 異常的靜默吞沒並補 Log.w。",
+        "移除點按封面後顯示的「長按展開 // HOLD」提示詞。"
+      ]
+    },
+    {
+      "version": "3.33.201",
+      "versionCode": 33501,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V201 車機全材質對齊（方案 B）、設定頁文案 EVA 精簡、底部版本區改隨頁滾動、補齊 API 22 公開 CA 根證書",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "方案 B 開放 carLite 全部 4 套唱片外圈與按鍵材質及非經典頂欄/底部滑出抽屜互動（解除 MainActivity、EvaThemeViews、RingMaterialDrawableFactory 共 18 處限制），同時保留低內存保護（AMBIENT_BLUR_SIZE=32、歌詞行動畫門檻）。",
+        "設定頁 SECTOR 01–05 文案全面 EVA 風格化並移除所有括號註釋詞；SECTOR 02 標題計數更新為 7項（full）/ 8項（carLite）。",
+        "MainActivity.java：將底部 verFooter（版本號、更新檢查、ICON ARCHIVE）由固定區域移入 ScrollView body 最末尾，解決車機 1024×600 展開扇區嚴重遮擋問題。",
+        "新增 app/src/main/res/raw/lcl_extra_roots.pem（8,715 bytes，內建 5 張公開標準 CA 根證書：DigiCert Global Root G2、USERTrust RSA、Sectigo R46、ISRG Root X1、GlobalSign R3），修復 Android 5.1.1 車機檢查更新 CertPathValidatorException，全程不關閉 TLS 校驗。"
+      ]
+    },
+    {
+      "version": "3.33.200",
+      "versionCode": 33500,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V200 封版：預設視覺升級、三機編號對齊、液態玻璃跳幀與恢復卡頓修復、設定頁精簡與 GitHub 文檔齊備",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "PlaybackPrefs.java：背景氛圍預設改為 1（流光極光，修正註解）、唱片外圈預設改為 1（液態玻璃）、機器主題預設改為 0（EVA-00 蒼藍）。",
+        "LclPalette.java / UiThemeSpec.java / EvaThemeViews.java / MainActivity.java：三機內部數字 ID 正式對齊真實機體編號（0=EVA-00、1=EVA-01、2=EVA-02），DEFAULT_THEME_ID 改為 ID_UNIT_00。",
+        "EvaThemeViews.java：修復液態玻璃（ringStyle=1）旋轉一圈線條跳幀——bezelSpecAngle 改單調 while 歸一化，SweepGradient 端點改對稱連續過渡；新增 resetRotationClock() 並鉗制單幀 delta ∈ [-4.5f, +4.5f]。",
+        "MainActivity.java：onResume() 重置唱片旋轉時鐘並延遲 64ms 恢復背景動效、轉盤動畫與 uiTicker；onPause() 取消待執行回呼並重置時鐘，解決背景切回與解鎖瞬間卡頓。",
+        "MainActivity.java 設定頁精簡：SECTOR 02 由 10 項精簡為 6 項（full）/ 7 項（carLite）——移除右上角 NERV 徽標與常駐 EMERGENCY 警戒條紋，夜航護眼濾鏡僅保留於 carLite，合併背景氛圍與切歌 AT 力場為四選一控制；SECTOR 03 移除獨立 LRCLIB 開關（自動聯網歌詞內建開啟）並重編號。",
+        "全面更新 README.md（GitHub 展示版）、ARCHITECTURE.md、REFACTOR_AUDIT.md、CHANGELOG.md、docs/VERSION_HISTORY.md、docs/FIX_HISTORY.md、HISTORY_AUDIT.md，新增 REFACTOR_REPORT.md、TEST_REPORT.md、VISUAL_REGRESSION_REPORT.md。"
+      ]
+    },
+    {
+      "version": "3.33.199",
+      "versionCode": 33499,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V199 重構實質接線收口與重複舊程式碼清理",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "PlayerService.java：刪除冗餘舊 PowerManager.WakeLock 欄位與手動建立邏輯，acquireWakeLock() / releaseWakeLock() 全面改由 WakeLockController 承接（帶 10 分鐘上限與冪等保護）。",
+        "AppUpdateManager.java：刪除重複內聯 Flavor 判斷，改由 UpdateFlavorGuard.matchesCurrentFlavor() 統一嚴格校驗 full / carLite 更新包。",
+        "MainActivity.java 與 ui/LyricsSyncHelper.java：將 LyricsSyncHelper 上下界對齊真實 PlaybackPrefs.MAX_LYRIC_OFFSET_MS（±120,000 ms），並由 adjustLyricOffset() 直接呼叫 LyricsSyncHelper.nudgeOffsetMs()；同步更新對應 JUnit 斷言。",
+        "將 V198（Stage 3B）標記為 VERIFIED / 已驗收通過。程式碼重構階段全部收口，僅餘 V200 文檔與基線封版。"
+      ]
+    },
+    {
+      "version": "3.33.198",
+      "versionCode": 33498,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V198 重構 Stage 3B 完成全模組分層收口與 23 個 JVM 單測案例",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "將 V197（Stage 3A）更新為 VERIFIED / 已驗收通過。",
+        "新增 media/MediaTransportActions.java 統一集中 PlayerService 全部 25 個 ACTION_* 常數（字串值 100% 不變）。",
+        "新增純 Java 模組：ui/LyricsSyncHelper.java、update/UpdateFlavorGuard.java（嚴格防跨 Flavor 誤裝）、data/TrackFilterHelper.java，並補齊對應 3 套 JUnit 單元測試（全專案累計 6 個測試類 / 23 個 @Test 案例）。",
+        "新增 ARCHITECTURE.md 並同步更新 REFACTOR_AUDIT.md，宣告漸進式分層架構 Stage 0 → Stage 3B 全部完成收口。"
+      ]
+    },
+    {
+      "version": "3.33.197",
+      "versionCode": 33497,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V197 重構 Stage 3A（MainActivity 格式化層與死海文書主題常數抽離＋單測擴充）",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "將已通過測試驗收的 3.33.196（Stage 2）在死海文書與台帳中更新為 VERIFIED / 已驗收通過。",
+        "Stage 3A（MainActivity）：抽離純 Java 工具類 ui/PlayerFormatters.java（formatMs / formatScanCount / formatOffsetLabel），並新增 PlayerFormattersTest.java（3 組斷言案例，累計 17 個 JVM 單測案例）。",
+        "Stage 3A（DeadSeaScrollsDialog full）：抽離 flavor 專屬 ui/DeadSeaScrollsTheme.java，不影響 carLite 輕量佔位類別；主介面與死海文書視覺/互動零改動。"
+      ]
+    },
+    {
+      "version": "3.33.196",
+      "versionCode": 33496,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V196 重構 Stage 2（抽離 theme 調色盤與材質工廠）並更新死海文書歷史驗收狀態",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "死海文書狀態全面更新：將已通過構建與實機驗收的 3.33.188–3.33.195 版本狀態統一標記為 VERIFIED（已實機驗收通過），同步更新 docs/FIX_HISTORY.md 與 docs/VERSION_HISTORY.md。",
+        "Stage 2：從 EvaThemeViews.java 抽離純常數 theme/LclPalette.java 與零 Context 洩漏的 theme/RingMaterialDrawableFactory.java（makeButtonDrawable / makeTopPadDrawable / makeChipDrawable / makeDrawerDrawable）。",
+        "EvaThemeViews.java 保留同名靜態轉發入口與公開色彩常數，全專案呼叫端零改動、視覺渲染像素級一致。"
+      ]
+    },
+    {
+      "version": "3.33.195",
+      "versionCode": 33495,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V195 重構 Stage 0 + Stage 1（JUnit 測試護網＋純 Java 播放狀態機與 WakeLock 控制器）",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "Stage 0：app/build.gradle 新增僅限測試範圍的 testImplementation 'junit:junit:4.13.2'（零運行時 APK 體積增加，API 22 無影響）；新增 PlaybackStateMachineTest.java（9 個核心狀態機/焦點/競態斷言測試）與 LyricsParserTest.java（5 個 LRC/BOM/多時間戳/無時間標籤解析測試）。",
+        "Stage 1：新增零 Android 依賴的 player/PlaybackStateMachine.java（IDLE/INITIALIZED/PREPARING/PREPARED/PLAYING/PAUSED/STOPPED/ERROR/RELEASED 與 userPaused/focusPaused/pendingPlay/delayedFocusPending 單一入口）及 player/WakeLockController.java（帶 10 分鐘上限與冪等保護）。",
+        "零回歸接入 PlayerService.java（完整保留 Api26AudioFocus、audioFocusRequest、:playback 進程與全部 V193/V194 視覺修復）；新增 REFACTOR_AUDIT.md 記錄真實行數與驗證邊界。"
+      ]
+    },
+    {
+      "version": "3.33.194",
+      "versionCode": 33494,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V194 修復暴走模式頂欄復現遮擋唱片與播放核按鈕未聯動緊急紅",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "修復非經典模式進入暴走模式（emergencyMode）時，MagiHudBackgroundView.useAltTopBar 與 MainActivity.hideTopBar 因額外判斷 !emergencyMode / !combat 導致左上角斜切銘牌突然復現並遮擋 V193 放大唱片的問題。",
+        "修復非經典模式進入暴走模式後，底部中央播放核按鈕仍停留在機體原色（如零號機藍）而未聯動 COLOR_EMERGENCY_RED 緊急紅色的配色割裂問題。",
+        "完整保留經典模式（ringStyle == 0）、CarLite、V193 有機融合唱片比例與 GPT stage1-stage2-fixed 全部修復。"
+      ]
+    },
+    {
+      "version": "3.33.193",
+      "versionCode": 33493,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V193 基於 stage1-stage2-fixed 釋放橫屏鉗制並有機融合封面與外圈",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "完整保留 GPT stage1-stage2-fixed（3.33.192）全部播放生命週期、AudioFocusRequest、SQLite user_paused、記憶體歌詞解析、更新器加固與 SHA 鎖定 CI 工作流改動。",
+        "修正橫屏非經典模式唱片放大被 maxR 靜默鉗制的根因：新增 altLandNoTopBar 釋放已隱藏頂欄的 badgeBottom（38.6dp + 10dp），topLimit 改為 safeTop + 10dp，bottomLimit 下放至 h * 0.790f - 6dp，bracketPad 降至 6dp，landScale 升至 0.335f，並以右側欄起點 w * 0.415f - 18dp 保護不重疊，中心光學居中。",
+        "消除封面與外圈之間的空心寬縫（橫屏原為 0.78 vs 1.00）：非經典模式（ringStyle 1/2/3）統一改為有機緊密貼合比例，液態玻璃 coverR=0.935f（外圈 0.942f~1.018f）、懸浮光暈 coverR=0.960f（光帶 0.976f）、冷冽陶瓷 coverR=0.930f（瓷緣 0.938f~1.016f），並柔化封面邊緣內描邊。",
+        "完整保留經典模式（ringStyle == 0）、CarLite、超矮分屏與豎屏經典幾何參數不變。"
+      ]
+    },
+    {
+      "version": "3.33.192",
+      "versionCode": 33492,
+      "date": "2026-12-29",
+      "status": "VERIFIED",
+      "title": "設定頁改為底部滑入動效、抽屜補 ⚙ 入口、出擊序列共用來源條與橫屏封面放大",
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "items": [
+        "非經典外圈材質（ringStyle 1/2/3）下，設定抽屜開關動畫由原本右上角 NERV 縮放改為與播放清單一致的底部平滑滑入／滑出（320ms 開／220ms 收）。",
+        "統一抽屜頂欄 tabRow 新增 ⚙ 設定按鈕（位於關閉 ✕ 左側），與底欄上劃手勢互補。",
+        "將 drawerSourceBanner（當前播放來源）提升至 tabRow 下方共用位置，於「出擊序列」與「精選檔案」兩頁同步顯示（檔案庫頁自動隱藏）。",
+        "橫屏非經典模式因頂欄已清空，將左側唱片圓盤比例放大約 14%（0.276→0.315）並微幅上移（0.448→0.422）以保持視覺和諧；經典與 carLite 維持原比例。"
+      ]
+    },
+    {
+      "version": "3.33.191",
+      "versionCode": 33491,
+      "date": "2026-12-29",
+      "status": "VERIFIED",
+      "title": "非經典模式清空頂欄＋底欄上劃開設定＋全套懸浮圓角抽屜統一",
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "items": [
+        "非經典外圈材質（ringStyle 1/2/3）徹底移除頂欄左右 LOGO 與 NERV 徽標；新增底欄區域上劃手勢開啟設定頁（避開底部 28dp 系統手勢區防誤觸桌面），經典（0）、carLite 與緊急模式維持原樣。",
+        "統一豎屏播放清單抽屜（plPanel）為與設定抽屜一致的置中懸浮圓角大卡（左右留白對稱），並移除內層 drawerPanel 重疊的藍色 45° 斜切套娃框。",
+        "新增 EvaThemeViews.makeRingMatchedChipDrawable()，將 Tab、關閉鍵、追蹤同步、解除序列、最近／常聽／定位／全部出擊、來源條與 SECTOR 01–05 全數統一為對應圓角材質。",
+        "統一「出擊序列」與「精選檔案」標題列內距、字號與按鈕間距節奏；來源條配色鎖定當前機體主色。"
+      ]
+    },
+    {
+      "version": "3.33.190",
+      "versionCode": 33490,
+      "date": "2026-12-29",
+      "status": "VERIFIED",
+      "title": "頂欄材質聯動融合、抽屜樣式與景深退讓動效進化、移除主介面歌名長按編輯",
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "items": [
+        "同步合入 V189_fixed 修復：applyCombatAndEmergencyState() 補齊 ringStyle 與 uiDp 局部變數宣告。",
+        "頂欄 LOGO 與右上角 NERV 徽標隨 ringStyle 智慧聯動：經典（0）保留原味斜切徽章；液態玻璃（1）／冷冽陶瓷（3）採用無中線極簡磨砂／陶瓷同高雙底座；懸浮光暈（2）徹底去框，僅留純淨浮字與裸標。",
+        "抽屜樣式與動效進化：播放清單／設定抽屜隨 ringStyle 切換圓角與材質邊框；展開時背景主播放器輕微景深退後（scale 0.965、alpha 0.72，320ms 開／220ms 收）；豎屏底部清單抽屜新增置中拖拽條支援下滑跟手關閉。",
+        "依使用者指示移除主介面點擊／長按歌名編輯曲目資訊，保留播放清單內長按編輯入口；carLite 車機輕量版自動跳過非經典材質與背景縮放動效。"
+      ]
+    },
+    {
+      "version": "3.33.189",
+      "versionCode": 33489,
+      "date": "2026-12-29",
+      "status": "VERIFIED",
+      "title": "外圈三材質精修、隱藏內圈衝突弧線與統一左下角通常待機按鍵",
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "items": [
+        "修復底部左側 btnCombat（「通常待機」）在切換非經典材質時仍殘留斜切機甲框的問題，接入 makeRingMatchedButtonDrawable()。",
+        "非經典外圈材質（ringStyle 1/2/3）隱藏內圈經典機甲分段弧線、中圈細線與快速轉動約束環，避免新舊風格打架。",
+        "精修「液態玻璃」（ringStyle=1）：外環收窄至 3.2dp 高透折射帶並配雙道高光折線；播放鍵改為深色半透玻璃底提升白圖示對比度。",
+        "精修「冷冽陶瓷」（ringStyle=3）：外環改為 6.5dp 亮白階梯釉面與內凹陰影線；播放鍵改為深色陶瓷底配亮白瓷邊，拉開與液態玻璃的材質差與圖示清晰度。"
+      ]
+    },
+    {
+      "version": "3.33.188",
+      "versionCode": 33488,
+      "date": "2026-12-29",
+      "status": "VERIFIED",
+      "title": "修復 V187 EvaThemeViews 環樣式欄位歸屬錯誤導致的編譯失敗",
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "items": [
+        "將誤置於 MagiHudBackgroundView 內的 ringStyle 與 altRing* 欄位（共 7 行／9 個符號）移回正確的 LclSyncTurntableView 類別內，解決 compileFullReleaseJavaWithJavac 62 處找不到符號錯誤。",
+        "完整保留 V187 四套外圈與配套底欄按鍵材質及全部既有功能。"
+      ]
+    },
+    {
+      "version": "3.33.187",
+      "versionCode": 33487,
+      "date": "2026-12-29",
+      "status": "等待使用者回饋",
+      "title": "新增三套可切換唱片外圈與配套底欄按鍵材質（保留經典機械）",
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "items": [
+        "保留原有「經典機械」為預設（0），新增「液態玻璃」（1）、「懸浮光暈」（2）、「冷冽陶瓷」（3）三套純原生 Canvas 程序化材質。",
+        "底部全部控制按鍵與播放核按鈕同步連動切換為配套材質（零新增圖片／字體／第三方依賴）。",
+        "設定頁 05B 新增 4 選 1 即時切換列，與既有 00／01／02 三機配色自由組合（3 × 4 = 12 種搭配）；carLite 車機模式自動維持輕量經典繪製。"
+      ]
+    },
+    {
+      "version": "3.33.186",
+      "versionCode": 33486,
+      "date": "2026-12-29",
+      "status": "等待使用者回饋",
+      "title": "修復紅色主題轉圈跳幀卡頓與刻度批次快取優化",
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "items": [
+        "修復 LclSyncTurntableView 的 haloAngle 與 bezelSpecAngle 角度取模跳變 Bug（原本 outerArcAngle*1.35f／-discRotation*0.14f 每滿 360° 會瞬間回跳），改用獨立連續累加 haloSweepAngle／bezelSpecAngle 實現無縫順滑旋轉。",
+        "將外層藍寶石表圈 60 格刻度與 EVA-02／EVA-00 內層旋轉 60 格刻度全部合批快取為 Path（由每幀 120 次 drawLine 降為 5 次 drawPath）。",
+        "新增外圈 0.75dp 柔白玻璃倒角細邊，進一步提升通透層次質感；其餘維持 V185 不動。"
+      ]
+    },
+    {
+      "version": "3.33.185",
+      "versionCode": 33485,
+      "date": "2026-12-29",
+      "status": "等待使用者回饋",
+      "title": "唱片外圈四層藍寶石玻璃表圈與微細刻度升級",
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "items": [
+        "LclSyncTurntableView 新增零配置快取的四層藍寶石玻璃表圈：內凹暗影槽、緩動高光曲面玻璃環（SweepGradient）、無數字 60 格極細精密刻度環與內側金屬細邊。",
+        "收窄柔化 EVA-01 外層紫弧（3.2dp→2.0dp、alpha=202），與玻璃高光和微細刻度層次協調不搶戲。",
+        "三主題自動切換高光與刻度質感（00 冰藍／01 銀紫／02 緋紅），carLite 自動跳過以保流暢；柔光模糊與 V184 工程加固完整保留。"
+      ]
+    },
+    {
+      "version": "3.33.184",
+      "versionCode": 33484,
+      "date": "2026-12-29",
+      "status": "等待使用者回饋",
+      "title": "方向 B 工程收尾：CI Actions SHA 鎖定、PR/Push 檢查門禁、靜態腳本與手動封面緩存總量上限",
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "items": [
+        "鎖定 .github/workflows/release.yml 內四個官方 Actions 至已驗證的 40 位 commit SHA（checkout / setup-java / upload-artifact / download-artifact），並加入靜態校驗與 lintFullRelease 門禁。",
+        "新增唯讀 .github/workflows/ci.yml（push/PR 觸發，零 Secrets）執行歸檔校驗、靜態語法檢查與雙 flavor Debug 編譯／Lint。",
+        "新增 scripts/ci-static-check.py 自動驗證全部 Java 括號平衡、:playback 進程宣告、版本號一致性與禁止 @main/@master 可變分支引用。",
+        "MainActivity.java 新增 pruneManualCoversCache()，為 manual_covers 目錄設定 48 MB 總量上限並自動清理最舊圖片與逾時 .tmp 檔。",
+        "完整保留 V183 全部視覺、設定頁編號修復與柔光模糊原始參數。"
+      ]
+    },
+    {
+      "version": "3.33.183",
+      "versionCode": 33483,
+      "date": "2026-12-29",
+      "status": "等待使用者回饋",
+      "title": "修復設定頁三機卡片右上角編號錯亂",
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "items": [
+        "修正 MainActivity.java 設定頁 unitBadges 誤顯示持久化 s.id（0=02、1=00、2=01）的問題，改為正確顯示機體編號 00／01／02。",
+        "完整保留 V182 全部功能與視覺參數（含已還原的柔光模糊原始參數）。"
+      ]
+    },
+    {
+      "version": "3.33.182",
+      "versionCode": 33482,
+      "date": "2026-12-29",
+      "status": "等待使用者回饋",
+      "title": "還原「柔光模糊」原始通透參數",
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "items": [
+        "依使用者要求還原「柔光模糊」環境底圖至原始參數（blur alpha=155、washPaint=argb(56,4,4,8)、暗角=0.74x/alpha 115），移除 V180 過度壓暗處理。",
+        "完整保留 V181 其餘全部改動（底欄無外框、鎖定三機主色、移除平塗六角貼紙、CI 權限拆分、跨進程狀態廣播）。"
+      ]
+    },
+    {
+      "version": "3.33.181",
+      "versionCode": 33481,
+      "date": "2026-12-29",
+      "status": "等待使用者回饋",
+      "title": "合體收官版（含 V181 細節統一 + V182 工程加固）：頂部徽章柔化、跨進程狀態廣播與 CI 權限拆分",
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "items": [
+        "V181 視覺細節：柔化左上角 LCL Sound 徽章下方警示條（常態縮窄至 3.0dp、降低透明度至 145 並連動三機色），緊急模式保留完整醒目度。",
+        "V182 跨進程狀態加固：PlayerService.sendState() 新增廣播 userPaused 與 focusPaused 即時權威狀態，降低跨進程 SharedPreferences 讀舊值風險。",
+        "V182 CI 權限最小化拆分：.github/workflows/release.yml 拆分為 build-and-verify（contents: read，持簽名 Secrets）與 publish-release（contents: write，零簽名 Secrets）。",
+        "完整保留 V180 全部五項主播放頁減法重整、AT Field 三套渲染器與 13 篇敘事。"
+      ]
+    },
+    {
+      "version": "3.33.180",
+      "versionCode": 33480,
+      "date": "2026-12-29",
+      "status": "等待使用者回饋",
+      "title": "主播放頁通透減法重整：鎖定三機主色、移除 Canvas 底欄大框與六角貼紙、恢復 OLED 純黑層次",
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "items": [
+        "鎖定三機主題主色不再被封面吸色覆蓋，解決 EVA-01 播放核八角框與底欄按鈕被暖色封面染成泥褐色的問題。",
+        "移除 EvaThemeViews 內直接繪製於 Canvas 的底欄切角大框，改由乾淨的 OLED 暗黑漸層承托控制區。",
+        "移除唱片背後生硬的平塗六角貼紙，保留乾淨大唱片與內層金屬高光細環。",
+        "壓低環境模糊底圖至局域柔和暈染，恢復 OLED 純黑底色並提亮副標題與前後句歌詞可讀性。",
+        "收斂 SlantedLyricBarDrawable 左側指示條至 2.6dp 與低透明漸層底色，降低視覺噪聲。"
+      ]
+    },
+    {
+      "version": "3.33.179",
+      "versionCode": 33479,
+      "date": "2026-12-29",
+      "status": "等待使用者回饋",
+      "title": "實機截圖視覺回滾修復：圓角六角玻璃外環、通透 OLED 深黑背景與無嵌套底欄",
+      "contributor": "訓練員 / Gemini・哈基米貓娘",
+      "items": [
+        "擴大唱片六角玻璃外環半徑至 1.24x 並加入圓角路徑效果，柔和邊框光澤，徹底消除裁切圓環與生硬線框。",
+        "壓低環境模糊底圖透明度並加深 OLED 暗角遮罩，修復暖色封面把整屏染成灰褐色的問題，恢復歌詞與標題對比度。",
+        "移除 bottomDockBar 多餘的切角外框背景，改為透明直落 OLED 漸層底部，消除雙層嵌套框體與按鍵貼邊裁切。"
+      ]
+    },
+    {
+      "version": "3.33.178",
+      "versionCode": 33478,
+      "date": "2026-12-29",
+      "status": "等待使用者回饋",
+      "title": "MAGI 2.0 視覺規範全階段落地：通透六角玻璃唱片環、柔緩背景呼吸與煙燻玻璃控制台",
+      "items": [
+        "P1/P5 唱片與三主題分化：LclSyncTurntableView 新增快取複用（零 onDraw 配置）的半透六角玻璃外環與金屬高光內細邊，依 00 蒼藍（冷白精密）／01 懸浮（紫綠光韻）／02 紅蓮（銳利橙紅）切換質感（carLite 自動停用保幀率）。",
+        "P2 背景呼吸與切歌過渡：AMBIENT_CROSSFADE_MS 由 200ms 調整為 750ms（符合 600–900ms 規範），ambientAuraAnimator 呼吸週期統一至 8 秒（符合 6–10s 規範），維持後台預處理零每幀模糊。",
+        "P4 播放控制台：bottomBar 統一套用輕透煙燻玻璃 GlassPanelDrawable，保持播放／暫停核最高視覺優先級與全部既有功能按鈕不變。",
+        "完整保留 V177 全部編譯修復、安全加固與歌詞保護；AT Field 三套主渲染器、PlayerService (:playback) 與 13 篇敘事零改動。"
+      ],
+      "contributors": "訓練員 / Gemini・哈基米貓娘",
+      "source": "v178_magi2_visual_spec_p0_p5",
+      "evidenceLevel": "A"
+    },
     {
       "version": "3.33.177",
       "versionCode": 33477,
@@ -2696,6 +3063,320 @@
   ],
   "fixes": [
     {
+      "id": "FIX-V202-01",
+      "version": "3.33.202",
+      "title": "車機端切歌 AT 力場被輕量模式動效開關攔死且全屏矢量繪製過重、異常靜默吞沒",
+      "detail": "新增 BakedAtFieldCache 預烘焙紋理加速層；選 AT 樣式自動聯動開啟動效；補齊觸發/跳過/異常日誌；移除封面點按後的「長按展開 // HOLD」提示詞。",
+      "evidenceLevel": "DEVICE_REPORTED"
+    },
+    {
+      "id": "FIX-V201-01",
+      "version": "3.33.201",
+      "title": "車機端缺少外圈材質選項、設定頁括號文案冗長、固定底部版本區遮擋及 API 22 更新 HTTPS 憑證失敗",
+      "detail": "解除 carLite 外圈材質與非經典互動限制（方案 B）；移除設定頁全部括號註釋詞；verFooter 移入 ScrollView body；補齊 res/raw/lcl_extra_roots.pem 公開根證書供 AppUpdateManager 組合 TrustManager 驗證。",
+      "evidenceLevel": "DEVICE_REPORTED"
+    },
+    {
+      "id": "FIX-V200-01",
+      "version": "3.33.200",
+      "title": "液態玻璃一圈線條跳幀、背景/解鎖恢復卡頓、三機編號錯位與設定頁冗餘選項",
+      "detail": "對齊 0=EVA-00/1=EVA-01/2=EVA-02 並升級三項預設值；改單調角度歸一化與對稱 SweepGradient 消除跳幀；新增 resetRotationClock() 與 64ms 延遲恢復消除卡頓；精簡 SECTOR 02（10→6/7 項）與 SECTOR 03 冗餘 LRCLIB 開關。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V199-01",
+      "version": "3.33.199",
+      "title": "已抽離模組存在旁掛重複邏輯且 LyricsSyncHelper 上限與既有設定不一致",
+      "detail": "清除 PlayerService 冗餘 wakeLock 欄位改用 WakeLockController、清除 AppUpdateManager 內聯 Flavor 判斷改用 UpdateFlavorGuard、對齊 LyricsSyncHelper ±120s 上限並接入 MainActivity.adjustLyricOffset()。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V198-01",
+      "version": "3.33.198",
+      "title": "廣播動作常數、歌詞同步鉗制、Flavor 更新校驗與曲目過濾缺少獨立模組與單測",
+      "detail": "Stage 3B 新增 media/MediaTransportActions、ui/LyricsSyncHelper、update/UpdateFlavorGuard、data/TrackFilterHelper 及對應 JUnit 測試，並輸出 ARCHITECTURE.md。",
+      "evidenceLevel": "VERIFIED"
+    },
+    {
+      "id": "FIX-V197-01",
+      "version": "3.33.197",
+      "title": "MainActivity 與 DeadSeaScrollsDialog 缺乏獨立可測的 UI 格式化與主題常數層",
+      "detail": "Stage 3A 抽離 ui/PlayerFormatters.java（含 PlayerFormattersTest）與 full flavor 專屬 ui/DeadSeaScrollsTheme.java，由原類別保留 1 行轉發與同名常數，零回歸風險。",
+      "evidenceLevel": "VERIFIED"
+    },
+    {
+      "id": "FIX-V196-01",
+      "version": "3.33.196",
+      "title": "EvaThemeViews 過度集中色彩常數與多材質 Drawable 工廠，不利後續維護",
+      "detail": "Stage 2 將色彩常數抽離至 com.lclsound.player.theme.LclPalette，將 4 個 ringStyle Drawable 工廠抽離至 RingMaterialDrawableFactory，並由 EvaThemeViews 保持 1 行轉發相容。",
+      "evidenceLevel": "VERIFIED"
+    },
+    {
+      "id": "FIX-V195-01",
+      "version": "3.33.195",
+      "title": "專案缺乏 JVM 單元測試護網與獨立可測的純 Java 播放狀態機",
+      "detail": "依重構任務書可行性方案完成 Stage 0（JUnit 4.13.2 + 兩套核心單測）與 Stage 1 安全首刀（PlaybackStateMachine + WakeLockController），並修正 LyricsParserTest 以對齊 parseText() 對非標準標籤的實際回退行為。",
+      "evidenceLevel": "VERIFIED"
+    },
+    {
+      "id": "FIX-V194-01",
+      "version": "3.33.194",
+      "title": "非經典模式暴走狀態頂欄復現重疊唱片且播放核按鈕未同步緊急紅",
+      "detail": "1000212123.jpg 實拍發現：非經典模式切入暴走模式後，useAltTopBar 仍帶 !emergencyMode、hideTopBar 仍帶 !isCombatMode()&&!isEmergencyStripes()，導致已隱藏的頂欄復現壓住放大唱片；同時 applyCombatAndEmergencyState() 未更新 btnPlay 背景色，令中央播放核按鈕維持原機體色。V194 統一頂欄隱藏條件並補齊 btnPlay 緊急紅聯動。",
+      "evidenceLevel": "VERIFIED"
+    },
+    {
+      "id": "FIX-V193-01",
+      "version": "3.33.193",
+      "title": "橫屏非經典模式唱片遭隱形頂欄鉗制且封面與外圈間距過寬顯得割裂",
+      "detail": "V192 雖將 landScale 提高至 0.315f，但 topLimit 仍保留已隱藏頂欄的 badgeBottom (38.6dp) + 10dp 且 bracketPad 為 10dp，導致 maxR 鉗制回原尺寸；同時橫屏 coverR=0.78f 相對 outerR=1.00~1.052f 留下過寬空心環縫，使封面與外圈視覺割裂。V193 基於 stage1-stage2-fixed 同步釋放頂欄空間、光學居中，並收緊非經典三套材質的 coverR 與外圈半徑，實現整體有機融合。",
+      "evidenceLevel": "VERIFIED"
+    },
+    {
+      "id": "FIX-252",
+      "version": "3.33.192",
+      "title": "設定頁上劃開啟仍從右上角縮放展開 & 出擊序列缺少當前播放來源條",
+      "detail": "非經典模式下 openSettingsDrawer()/closeSettingsDrawer() 仍執行右上角 pivot 縮放，與底部上劃手勢方向不符；且 drawerSourceBanner 僅掛載於 favPage。V192 改為底部滑入／滑出並將來源條提升為兩頁共用。",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-251",
+      "version": "3.33.191",
+      "title": "播放清單抽屜雙層異形套娃框與內外部控件風格分裂",
+      "detail": "V190 中 plPanel 改為圓角外框後未同步清除內層 drawerPanel 的斜切描邊，且豎屏未置中、內部全部按鍵仍為 45° 斜切框。V191 移除內層嵌套描邊、統一置中懸浮圓角大卡，並透過 makeRingMatchedChipDrawable() 統一全套抽屜控件材質。",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-250",
+      "version": "3.33.190",
+      "title": "同步 V189 applyCombatAndEmergencyState() 局部變數作用域修復",
+      "detail": "將使用者驗證過的 ringStyle 與 uiDp 兩行局部變數宣告合入基線代碼，根除 V189 原始包在 applyCombatAndEmergencyState() 的 3 處找不到符號編譯錯誤。",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-249",
+      "version": "3.33.189",
+      "title": "btnCombat 未隨外圈材質切換 & 液態玻璃/陶瓷材質過厚偏灰",
+      "detail": "MainActivity.applyUiTheme() 中 btnCombat 無條件調用 makeThemeButtonBg() 導致與其餘三顆膠囊按鍵外觀不一致；EvaThemeViews 液態玻璃環寬 7.5dp 且播放鍵填充過於不透明，陶瓷與玻璃視覺接近。V189 統一接入 makeRingMatchedButtonDrawable()、隱藏非經典模式的內圈機甲弧線，並重調玻璃與陶瓷的層次與播放鍵對比度。",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-248",
+      "version": "3.33.188",
+      "status": "待實機驗收",
+      "title": "V187 EvaThemeViews.java 環樣式 9 個欄位誤置於 MagiHudBackgroundView 導致編譯失敗",
+      "detail": "將 ringStyle、altRingPaint、altRingGlowPaint、altRingShader、altRingBodyShader、altRingCachedCx/Cy/R/Key 移至 LclSyncTurntableView 類別內。",
+      "source": "v188_fix_ringstyle_field_scope",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-247",
+      "version": "3.33.187",
+      "status": "待實機驗收",
+      "title": "唱片外圈與底欄按鍵缺少多材質主題自由切換能力",
+      "detail": "新增 PlaybackPrefs.KEY_RING_STYLE（0..3）、LclSyncTurntableView.setRingStyle()、EvaThemeViews.makeRingMatchedButtonDrawable() 與設定頁 05B 四選一即時切換列。",
+      "source": "v187_multi_ring_and_dock_materials",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-246",
+      "version": "3.33.186",
+      "status": "待實機驗收",
+      "title": "EVA-02 紅色主題每幀執行 120 次 drawLine 造成轉圈掉幀",
+      "detail": "將藍寶石表圈 60 格刻度與 EVA-02／EVA-00 內層 60 格旋轉刻度全部快取合批為 Path（每幀僅 5 次 drawPath）。",
+      "source": "v186_smooth_turntable_rotation",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-245",
+      "version": "3.33.186",
+      "status": "待實機驗收",
+      "title": "轉盤光暈與玻璃高光角度每轉一圈發生瞬間回跳（紅色主題最明顯）",
+      "detail": "將 outerArcAngle*1.35f、tickAngle*0.75f、-discRotation*0.42f 與 -discRotation*0.14f 改為獨立 mod-360 累加的 haloSweepAngle 與 bezelSpecAngle。",
+      "source": "v186_smooth_turntable_rotation",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-244",
+      "version": "3.33.185",
+      "status": "待實機驗收",
+      "title": "唱片外圈弧線偏粗平塗，缺少通透玻璃厚度與精密機械層次",
+      "detail": "新增快取 bezelSpecShader（SweepGradient）、bezelGrooveShader（RadialGradient）與復用 COS_6/SIN_6 之 60 格極細刻度環，並收窄 EVA-01 外弧。",
+      "source": "v185_sapphire_bezel_outer_ring",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-243",
+      "version": "3.33.184",
+      "status": "待實機驗收",
+      "title": "manual_covers 目錄僅限制單檔 8 MB，缺乏總容量上限",
+      "detail": "MainActivity 新增 pruneManualCoversCache()，以 48 MB 總量上限自動按修改時間淘汰舊圖並清理逾時 .tmp。",
+      "source": "v184_engineering_closeout",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-242",
+      "version": "3.33.184",
+      "status": "待實機驗收",
+      "title": "CI 缺乏 PR/Push 自動化檢查與 lint 門禁",
+      "detail": "新增 .github/workflows/ci.yml 與 scripts/ci-static-check.py，並在 release.yml 加入靜態門禁與 lintFullRelease。",
+      "source": "v184_engineering_closeout",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-241",
+      "version": "3.33.184",
+      "status": "待實機驗收",
+      "title": "release.yml 官方 Actions 仍使用可變 @v4 標籤",
+      "detail": "將 checkout / setup-java / upload-artifact / download-artifact 鎖定至已驗證之 40 位 commit SHA。",
+      "source": "v184_engineering_closeout",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-240",
+      "version": "3.33.183",
+      "status": "待實機驗收",
+      "title": "設定頁 UNIT 00／UNIT 02 卡片右上角顯示錯誤編號（01／00）",
+      "detail": "MainActivity.java unitBadges[k] 由 String.format(\"0%d\", s.id) 改為依 ID_UNIT_00/02 映射顯示 \"00\"/\"01\"/\"02\"。",
+      "source": "v183_fix_unit_card_badge_numbers",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-239",
+      "version": "3.33.182",
+      "status": "待實機驗收",
+      "title": "V180 過度壓暗柔光模糊底圖導致專輯氛圍感喪失",
+      "detail": "EvaThemeViews 將柔光模糊參數還原至原始 alpha=155、washPaint=argb(56,4,4,8)、徑向暗角 centerY=0.44h/radius=0.74x/alpha=115。",
+      "source": "v182_restore_soft_blur_ambient",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-238",
+      "version": "3.33.181",
+      "status": "待實機驗收",
+      "title": "release.yml 構建簽名 Secrets 與 contents: write 寫權限共處同一 Job",
+      "detail": "拆分為 build-and-verify（contents: read）與 publish-release（contents: write，無簽名 Secrets），透過 1 天暫存 artifact 傳遞已校驗產物。",
+      "source": "v181_consolidated_polish_and_hardening",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-237",
+      "version": "3.33.181",
+      "status": "待實機驗收",
+      "title": "跨進程暫停／失焦權威狀態僅依賴本地狀態推斷",
+      "detail": "PlayerService.sendState() 隨廣播下發即時 userPaused 與 focusPaused，由 :playback 權威進程同步。",
+      "source": "v181_consolidated_polish_and_hardening",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-236",
+      "version": "3.33.181",
+      "status": "待實機驗收",
+      "title": "常態下左上角徽章警示條視覺過重、與深黑 OLED 背景略顯割裂",
+      "detail": "非緊急模式下警示條高度由 4.6dp 收至 3.0dp、alpha 調至 145 並連動三機主題色。",
+      "source": "v181_consolidated_polish_and_hardening",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-235",
+      "version": "3.33.180",
+      "status": "待實機驗收",
+      "title": "SlantedLyricBarDrawable 螢光指示條過寬過亮干擾閱讀",
+      "detail": "左側斜條由 4.6dp 收窄至 2.6dp，水平漸層填色 alpha 由 62/20 降至 30/10。",
+      "source": "v180_oled_subtractive_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-234",
+      "version": "3.33.180",
+      "status": "待實機驗收",
+      "title": "暖色與街景封面模糊底圖整屏發渾，副標題與上下歌詞對比度偏低",
+      "detail": "環境模糊 alpha 96→54、washPaint 122→168、徑向暗角收緊至 0.56x/alpha 232，並提亮非當前歌詞與 lyricStatusView 色階。",
+      "source": "v180_oled_subtractive_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-233",
+      "version": "3.33.180",
+      "status": "待實機驗收",
+      "title": "唱片背後平塗六角外環視覺像貼紙，破壞唱片一體感",
+      "detail": "移除 hexRimPath 平塗六角框，僅保留 outerR*1.015f 的 0.85dp 柔白金屬細邊。",
+      "source": "v180_oled_subtractive_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-232",
+      "version": "3.33.180",
+      "status": "待實機驗收",
+      "title": "EvaThemeViews Canvas 底欄切角大框導致雙層框體貼邊擁擠",
+      "detail": "移除第 1382 行繪製之 bottom dock frame，讓控制按鍵直接呼吸於 OLED 漸層底部之上。",
+      "source": "v180_oled_subtractive_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-231",
+      "version": "3.33.180",
+      "status": "待實機驗收",
+      "title": "EVA-01 玻璃模式下被封面吸色覆蓋，播放鍵與按鈕描邊染成泥褐色",
+      "detail": "MainActivity.applyUiTheme() 改為鎖定 unitAccent，不再以 hudBg.getAmbientAccentColor() 覆蓋機體主色。",
+      "source": "v180_oled_subtractive_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-230",
+      "version": "3.33.179",
+      "status": "待實機驗收",
+      "title": "底部控制台雙層嵌套外框貼邊裁切內部按鍵",
+      "detail": "MainActivity.applyUiTheme() 將 bottomDockBar 背景改為 Color.TRANSPARENT，讓內部按鍵直接呼吸於 OLED 漸層底部之上。",
+      "source": "v179_real_device_visual_fix",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-229",
+      "version": "3.33.179",
+      "status": "待實機驗收",
+      "title": "暖色封面環境模糊底圖過亮導致全屏發灰、歌詞對比度下降",
+      "detail": "EvaThemeViews 將環境模糊 alpha 由 155 降至 96、washPaint 加深至 argb(122,5,5,10)、徑向暗角外沿加深至 argb(185,0,0,0)。",
+      "source": "v179_real_device_visual_fix",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-228",
+      "version": "3.33.179",
+      "status": "待實機驗收",
+      "title": "唱片六角玻璃外環半徑過緊裁切圓環且線條尖銳刺眼",
+      "detail": "hexR 由 1.135x 擴至 1.24x，新增快取 CornerPathEffect(18dp) 圓角，填充 alpha 降至 18、描邊改為柔白混合低透明 1dp。",
+      "source": "v179_real_device_visual_fix",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-227",
+      "version": "3.33.178",
+      "status": "待實機驗收",
+      "title": "底部播放控制台缺少統一煙燻玻璃材質層次",
+      "detail": "bottomDockBar 套用低透明度 GlassPanelDrawable 並隨三機主題令牌連動。",
+      "source": "v178_magi2_visual_spec_p0_p5",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-226",
+      "version": "3.33.178",
+      "status": "待實機驗收",
+      "title": "背景切歌過渡偏快（200ms）且呼吸週期未對齊規範",
+      "detail": "AMBIENT_CROSSFADE_MS 調至 750ms，ambientAuraAnimator 統一為 8000ms 柔緩呼吸。",
+      "source": "v178_magi2_visual_spec_p0_p5",
+      "evidenceLevel": "A"
+    },
+    {
+      "id": "FIX-225",
+      "version": "3.33.178",
+      "status": "待實機驗收",
+      "title": "主播放頁黑胶外圍缺少通透六角玻璃與三機邊緣光韻層次",
+      "detail": "LclSyncTurntableView 新增零配置快取 hexRimPath／金屬內細邊，full 端開啟、carLite 降級。",
+      "source": "v178_magi2_visual_spec_p0_p5",
+      "evidenceLevel": "A"
+    },
+    {
       "id": "FIX-224",
       "version": "3.33.177",
       "status": "待實機驗收",
@@ -4647,6 +5328,86 @@
   ],
   "timeline": [
     {
+      "era": "V188 · 2026-12-29",
+      "actor": "訓練員 / Gemini・哈基米貓娘",
+      "summary": "依編譯報錯修復 EvaThemeViews.java 中環樣式欄位誤置類別的問題（62 處找不到符號）。",
+      "decision": "其餘 V187 程式碼、四套材質與工程基線完全不變。",
+      "source": "v188_fix_ringstyle_field_scope",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V187 · 2026-12-29",
+      "actor": "訓練員 / Gemini・哈基米貓娘",
+      "summary": "依確認方案保留原有經典機械外圈，新增液態玻璃、懸浮光暈、冷冽陶瓷三套外圈與配套底欄按鍵材質。",
+      "decision": "全部採純原生 Canvas Shader 預快取繪製，零新增圖片資源；carLite 保持輕量模式不增加負擔。",
+      "source": "v187_multi_ring_and_dock_materials",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V186 · 2026-12-29",
+      "actor": "訓練員 / Gemini・哈基米貓娘",
+      "summary": "針對實機回饋修復紅色主題轉圈跳幀與繪製卡頓：消除角度回跳 Bug，並將 120 次每幀 drawLine 刻度合批快取為 Path。",
+      "decision": "同步補上 0.75dp 外層玻璃倒角細邊強化通透質感，其餘維持 V185 不變。",
+      "source": "v186_smooth_turntable_rotation",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V185 · 2026-12-29",
+      "actor": "訓練員 / Gemini・哈基米貓娘",
+      "summary": "依確認方案在方向 B 工程收尾基礎上落地唱片外圈四層藍寶石玻璃表圈與精密微刻度試版。",
+      "decision": "零每幀配置、carLite 自動降級，不改動背景柔光模糊與其他既有邏輯。",
+      "source": "v185_sapphire_bezel_outer_ring",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V184 · 2026-12-29",
+      "actor": "訓練員 / Gemini・哈基米貓娘",
+      "summary": "依方向 B 計劃完成工程底盤收尾：CI Actions SHA 鎖定、新增 ci.yml 與靜態檢查門禁、manual_covers 48 MB 總量上限。",
+      "decision": "不觸碰視覺與播放邏輯，先把防翻車機制與緩存邊界補齊，準備進入專輯封面外環質感設計。",
+      "source": "v184_engineering_closeout",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V183 · 2026-12-29",
+      "actor": "訓練員 / Gemini・哈基米貓娘",
+      "summary": "修復設定頁三機卡片右上角編號與機體名稱不符的 Bug。",
+      "decision": "保留 V182 柔光模糊還原值與其餘所有改動不變。",
+      "source": "v183_fix_unit_card_badge_numbers",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V182 · 2026-12-29",
+      "actor": "訓練員 / Gemini・哈基米貓娘",
+      "summary": "依使用者明確指示將「柔光模糊」背景參數完整還原回原始通透值，不再過度壓暗為純黑底。",
+      "decision": "保留專輯環境光呼吸質感與 V181 其餘改動，不擅自修改未要求的區域。",
+      "source": "v182_restore_soft_blur_ambient",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V181 · 2026-12-29",
+      "actor": "訓練員 / Gemini・哈基米貓娘",
+      "summary": "依使用者要求將 V181 視覺細節與 V182 工程加固一次併入交付，減少重複編譯與實機測試成本。",
+      "decision": "保留 V180 主視覺減法基線，同步完成警示條收斂、跨進程暫停狀態廣播與 release.yml 權限拆分。",
+      "source": "v181_consolidated_polish_and_hardening",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V180 · 2026-12-29",
+      "actor": "訓練員 / Gemini・哈基米貓娘",
+      "summary": "針對真機截圖進行主播放頁通透減法重整：鎖定三機主色、移除 Canvas 底欄大框與六角貼紙、恢復 OLED 純黑與歌詞對比度。",
+      "decision": "先徹底清除視覺干擾與色相污染，待真機驗收後再推進 V181 細節統一與 V182 工程加固。",
+      "source": "v180_oled_subtractive_cleanup",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V179 · 2026-12-29",
+      "actor": "訓練員 / Gemini・哈基米貓娘",
+      "summary": "依真機截圖回饋修正六角玻璃外環裁切、背景發灰低對比與底欄嵌套外框三項視覺退化。",
+      "decision": "六角外環改圓角 1.24x 低透明、背景恢復 OLED 深黑對比、移除 bottomDockBar 嵌套框體。",
+      "source": "v179_real_device_visual_fix",
+      "evidenceLevel": "A"
+    },
+    {
       "era": "V137.1 ABSOLUTE BARRIER 視覺精修",
       "actor": "ChatGPT・白龍娘 / 訓練員",
       "summary": "讓六邊形膜面隨八邊形屏障從唱片中心向外生成，補足完整屏障的穩定展示，再平滑交接歌詞。",
@@ -5397,11 +6158,19 @@
       "decision": "零新增第三方依賴；AT Field 三套主渲染器與 13 篇敘事零改動。",
       "source": "v177_compile_fix_and_muse_audit_hardening",
       "evidenceLevel": "A"
+    },
+    {
+      "era": "V178 MAGI 2.0 視覺規範全階段落地（P0–P5）",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "依 MAGI 2.0 最終視覺規範一次落地通透六角玻璃唱片環、750ms 切歌過渡／8 秒呼吸背景與煙燻玻璃控制台。",
+      "decision": "零第三方依賴；carLite 自動降級；AT Field 與 13 篇敘事零改動。",
+      "source": "v178_magi2_visual_spec_p0_p5",
+      "evidenceLevel": "A"
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.177",
-    "versionCode": 33477,
+    "currentVersion": "3.33.202",
+    "versionCode": 33502,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {

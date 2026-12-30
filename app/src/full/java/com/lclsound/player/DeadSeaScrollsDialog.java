@@ -1,5 +1,7 @@
 package com.lclsound.player;
 
+import com.lclsound.player.ui.DeadSeaScrollsTheme;
+
 import android.app.Activity;
 import android.app.Dialog;
 import android.graphics.Color;
@@ -41,23 +43,23 @@ public final class DeadSeaScrollsDialog {
         if (!carLowResMode) return baseSp;
         return baseSp < 10f ? (baseSp + 2.0f) : (baseSp + 1.5f);
     }
-    private static final int TAB_VERSIONS = 0;
-    private static final int TAB_FIXES = 1;
-    private static final int TAB_TIMELINE = 2;
-    private static final int TAB_STATUS = 3;
-    private static final int TAB_RUNTIME = 4;
+    private static final int TAB_VERSIONS = DeadSeaScrollsTheme.TAB_VERSIONS;
+    private static final int TAB_FIXES = DeadSeaScrollsTheme.TAB_FIXES;
+    private static final int TAB_TIMELINE = DeadSeaScrollsTheme.TAB_TIMELINE;
+    private static final int TAB_STATUS = DeadSeaScrollsTheme.TAB_STATUS;
+    private static final int TAB_RUNTIME = DeadSeaScrollsTheme.TAB_RUNTIME;
 
-    private static final int COLOR_BG = Color.argb(246, 10, 9, 18);
-    private static final int COLOR_CARD_BG = Color.argb(210, 18, 16, 26);
-    private static final int COLOR_AMBER = Color.rgb(238, 174, 72);
-    private static final int COLOR_AMBER_SOFT = Color.rgb(236, 198, 122);
-    private static final int COLOR_VIOLET = Color.rgb(122, 86, 206);
-    private static final int COLOR_GREEN = Color.rgb(72, 232, 122);
-    private static final int COLOR_TEXT = Color.rgb(228, 224, 240);
-    private static final int COLOR_MUTED = Color.rgb(156, 148, 184);
-    private static final int COLOR_NERV_RED = Color.rgb(218, 52, 68);
-    private static final int COLOR_NERV_RED_SOFT = Color.rgb(242, 118, 126);
-    private static final int COLOR_ALERT_BG = Color.argb(220, 28, 12, 18);
+    private static final int COLOR_BG = DeadSeaScrollsTheme.COLOR_BG;
+    private static final int COLOR_CARD_BG = DeadSeaScrollsTheme.COLOR_CARD_BG;
+    private static final int COLOR_AMBER = DeadSeaScrollsTheme.COLOR_AMBER;
+    private static final int COLOR_AMBER_SOFT = DeadSeaScrollsTheme.COLOR_AMBER_SOFT;
+    private static final int COLOR_VIOLET = DeadSeaScrollsTheme.COLOR_VIOLET;
+    private static final int COLOR_GREEN = DeadSeaScrollsTheme.COLOR_GREEN;
+    private static final int COLOR_TEXT = DeadSeaScrollsTheme.COLOR_TEXT;
+    private static final int COLOR_MUTED = DeadSeaScrollsTheme.COLOR_MUTED;
+    private static final int COLOR_NERV_RED = DeadSeaScrollsTheme.COLOR_NERV_RED;
+    private static final int COLOR_NERV_RED_SOFT = DeadSeaScrollsTheme.COLOR_NERV_RED_SOFT;
+    private static final int COLOR_ALERT_BG = DeadSeaScrollsTheme.COLOR_ALERT_BG;
 
     private static Dialog sActiveDialog = null;
     private static int sActiveTab = TAB_VERSIONS;

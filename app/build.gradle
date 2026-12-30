@@ -24,8 +24,8 @@ android {
         applicationId 'com.lclsound.player'
         minSdk 22
         targetSdk 28
-        versionCode 33477
-        versionName '3.33.177'
+        versionCode 33502
+        versionName '3.33.202'
     }
 
     signingConfigs {
@@ -78,4 +78,8 @@ android {
         // Google Play's targetSdk >= 33 policy does not apply to this sideloaded release.
         disable 'ExpiredTargetSdkVersion'
     }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
 }

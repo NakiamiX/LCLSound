@@ -1,5 +1,8 @@
 package com.lclsound.player;
 
+import com.lclsound.player.theme.LclPalette;
+import com.lclsound.player.theme.RingMaterialDrawableFactory;
+
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.view.animation.DecelerateInterpolator;
@@ -10,6 +13,7 @@ import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.CornerPathEffect;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
@@ -39,28 +43,28 @@ import java.util.Random;
  */
 public final class EvaThemeViews {
 
-    public static final int THEME_MAGI_3 = 0;
-    public static final int THEME_MAGI_2 = 1;
-    public static final int THEME_FLOATING_COCKPIT = 2;
+    public static final int THEME_MAGI_3 = LclPalette.THEME_MAGI_3;
+    public static final int THEME_MAGI_2 = LclPalette.THEME_MAGI_2;
+    public static final int THEME_FLOATING_COCKPIT = LclPalette.THEME_FLOATING_COCKPIT;
 
-    public static final int COLOR_BG_OLED = Color.rgb(4, 4, 7);
-    public static final int COLOR_PANEL = Color.rgb(13, 11, 22);
-    public static final int COLOR_PURPLE = Color.rgb(148, 74, 255);
-    public static final int COLOR_PURPLE_DIM = Color.rgb(66, 40, 118);
-    public static final int COLOR_GREEN = Color.rgb(57, 255, 20);
-    public static final int COLOR_AMBER = Color.rgb(245, 166, 35);
-    public static final int COLOR_EMERGENCY_RED = Color.rgb(236, 48, 56);
-    public static final int COLOR_TEXT_MUTED = Color.rgb(148, 142, 176);
+    public static final int COLOR_BG_OLED = LclPalette.COLOR_BG_OLED;
+    public static final int COLOR_PANEL = LclPalette.COLOR_PANEL;
+    public static final int COLOR_PURPLE = LclPalette.COLOR_PURPLE;
+    public static final int COLOR_PURPLE_DIM = LclPalette.COLOR_PURPLE_DIM;
+    public static final int COLOR_GREEN = LclPalette.COLOR_GREEN;
+    public static final int COLOR_AMBER = LclPalette.COLOR_AMBER;
+    public static final int COLOR_EMERGENCY_RED = LclPalette.COLOR_EMERGENCY_RED;
+    public static final int COLOR_TEXT_MUTED = LclPalette.COLOR_TEXT_MUTED;
     // EVA-02 紅蓮 (THEME_MAGI_3 = 0)
-    public static final int COLOR_UNIT02_BG = Color.rgb(10, 6, 8);
-    public static final int COLOR_UNIT02_PRIMARY = Color.rgb(255, 59, 48);
-    public static final int COLOR_UNIT02_SECONDARY = Color.rgb(255, 149, 0);
-    public static final int COLOR_UNIT02_DOCK = Color.argb(148, 20, 8, 10);
+    public static final int COLOR_UNIT02_BG = LclPalette.COLOR_UNIT02_BG;
+    public static final int COLOR_UNIT02_PRIMARY = LclPalette.COLOR_UNIT02_PRIMARY;
+    public static final int COLOR_UNIT02_SECONDARY = LclPalette.COLOR_UNIT02_SECONDARY;
+    public static final int COLOR_UNIT02_DOCK = LclPalette.COLOR_UNIT02_DOCK;
     // EVA-00 蒼藍 (THEME_MAGI_2 = 1)
-    public static final int COLOR_UNIT00_BG = Color.rgb(5, 10, 18);
-    public static final int COLOR_UNIT00_PRIMARY = Color.rgb(56, 189, 248);
-    public static final int COLOR_UNIT00_SECONDARY = Color.rgb(224, 242, 254);
-    public static final int COLOR_UNIT00_DOCK = Color.argb(138, 7, 16, 28);
+    public static final int COLOR_UNIT00_BG = LclPalette.COLOR_UNIT00_BG;
+    public static final int COLOR_UNIT00_PRIMARY = LclPalette.COLOR_UNIT00_PRIMARY;
+    public static final int COLOR_UNIT00_SECONDARY = LclPalette.COLOR_UNIT00_SECONDARY;
+    public static final int COLOR_UNIT00_DOCK = LclPalette.COLOR_UNIT00_DOCK;
 
     private EvaThemeViews() {}
 
@@ -76,6 +80,17 @@ public final class EvaThemeViews {
         private Bitmap localHexGlow;
         private int cachedGlowSize = 0;
         private Bitmap ambientBlurBitmap;
+        private int hudRingStyle = 0;
+        private final RectF topBadgeRect = new RectF();
+        private final Paint topBadgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint topBadgeStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        public void setRingStyle(int style) {
+            int clamped = (style >= 0 && style <= 3) ? style : 0;
+            if (this.hudRingStyle != clamped) {
+                this.hudRingStyle = clamped;
+                invalidate();
+            }
+        }
         private Bitmap unit01LogoBitmap;
         private boolean unit01LogoTried = false;
         private Bitmap unit02LogoBitmap;
@@ -128,7 +143,7 @@ public final class EvaThemeViews {
                 invalidate();
             }
         }
-        private int themeMode = THEME_MAGI_3;
+        private int themeMode = THEME_MAGI_2;
         private float emergencyPulse = 0f;
         private float hazardShift = 0f;
         private boolean animationsEnabled = true;
@@ -191,7 +206,7 @@ public final class EvaThemeViews {
             if (shouldRun) {
                 if (ambientAuraAnimator == null) {
                     ambientAuraAnimator = ValueAnimator.ofFloat(0f, 1f);
-                    ambientAuraAnimator.setDuration(ambientStyle == AMBIENT_STYLE_AURORA ? 6500L : 6000L);
+                    ambientAuraAnimator.setDuration(8000L);
                     ambientAuraAnimator.setRepeatCount(ValueAnimator.INFINITE);
                     ambientAuraAnimator.setRepeatMode(ValueAnimator.RESTART);
                     ambientAuraAnimator.setInterpolator(new LinearInterpolator());
@@ -205,7 +220,7 @@ public final class EvaThemeViews {
                         invalidate();
                     });
                 } else {
-                    ambientAuraAnimator.setDuration(ambientStyle == AMBIENT_STYLE_AURORA ? 6500L : 6000L);
+                    ambientAuraAnimator.setDuration(8000L);
                 }
                 if (!ambientAuraAnimator.isStarted()) ambientAuraAnimator.start();
             } else if (ambientAuraAnimator != null) {
@@ -230,7 +245,7 @@ public final class EvaThemeViews {
 
         private static final int AMBIENT_BLUR_SIZE = BuildConfig.HAS_CAR_LITE_MODE ? 32 : 64;
         private static final int AMBIENT_CACHE_MAX = 12;
-        private static final long AMBIENT_CROSSFADE_MS = 200L;
+        private static final long AMBIENT_CROSSFADE_MS = 750L;
         private static final long AMBIENT_MIN_FRAME_MS = 33L; // ~30fps cap for smooth low-cost backdrop motion
 
         private int ambientStyle = AMBIENT_STYLE_TACTICAL;
@@ -1248,124 +1263,130 @@ public final class EvaThemeViews {
                     : (hasActiveAmbientBlur() ? Color.argb(150, Color.red(ambientAccentColor), Color.green(ambientAccentColor), Color.blue(ambientAccentColor))
                                               : Color.argb(165, 124, 82, 214))));
 
-            // 2. Top-left 18-deg slanted notched anchor block
+            // 2. Top-left brand badge (V190: smartly follows ringStyle; 0/carLite/emergency keeps classic slanted badge)
             float bx = safeLeft + 18 * dp;
             float by = safeTop + (portrait ? 10 * dp : 8 * dp);
-            float bh = portrait ? 26 * dp : 26 * dp;
+            float bh = 26 * dp;
             float bw = portrait ? 172 * dp : 202 * dp;
-            float sl = 10 * dp;
-
-            fillPaint.setColor(isUnit02 ? Color.argb(200, 26, 10, 12)
-                    : (isUnit00 ? Color.argb(190, 8, 20, 34) : Color.argb(185, 16, 13, 30)));
-            path.reset();
-            path.moveTo(bx + sl, by);
-            path.lineTo(bx + bw, by);
-            path.lineTo(bx + bw - sl, by + bh);
-            path.lineTo(bx, by + bh);
-            path.close();
-            canvas.drawPath(path, fillPaint);
-
-            linePaint.setStrokeWidth(1.2f * dp);
-            linePaint.setColor(structCol);
-            canvas.drawPath(path, linePaint);
-
-            // Left accent stripe aligned flush with the 18-deg slanted edge
-            fillPaint.setColor(badgePrimary);
-            float barW = 3.8f * dp;
-            path.reset();
-            path.moveTo(bx + sl, by);
-            path.lineTo(bx + sl + barW, by);
-            path.lineTo(bx + barW, by + bh);
-            path.lineTo(bx, by + bh);
-            path.close();
-            canvas.drawPath(path, fillPaint);
-
-            float ribX0 = bx;
-            float ribX1 = bx + bw - sl;
-            float ribY0 = by + bh;
-            if (isUnit00 && !emergencyMode) {
-                // Clean ice-cyan tactical hairline underline for EVA-00
-                fillPaint.setColor(COLOR_UNIT00_PRIMARY);
-                canvas.drawRect(ribX0, ribY0, ribX0 + (ribX1 - ribX0) * 0.58f, ribY0 + 2.2f * dp, fillPaint);
-                fillPaint.setColor(Color.argb(120, 224, 242, 254));
-                canvas.drawRect(ribX0 + (ribX1 - ribX0) * 0.62f, ribY0, ribX1, ribY0 + 1.4f * dp, fillPaint);
+            boolean useAltTopBar = hudRingStyle != 0;
+            if (useAltTopBar) {
+                // V191: Completely hide top bar in non-classic modes (Settings opens via upward swipe on bottom controls)
             } else {
-                // Tight EVA caution ribbon (////////////) for UNIT-02 & UNIT-01
-                float ribH = 4.6f * dp;
-                float ribSl = 3.2f * dp;
-                float ribStep = 5.4f * dp;
-                float ribW = 2.6f * dp;
-                int hzCol = emergencyMode ? COLOR_EMERGENCY_RED
-                        : (isUnit02 ? COLOR_UNIT02_SECONDARY : COLOR_AMBER);
-                fillPaint.setColor(isUnit02 ? Color.argb(200, 18, 6, 8) : Color.argb(185, 10, 8, 16));
-                canvas.drawRect(ribX0, ribY0, ribX1, ribY0 + ribH, fillPaint);
-                canvas.save();
-                canvas.clipRect(ribX0, ribY0, ribX1, ribY0 + ribH);
-                fillPaint.setColor(hzCol);
-                for (float rx = ribX0 - ribSl; rx <= ribX1 + ribSl; rx += ribStep) {
-                    path.reset();
-                    path.moveTo(rx + ribSl, ribY0 + 0.4f * dp);
-                    path.lineTo(rx + ribSl + ribW, ribY0 + 0.4f * dp);
-                    path.lineTo(rx + ribW, ribY0 + ribH - 0.4f * dp);
-                    path.lineTo(rx, ribY0 + ribH - 0.4f * dp);
-                    path.close();
-                    canvas.drawPath(path, fillPaint);
-                }
-                canvas.restore();
-            }
+                float sl = 10 * dp;
+                fillPaint.setColor(isUnit02 ? Color.argb(200, 26, 10, 12)
+                        : (isUnit00 ? Color.argb(190, 8, 20, 34) : Color.argb(185, 16, 13, 30)));
+                path.reset();
+                path.moveTo(bx + sl, by);
+                path.lineTo(bx + bw, by);
+                path.lineTo(bx + bw - sl, by + bh);
+                path.lineTo(bx, by + bh);
+                path.close();
+                canvas.drawPath(path, fillPaint);
 
-            recycleLogoIfUnused(!isUnit02 && !isUnit00, isUnit02, isUnit00);
-            Bitmap activeLogo = null;
-            if (isUnit02) {
-                if (!unit02LogoTried) {
-                    unit02LogoTried = true;
-                    try {
-                        unit02LogoBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.logo_lclsound_unit02);
-                    } catch (Throwable ignored) {
-                        unit02LogoBitmap = null;
+                linePaint.setStrokeWidth(1.2f * dp);
+                linePaint.setColor(structCol);
+                canvas.drawPath(path, linePaint);
+
+                // Left accent stripe aligned flush with the 18-deg slanted edge
+                fillPaint.setColor(badgePrimary);
+                float barW = 3.8f * dp;
+                path.reset();
+                path.moveTo(bx + sl, by);
+                path.lineTo(bx + sl + barW, by);
+                path.lineTo(bx + barW, by + bh);
+                path.lineTo(bx, by + bh);
+                path.close();
+                canvas.drawPath(path, fillPaint);
+
+                float ribX0 = bx;
+                float ribX1 = bx + bw - sl;
+                float ribY0 = by + bh;
+                if (isUnit00 && !emergencyMode) {
+                    // Clean ice-cyan tactical hairline underline for EVA-00
+                    fillPaint.setColor(COLOR_UNIT00_PRIMARY);
+                    canvas.drawRect(ribX0, ribY0, ribX0 + (ribX1 - ribX0) * 0.58f, ribY0 + 2.2f * dp, fillPaint);
+                    fillPaint.setColor(Color.argb(120, 224, 242, 254));
+                    canvas.drawRect(ribX0 + (ribX1 - ribX0) * 0.62f, ribY0, ribX1, ribY0 + 1.4f * dp, fillPaint);
+                } else {
+                    // Tight EVA caution ribbon (////////////) for UNIT-02 & UNIT-01
+                    float ribH = (emergencyMode ? 4.4f : 3.0f) * dp;
+                    float ribSl = 2.8f * dp;
+                    float ribStep = 5.6f * dp;
+                    float ribW = 2.2f * dp;
+                    int baseHz = emergencyMode ? COLOR_EMERGENCY_RED
+                            : (isUnit02 ? COLOR_UNIT02_SECONDARY : (isUnit00 ? COLOR_UNIT00_PRIMARY : COLOR_AMBER));
+                    int hzCol = emergencyMode ? baseHz
+                            : Color.argb(145, Color.red(baseHz), Color.green(baseHz), Color.blue(baseHz));
+                    fillPaint.setColor(isUnit02 ? Color.argb(200, 18, 6, 8) : Color.argb(185, 10, 8, 16));
+                    canvas.drawRect(ribX0, ribY0, ribX1, ribY0 + ribH, fillPaint);
+                    canvas.save();
+                    canvas.clipRect(ribX0, ribY0, ribX1, ribY0 + ribH);
+                    fillPaint.setColor(hzCol);
+                    for (float rx = ribX0 - ribSl; rx <= ribX1 + ribSl; rx += ribStep) {
+                        path.reset();
+                        path.moveTo(rx + ribSl, ribY0 + 0.4f * dp);
+                        path.lineTo(rx + ribSl + ribW, ribY0 + 0.4f * dp);
+                        path.lineTo(rx + ribW, ribY0 + ribH - 0.4f * dp);
+                        path.lineTo(rx, ribY0 + ribH - 0.4f * dp);
+                        path.close();
+                        canvas.drawPath(path, fillPaint);
                     }
+                    canvas.restore();
                 }
-                activeLogo = unit02LogoBitmap;
-            } else if (isUnit00) {
-                if (!unit00LogoTried) {
-                    unit00LogoTried = true;
-                    try {
-                        unit00LogoBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.logo_lclsound_unit00);
-                    } catch (Throwable ignored) {
-                        unit00LogoBitmap = null;
+
+                recycleLogoIfUnused(!isUnit02 && !isUnit00, isUnit02, isUnit00);
+                Bitmap activeLogo = null;
+                if (isUnit02) {
+                    if (!unit02LogoTried) {
+                        unit02LogoTried = true;
+                        try {
+                            unit02LogoBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.logo_lclsound_unit02);
+                        } catch (Throwable ignored) {
+                            unit02LogoBitmap = null;
+                        }
                     }
-                }
-                activeLogo = unit00LogoBitmap;
-            } else {
-                if (!unit01LogoTried) {
-                    unit01LogoTried = true;
-                    try {
-                        unit01LogoBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.logo_lclsound_unit01);
-                    } catch (Throwable ignored) {
-                        unit01LogoBitmap = null;
+                    activeLogo = unit02LogoBitmap;
+                } else if (isUnit00) {
+                    if (!unit00LogoTried) {
+                        unit00LogoTried = true;
+                        try {
+                            unit00LogoBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.logo_lclsound_unit00);
+                        } catch (Throwable ignored) {
+                            unit00LogoBitmap = null;
+                        }
                     }
+                    activeLogo = unit00LogoBitmap;
+                } else {
+                    if (!unit01LogoTried) {
+                        unit01LogoTried = true;
+                        try {
+                            unit01LogoBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.logo_lclsound_unit01);
+                        } catch (Throwable ignored) {
+                            unit01LogoBitmap = null;
+                        }
+                    }
+                    activeLogo = unit01LogoBitmap;
                 }
-                activeLogo = unit01LogoBitmap;
-            }
-            if (activeLogo != null && !activeLogo.isRecycled() && activeLogo.getWidth() > 0 && activeLogo.getHeight() > 0) {
-                float availLeft = bx + sl * 0.5f + barW + 6f * dp;
-                float availRight = bx + bw - sl * 0.5f - 7f * dp;
-                float availW = Math.max(20f * dp, availRight - availLeft);
-                float maxH = bh * 0.68f;
-                float bmpRatio = (float) activeLogo.getWidth() / (float) activeLogo.getHeight();
-                float drawH = Math.min(maxH, availW / bmpRatio);
-                float drawW = drawH * bmpRatio;
-                float drawX = availLeft + (availW - drawW) * 0.5f;
-                float drawY = by + (bh - drawH) * 0.5f;
-                unit01LogoDst.set(drawX, drawY, drawX + drawW, drawY + drawH);
-                canvas.drawBitmap(activeLogo, null, unit01LogoDst, unit01LogoPaint);
-            } else {
-                textPaint.setTextAlign(Paint.Align.LEFT);
-                textPaint.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
-                textPaint.setTextSize((portrait ? 11.0f : 12.2f) * dp);
-                textPaint.setColor(isUnit02 ? Color.rgb(255, 240, 236) : (isUnit00 ? COLOR_UNIT00_SECONDARY : Color.rgb(245, 243, 255)));
-                canvas.drawText(isUnit02 ? "LCL Sound // UNIT-02" : (isUnit00 ? "LCL Sound // UNIT-00" : "LCL Sound // UNIT-01"),
-                        bx + 15 * dp, by + bh * 0.65f, textPaint);
+                if (activeLogo != null && !activeLogo.isRecycled() && activeLogo.getWidth() > 0 && activeLogo.getHeight() > 0) {
+                    float availLeft = bx + sl * 0.5f + barW + 6f * dp;
+                    float availRight = bx + bw - sl * 0.5f - 7f * dp;
+                    float availW = Math.max(20f * dp, availRight - availLeft);
+                    float maxH = bh * 0.68f;
+                    float bmpRatio = (float) activeLogo.getWidth() / (float) activeLogo.getHeight();
+                    float drawH = Math.min(maxH, availW / bmpRatio);
+                    float drawW = drawH * bmpRatio;
+                    float drawX = availLeft + (availW - drawW) * 0.5f;
+                    float drawY = by + (bh - drawH) * 0.5f;
+                    unit01LogoDst.set(drawX, drawY, drawX + drawW, drawY + drawH);
+                    canvas.drawBitmap(activeLogo, null, unit01LogoDst, unit01LogoPaint);
+                } else {
+                    textPaint.setTextAlign(Paint.Align.LEFT);
+                    textPaint.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+                    textPaint.setTextSize((portrait ? 11.0f : 12.2f) * dp);
+                    textPaint.setColor(isUnit02 ? Color.rgb(255, 240, 236) : (isUnit00 ? COLOR_UNIT00_SECONDARY : Color.rgb(245, 243, 255)));
+                    canvas.drawText(isUnit02 ? "LCL Sound // UNIT-02" : (isUnit00 ? "LCL Sound // UNIT-00" : "LCL Sound // UNIT-01"),
+                            bx + 15 * dp, by + bh * 0.65f, textPaint);
+                }
             }
 
             // Subtle floating hairline divider separating track header & lyrics
@@ -1378,30 +1399,7 @@ public final class EvaThemeViews {
                 canvas.drawRect(w * 0.415f, h * 0.402f - 1.0f * dp, w * 0.485f, h * 0.402f + 1.0f * dp, fillPaint);
             }
 
-            // 3. Bottom floating smoked-glass dock frame (behind bottomPanel)
-            float dx0 = w * 0.035f;
-            float dx1 = w * 0.965f;
-            float dy0 = (overrideDockTop >= 0f) ? overrideDockTop : (portrait ? h * 0.784f : h * 0.758f);
-            float dy1 = (overrideDockBottom > dy0) ? overrideDockBottom : (portrait ? h * 0.960f : h * 0.968f);
-            float dsl = portrait ? 10 * dp : 12 * dp;
-
-            fillPaint.setColor(isUnit02 ? COLOR_UNIT02_DOCK
-                    : (isUnit00 ? COLOR_UNIT00_DOCK : Color.argb(132, 11, 10, 22)));
-            path.reset();
-            path.moveTo(dx0 + dsl, dy0);
-            path.lineTo(dx1 - dsl, dy0);
-            path.lineTo(dx1, dy0 + dsl);
-            path.lineTo(dx1, dy1 - dsl);
-            path.lineTo(dx1 - dsl, dy1);
-            path.lineTo(dx0 + dsl, dy1);
-            path.lineTo(dx0, dy1 - dsl);
-            path.lineTo(dx0, dy0 + dsl);
-            path.close();
-            canvas.drawPath(path, fillPaint);
-
-            linePaint.setStrokeWidth(1.1f * dp);
-            linePaint.setColor(structCol);
-            canvas.drawPath(path, linePaint);
+            // 3. V180: Open bottom control region over OLED scrim (removed cramped box-in-a-box frame)
 
 
 
@@ -1436,6 +1434,30 @@ public final class EvaThemeViews {
         private final Paint haloAmbientPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint haloSweepPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint haloRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint hexRimFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint hexRimStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path hexRimPath = new Path();
+        private final Paint bezelSpecPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint bezelGroovePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private SweepGradient bezelSpecShader;
+        private RadialGradient bezelGrooveShader;
+        private float bezelCachedCx = -1f, bezelCachedCy = -1f, bezelCachedR = -1f;
+        private int bezelCachedThemeKey = -1;
+        private final Path bezelTickMinorPath = new Path();
+        private final Path bezelTickMajorPath = new Path();
+        private final Path bezelTickCardPath = new Path();
+        private final Path unitTickMinorPath = new Path();
+        private final Path unitTickMajorPath = new Path();
+        private float unitTickCachedCx = -1f, unitTickCachedCy = -1f, unitTickCachedR = -1f;
+        private int unitTickCachedKey = -1;
+        private int ringStyle = 0;
+        private final Paint altRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint altRingGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private Shader altRingShader;
+        private Shader altRingBodyShader;
+        private float altRingCachedCx = -1f, altRingCachedCy = -1f, altRingCachedR = -1f;
+        private int altRingCachedKey = -1;
+        private float lastHexCx = -1f, lastHexCy = -1f, lastHexR = -1f;
         private final Matrix matrix = new Matrix();
         private final RectF arcRect = new RectF();
         private float cachedHaloCx = -1f, cachedHaloCy = -1f, cachedHaloR = -1f;
@@ -1448,6 +1470,8 @@ public final class EvaThemeViews {
         private float outerArcAngle = 0f;
         private float tickAngle = 0f;
         private float innerArcAngle = 0f;
+        private float haloSweepAngle = 0f;
+        private float bezelSpecAngle = 0f;
         private long lastDiscDrawMs = 0L;
         private long minFrameIntervalMs = 15L;
         private int lastDiscLeft = 0, lastDiscTop = 0, lastDiscRight = 0, lastDiscBottom = 0;
@@ -1468,7 +1492,7 @@ public final class EvaThemeViews {
             }
         }
         private String syncText = "[ SYNC 98.4% ]";
-        private int themeMode = THEME_MAGI_3;
+        private int themeMode = THEME_MAGI_2;
         private boolean emergencyMode = false;
         private int safeTop = 0;
         private int safeBottom = 0;
@@ -1530,6 +1554,7 @@ public final class EvaThemeViews {
         private int atFieldStyle = PlaybackPrefs.AT_FIELD_STYLE_CLASSIC;
         private AtFieldRenderer classicAtRenderer;
         private AtFieldRenderer breachAtRenderer;
+        private com.lclsound.player.theme.BakedAtFieldCache bakedAtFieldCache;
         private int atState = AT_IDLE;
         private int atGeneration = 0;
         private float atChargeProgress = 0f;
@@ -1770,6 +1795,15 @@ public final class EvaThemeViews {
             }
         }
 
+        public void setRingStyle(int style) {
+            int clamped = Math.max(0, Math.min(3, style));
+            if (this.ringStyle != clamped) {
+                this.ringStyle = clamped;
+                this.altRingCachedKey = -1;
+                invalidate();
+            }
+        }
+
         public void setBitmap(Bitmap bmp) {
             this.bitmap = bmp;
             if (bmp != null && !bmp.isRecycled()) {
@@ -1789,17 +1823,32 @@ public final class EvaThemeViews {
             long now = android.os.SystemClock.uptimeMillis();
             long threshold = Math.max(0L, minFrameIntervalMs - 2L);
             if (lastDiscDrawMs != 0L && (now - lastDiscDrawMs < threshold)) return;
+            boolean freshFrame = (lastDiscDrawMs == 0L);
             lastDiscDrawMs = now;
             float wrapped = ((deg % 360f) + 360f) % 360f;
+            if (freshFrame) {
+                lastRawRotation = wrapped;
+                this.discRotation = wrapped;
+                return;
+            }
             float delta = wrapped - lastRawRotation;
             if (delta < -180f) delta += 360f;
             else if (delta > 180f) delta -= 360f;
             if (Math.abs(delta) < 0.001f) return;
+            // Clamp resume/unlock time-warp spikes so ring arcs never jump multiple degrees in one frame
+            if (delta > 4.5f) delta = 4.5f;
+            else if (delta < -4.5f) delta = -4.5f;
             lastRawRotation = wrapped;
             this.discRotation = wrapped;
             this.outerArcAngle = ((outerArcAngle - delta * 0.25f) % 360f + 360f) % 360f;
             this.tickAngle = ((tickAngle - delta * 0.35f) % 360f + 360f) % 360f;
             this.innerArcAngle = ((innerArcAngle + delta * 1.45f) % 360f + 360f) % 360f;
+            float haloFactor = (themeMode == THEME_MAGI_3) ? -0.34f : ((themeMode == THEME_MAGI_2) ? -0.26f : -0.42f);
+            this.haloSweepAngle = ((haloSweepAngle + delta * haloFactor) % 360f + 360f) % 360f;
+            // Smooth monotonic wrap without harsh SweepGradient seam jumps
+            this.bezelSpecAngle -= delta * 0.14f;
+            while (this.bezelSpecAngle < 0f) this.bezelSpecAngle += 360f;
+            while (this.bezelSpecAngle >= 360f) this.bezelSpecAngle -= 360f;
             if (lastDiscRight > lastDiscLeft && lastDiscBottom > lastDiscTop) {
                 invalidate(lastDiscLeft, lastDiscTop, lastDiscRight, lastDiscBottom);
             } else {
@@ -1809,6 +1858,12 @@ public final class EvaThemeViews {
 
         public float getDiscRotation() {
             return discRotation;
+        }
+
+        /** Resets frame-delta baseline across onPause/onResume to eliminate unlock jump/stutter. */
+        public void resetRotationClock() {
+            lastDiscDrawMs = 0L;
+            lastRawRotation = discRotation;
         }
 
         public void setEmergencyMode(boolean emergency) {
@@ -2012,7 +2067,7 @@ public final class EvaThemeViews {
             lastAtFrameElapsedMs = 0L;
             atAutoGen = gen;
             atAutoElapsedMs = 0L;
-            atAutoDurationMs = (minFrameIntervalMs >= 30L) ? 600L : 460L;
+            atAutoDurationMs = (BuildConfig.HAS_CAR_LITE_MODE || minFrameIntervalMs >= 30L) ? 650L : 460L;
             atAutoLastTickMs = 0L;
             atAutoWallStartMs = now;
             atAutoMaxDtMs = 0L;
@@ -2097,6 +2152,7 @@ public final class EvaThemeViews {
 
         @Override
         protected void onDetachedFromWindow() {
+            if (bakedAtFieldCache != null) bakedAtFieldCache.release();
             cancelPulse();
             super.onDetachedFromWindow();
         }
@@ -2130,31 +2186,47 @@ public final class EvaThemeViews {
             boolean isUnit00 = (themeMode == THEME_MAGI_2);
             // Unified floating skeleton geometry across all 3 unit themes (portrait & landscape)
             // Keep clear of the top-left badge (by + bh + caution ribbon) and bottom dock / cutout insets.
-            float badgeBottom = safeTop + (portrait ? (10f + 26f + 4.6f) : (8f + 26f + 4.6f)) * dp;
-            float topLimit = badgeBottom + (portrait ? 10f : 10f) * dp;
             boolean compactPortraitSplit = portrait && h < 540f * dp;
             boolean ultraShortSplit = !portrait && ((h - safeTop - safeBottom) < 340f * dp
                     || (w < 560f * dp && (h - safeTop - safeBottom) < 430f * dp));
             boolean narrowDock = portrait || w < 560f * dp;
+            boolean altLandNoTopBar = !portrait && !ultraShortSplit && ringStyle != 0;
+            float badgeBottom = safeTop + (portrait ? (10f + 26f + 4.6f) : (8f + 26f + 4.6f)) * dp;
+            float topLimit = altLandNoTopBar ? (safeTop + 10f * dp) : (badgeBottom + 10f * dp);
             float bottomLimit = portrait
                     ? (h * (compactPortraitSplit ? 0.370f : 0.440f) - 6f * dp)
-                    : (h * ((narrowDock && !ultraShortSplit) ? 0.635f : (ultraShortSplit ? 0.680f : 0.768f)) - 8f * dp);
+                    : altLandNoTopBar
+                        ? (h * 0.790f - 6f * dp)
+                        : (h * ((narrowDock && !ultraShortSplit) ? 0.635f : (ultraShortSplit ? 0.680f : 0.768f)) - 8f * dp);
             float availH = Math.max(64f * dp, bottomLimit - topLimit);
-            float bracketPad = (ultraShortSplit || compactPortraitSplit) ? 6f * dp : 10f * dp;
+            float bracketPad = (ultraShortSplit || compactPortraitSplit || altLandNoTopBar) ? 6f * dp : 10f * dp;
             float maxR = Math.max(32f * dp, availH * 0.5f - bracketPad);
+            float leftZoneStart = safeLeft + 10f * dp;
+            float leftZoneEnd = w * 0.415f - 18f * dp;
+            if (altLandNoTopBar) {
+                float maxRByWidth = Math.max(32f * dp, (leftZoneEnd - leftZoneStart) * 0.5f);
+                maxR = Math.min(maxR, maxRByWidth);
+            }
             boolean widePortraitFold = portrait && ((float) w / h) >= 0.65f;
             float pHF = compactPortraitSplit ? 0.158f : (widePortraitFold ? 0.178f : 0.176f);
             float pWF = compactPortraitSplit ? 0.280f : (widePortraitFold ? 0.285f : 0.345f);
-            float baseR = portrait ? Math.min(w * pWF, h * pHF) : h * ((narrowDock && ultraShortSplit) ? 0.215f : (ultraShortSplit ? 0.245f : 0.276f));
+            float landScale = altLandNoTopBar ? 0.335f : 0.276f;
+            float baseR = portrait ? Math.min(w * pWF, h * pHF) : h * ((narrowDock && ultraShortSplit) ? 0.215f : (ultraShortSplit ? 0.245f : landScale));
             float outerR = Math.min(baseR, maxR);
             float brSafe = outerR + bracketPad;
             float minCy = topLimit + brSafe;
             float maxCy = bottomLimit - brSafe;
-            float targetCy = portrait ? h * (widePortraitFold ? 0.268f : 0.258f) : h * 0.448f;
+            float targetCy = portrait
+                    ? h * (widePortraitFold ? 0.268f : 0.258f)
+                    : (altLandNoTopBar ? ((topLimit + bottomLimit) * 0.5f) : h * 0.448f);
             float cy = (minCy <= maxCy)
                     ? Math.max(minCy, Math.min(maxCy, targetCy))
                     : (topLimit + bottomLimit) * 0.5f;
-            float cx = portrait ? w * 0.50f : Math.max(safeLeft + brSafe + 12f * dp, w * 0.205f);
+            float cx = portrait
+                    ? w * 0.50f
+                    : (altLandNoTopBar
+                        ? Math.max(safeLeft + brSafe + 8f * dp, (leftZoneStart + leftZoneEnd) * 0.5f)
+                        : Math.max(safeLeft + brSafe + 12f * dp, w * 0.205f));
             float dirtyPad = brSafe + 24f * dp;
             lastDiscLeft = Math.max(0, (int) Math.floor(cx - dirtyPad));
             lastDiscTop = Math.max(0, (int) Math.floor(cy - dirtyPad));
@@ -2212,15 +2284,227 @@ public final class EvaThemeViews {
                 }
             }
             canvas.drawCircle(cx, cy, haloOuterR, haloAmbientPaint);
-            canvas.save();
-            float haloAngle = isUnit02 ? (outerArcAngle * 1.35f)
-                    : (isUnit00 ? (tickAngle * 0.75f) : (-discRotation * 0.42f));
-            canvas.rotate(haloAngle, cx, cy);
-            haloSweepPaint.setStrokeWidth((isUnit00 ? 2.4f : (isUnit02 ? 3.8f : 3.4f)) * dp);
-            canvas.drawCircle(cx, cy, haloRingR, haloSweepPaint);
-            canvas.restore();
+            // MAGI 2.0 (V187): Switchable turntable outer ring material (0=Classic, 1=Liquid Glass, 2=Floating Halo, 3=Ceramic)
+            if (ringStyle != 0) {
+                int rKey = ringStyle * 100 + (emergencyMode ? 9 : (isUnit02 ? 2 : (isUnit00 ? 0 : 1)));
+                if (altRingShader == null
+                        || Math.abs(altRingCachedCx - cx) > 0.5f
+                        || Math.abs(altRingCachedCy - cy) > 0.5f
+                        || Math.abs(altRingCachedR - outerR) > 0.5f
+                        || altRingCachedKey != rKey) {
+                    altRingCachedCx = cx;
+                    altRingCachedCy = cy;
+                    altRingCachedR = outerR;
+                    altRingCachedKey = rKey;
+                    if (ringStyle == 1) {
+                        // 1: Integrated Liquid Glass (V193) — bezel hugs cover directly with zero hollow moat
+                        int cA = emergencyMode ? Color.argb(215, 255, 118, 102)
+                                : (isUnit02 ? Color.argb(220, 255, 146, 118)
+                                : (isUnit00 ? Color.argb(225, 140, 224, 255)
+                                : Color.argb(220, 204, 180, 255)));
+                        int cB = emergencyMode ? Color.argb(175, 255, 214, 178)
+                                : (isUnit02 ? Color.argb(175, 255, 220, 180)
+                                : (isUnit00 ? Color.argb(185, 232, 248, 255)
+                                : Color.argb(185, 156, 248, 216)));
+                        int cClear = Color.argb(28, 232, 240, 255);
+                        altRingShader = new SweepGradient(cx, cy,
+                                new int[]{cClear, Color.argb(235, 255, 255, 255), cA, cClear, cB, Color.argb(230, 255, 255, 255), cClear},
+                                new float[]{0f, 0.14f, 0.26f, 0.50f, 0.68f, 0.84f, 1f});
+                        altRingBodyShader = new RadialGradient(cx, cy, outerR * 1.050f,
+                                new int[]{Color.TRANSPARENT, Color.argb(0, 255, 255, 255), Color.argb(38, 255, 255, 255), Color.argb(18, 214, 230, 255), Color.TRANSPARENT},
+                                new float[]{0f, 0.85f, 0.91f, 0.96f, 1f}, Shader.TileMode.CLAMP);
+                    } else if (ringStyle == 2) {
+                        // 2: Integrated Floating Halo (V193) — aura blooms directly from cover rim
+                        int hA = emergencyMode ? Color.argb(185, 255, 92, 78)
+                                : (isUnit02 ? Color.argb(175, 255, 118, 96)
+                                : (isUnit00 ? Color.argb(180, 96, 214, 255)
+                                : Color.argb(175, 182, 134, 255)));
+                        int hB = emergencyMode ? Color.argb(150, 255, 188, 120)
+                                : (isUnit02 ? Color.argb(135, 255, 198, 138)
+                                : (isUnit00 ? Color.argb(145, 196, 244, 255)
+                                : Color.argb(155, 114, 248, 206)));
+                        altRingShader = new SweepGradient(cx, cy,
+                                new int[]{Color.TRANSPARENT, hA, Color.argb(195, 255, 255, 255), hB, Color.TRANSPARENT, Color.TRANSPARENT},
+                                new float[]{0f, 0.14f, 0.25f, 0.36f, 0.56f, 1f});
+                        altRingBodyShader = new RadialGradient(cx, cy, outerR * 1.140f,
+                                new int[]{Color.TRANSPARENT, Color.argb(0, 0, 0, 0),
+                                        Color.argb(66, Color.red(hA), Color.green(hA), Color.blue(hA)),
+                                        Color.argb(26, Color.red(hB), Color.green(hB), Color.blue(hB)),
+                                        Color.TRANSPARENT},
+                                new float[]{0f, 0.78f, 0.85f, 0.93f, 1f}, Shader.TileMode.CLAMP);
+                    } else {
+                        // 3: Integrated Stepped Ceramic (V193) — crisp porcelain flange seated against cover
+                        altRingShader = new LinearGradient(cx - outerR, cy - outerR, cx + outerR, cy + outerR,
+                                new int[]{Color.argb(252, 250, 252, 255), Color.argb(228, 218, 224, 236),
+                                        Color.argb(175, 152, 158, 174), Color.argb(242, 238, 242, 250)},
+                                new float[]{0f, 0.34f, 0.72f, 1f}, Shader.TileMode.CLAMP);
+                        altRingBodyShader = new RadialGradient(cx, cy, outerR * 1.060f,
+                                new int[]{Color.TRANSPARENT, Color.argb(0, 0, 0, 0), Color.argb(115, 0, 0, 0), Color.argb(0, 0, 0, 0)},
+                                new float[]{0f, 0.84f, 0.91f, 1f}, Shader.TileMode.CLAMP);
+                    }
+                }
+                if (ringStyle == 1) {
+                    // Integrated clear liquid glass bezel hugging cover edge (0.935f -> 1.018f)
+                    altRingGlowPaint.setStyle(Paint.Style.FILL);
+                    altRingGlowPaint.setShader(altRingBodyShader);
+                    canvas.drawCircle(cx, cy, outerR * 1.050f, altRingGlowPaint);
+                    canvas.save();
+                    canvas.rotate(bezelSpecAngle, cx, cy);
+                    altRingPaint.setStyle(Paint.Style.STROKE);
+                    altRingPaint.setShader(altRingShader);
+                    altRingPaint.setStrokeWidth(4.4f * dp);
+                    altRingPaint.setAlpha(72);
+                    canvas.drawCircle(cx, cy, outerR * 0.980f, altRingPaint);
+                    altRingPaint.setStrokeWidth(1.35f * dp);
+                    altRingPaint.setAlpha(242);
+                    canvas.drawCircle(cx, cy, outerR * 1.018f, altRingPaint);
+                    altRingPaint.setStrokeWidth(1.0f * dp);
+                    altRingPaint.setAlpha(210);
+                    canvas.drawCircle(cx, cy, outerR * 0.942f, altRingPaint);
+                    canvas.restore();
+                } else if (ringStyle == 2) {
+                    // Borderless floating feathered aura blooming seamlessly from cover rim (0.960f)
+                    altRingGlowPaint.setStyle(Paint.Style.FILL);
+                    altRingGlowPaint.setShader(altRingBodyShader);
+                    canvas.drawCircle(cx, cy, outerR * 1.140f, altRingGlowPaint);
+                    canvas.save();
+                    canvas.rotate(haloSweepAngle, cx, cy);
+                    altRingPaint.setStyle(Paint.Style.STROKE);
+                    altRingPaint.setShader(altRingShader);
+                    altRingPaint.setStrokeWidth(2.4f * dp);
+                    altRingPaint.setAlpha(220);
+                    canvas.drawCircle(cx, cy, outerR * 0.976f, altRingPaint);
+                    canvas.restore();
+                } else {
+                    // Integrated porcelain flange seated directly against cover edge (0.930f -> 1.016f)
+                    altRingGlowPaint.setStyle(Paint.Style.FILL);
+                    altRingGlowPaint.setShader(altRingBodyShader);
+                    canvas.drawCircle(cx, cy, outerR * 1.060f, altRingGlowPaint);
+                    altRingPaint.setStyle(Paint.Style.STROKE);
+                    altRingPaint.setShader(altRingShader);
+                    altRingPaint.setAlpha(255);
+                    altRingPaint.setStrokeWidth(5.8f * dp);
+                    canvas.drawCircle(cx, cy, outerR * 0.978f, altRingPaint);
+                    hexRimStrokePaint.setStyle(Paint.Style.STROKE);
+                    hexRimStrokePaint.setPathEffect(null);
+                    hexRimStrokePaint.setStrokeWidth(1.0f * dp);
+                    hexRimStrokePaint.setColor(Color.argb(220, 255, 255, 255));
+                    canvas.drawCircle(cx, cy, outerR * 1.016f, hexRimStrokePaint);
+                    hexRimStrokePaint.setColor(Color.argb(150, 24, 28, 38));
+                    canvas.drawCircle(cx, cy, outerR * 0.938f, hexRimStrokePaint);
+                    int cAcc = emergencyMode ? COLOR_EMERGENCY_RED
+                            : (isUnit02 ? COLOR_UNIT02_PRIMARY : (isUnit00 ? COLOR_UNIT00_PRIMARY : COLOR_PURPLE));
+                    float cr = outerR * 0.978f;
+                    arcRect.set(cx - cr, cy - cr, cx + cr, cy + cr);
+                    canvas.save();
+                    canvas.rotate(bezelSpecAngle, cx, cy);
+                    ringPaint.setStrokeWidth(1.6f * dp);
+                    ringPaint.setColor(Color.argb(230, Color.red(cAcc), Color.green(cAcc), Color.blue(cAcc)));
+                    canvas.drawArc(arcRect, -62f, 88f, false, ringPaint);
+                    canvas.restore();
+                }
+            } else {
+                int bezelThemeKey = emergencyMode ? 9 : (isUnit02 ? 2 : (isUnit00 ? 0 : 1));
+                float bezelR = outerR * 1.075f;
+                if (bezelSpecShader == null || bezelGrooveShader == null
+                        || Math.abs(bezelCachedCx - cx) > 0.5f
+                        || Math.abs(bezelCachedCy - cy) > 0.5f
+                        || Math.abs(bezelCachedR - outerR) > 0.5f
+                        || bezelCachedThemeKey != bezelThemeKey) {
+                    bezelCachedCx = cx;
+                    bezelCachedCy = cy;
+                    bezelCachedR = outerR;
+                    bezelCachedThemeKey = bezelThemeKey;
+                    int specHi = emergencyMode ? Color.argb(185, 255, 198, 180)
+                            : (isUnit02 ? Color.argb(180, 255, 212, 196)
+                            : (isUnit00 ? Color.argb(190, 216, 242, 255)
+                            : Color.argb(182, 232, 228, 255)));
+                    int specTint = emergencyMode ? Color.argb(72, 236, 48, 56)
+                            : (isUnit02 ? Color.argb(70, 255, 92, 64)
+                            : (isUnit00 ? Color.argb(72, 56, 189, 248)
+                            : Color.argb(66, 148, 114, 232)));
+                    int specSoft = Color.argb(14, 255, 255, 255);
+                    bezelSpecShader = new SweepGradient(cx, cy,
+                            new int[]{specSoft, specHi, specTint, specSoft, specSoft, specHi, specTint, specSoft},
+                            new float[]{0.0f, 0.14f, 0.24f, 0.42f, 0.52f, 0.65f, 0.75f, 1.0f});
+                    bezelSpecPaint.setStyle(Paint.Style.STROKE);
+                    bezelSpecPaint.setShader(bezelSpecShader);
 
-            if (isUnit02) {
+                    float grooveR = outerR * 1.015f;
+                    bezelGrooveShader = new RadialGradient(cx, cy, grooveR,
+                            new int[]{Color.TRANSPARENT, Color.argb(0, 0, 0, 0), Color.argb(110, 0, 0, 0), Color.argb(56, 255, 255, 255)},
+                            new float[]{0.0f, 0.80f, 0.94f, 1.0f}, Shader.TileMode.CLAMP);
+                    bezelGroovePaint.setStyle(Paint.Style.FILL);
+                    bezelGroovePaint.setShader(bezelGrooveShader);
+
+                    bezelTickMinorPath.reset();
+                    bezelTickMajorPath.reset();
+                    bezelTickCardPath.reset();
+                    float tickIn = outerR * 1.094f;
+                    float tickOutMinor = outerR * 1.109f;
+                    float tickOutCard = outerR * 1.124f;
+                    for (int ti = 0; ti < COS_6.length; ti++) {
+                        boolean cardinal = (ti % 15 == 0);
+                        boolean major = (ti % 5 == 0);
+                        float tOut = cardinal ? tickOutCard : (major ? (tickOutMinor + 2.2f * dp) : tickOutMinor);
+                        Path target = cardinal ? bezelTickCardPath : (major ? bezelTickMajorPath : bezelTickMinorPath);
+                        target.moveTo(cx + COS_6[ti] * tickIn, cy + SIN_6[ti] * tickIn);
+                        target.lineTo(cx + COS_6[ti] * tOut, cy + SIN_6[ti] * tOut);
+                    }
+                }
+
+                // Layer 1: Soft recessed shadow groove framing the spinning cover edge
+                canvas.drawCircle(cx, cy, outerR * 1.015f, bezelGroovePaint);
+
+                // Layer 2: Translucent curved sapphire-glass specular rim with seamless continuous drift
+                canvas.save();
+                canvas.rotate(bezelSpecAngle, cx, cy);
+                bezelSpecPaint.setStrokeWidth(2.0f * dp);
+                canvas.drawCircle(cx, cy, bezelR, bezelSpecPaint);
+                canvas.restore();
+
+                // Whisper-thin outer bezel chamfer edge for machined glass thickness
+                hexRimStrokePaint.setStyle(Paint.Style.STROKE);
+                hexRimStrokePaint.setPathEffect(null);
+                hexRimStrokePaint.setStrokeWidth(0.75f * dp);
+                hexRimStrokePaint.setColor(Color.argb(40, 255, 255, 255));
+                canvas.drawCircle(cx, cy, outerR * 1.087f, hexRimStrokePaint);
+
+                // Layer 3: Ultra-fine 60-tick precision ring (3 cached Paths instead of 60 drawLine calls)
+                int tickBase = emergencyMode ? COLOR_EMERGENCY_RED
+                        : (isUnit02 ? Color.rgb(255, 198, 178)
+                        : (isUnit00 ? Color.rgb(208, 238, 255)
+                        : Color.rgb(228, 224, 248)));
+                int tr = Color.red(tickBase), tg = Color.green(tickBase), tb = Color.blue(tickBase);
+                ringPaint.setStrokeWidth(0.65f * dp);
+                ringPaint.setColor(Color.argb(44, tr, tg, tb));
+                canvas.drawPath(bezelTickMinorPath, ringPaint);
+                ringPaint.setStrokeWidth(0.8f * dp);
+                ringPaint.setColor(Color.argb(82, tr, tg, tb));
+                canvas.drawPath(bezelTickMajorPath, ringPaint);
+                ringPaint.setStrokeWidth(1.0f * dp);
+                ringPaint.setColor(Color.argb(128, tr, tg, tb));
+                canvas.drawPath(bezelTickCardPath, ringPaint);
+
+                // Delicate inner hairline anchoring the optical bezel
+                hexRimStrokePaint.setStyle(Paint.Style.STROKE);
+                hexRimStrokePaint.setPathEffect(null);
+                hexRimStrokePaint.setStrokeWidth(0.75f * dp);
+                hexRimStrokePaint.setColor(Color.argb(52, 255, 255, 255));
+                canvas.drawCircle(cx, cy, outerR * 1.015f, hexRimStrokePaint);
+            }
+            if (ringStyle == 0) {
+                canvas.save();
+                float haloAngle = haloSweepAngle;
+                canvas.rotate(haloAngle, cx, cy);
+                haloSweepPaint.setStrokeWidth((isUnit00 ? 2.4f : (isUnit02 ? 3.8f : 3.4f)) * dp);
+                canvas.drawCircle(cx, cy, haloRingR, haloSweepPaint);
+                canvas.restore();
+            }
+
+            if (ringStyle != 0) {
+                // Alternate outer ring materials already render their complete outer framing above
+            } else if (isUnit02) {
                 // EVA-02 紅蓮: Segmented crimson armor arcs + mechanical degree ticks + corner brackets
                 float outerArcR = outerR * 1.035f;
                 arcRect.set(cx - outerArcR, cy - outerArcR, cx + outerArcR, cy + outerArcR);
@@ -2239,19 +2523,32 @@ public final class EvaThemeViews {
                 canvas.drawArc(arcRect, 214f, 12f, false, ringPaint);
                 canvas.restore();
 
+                if (unitTickCachedKey != 2
+                        || Math.abs(unitTickCachedCx - cx) > 0.5f
+                        || Math.abs(unitTickCachedCy - cy) > 0.5f
+                        || Math.abs(unitTickCachedR - outerR) > 0.5f) {
+                    unitTickCachedKey = 2;
+                    unitTickCachedCx = cx;
+                    unitTickCachedCy = cy;
+                    unitTickCachedR = outerR;
+                    unitTickMinorPath.reset();
+                    unitTickMajorPath.reset();
+                    float inner = outerR - 3f * dp;
+                    for (int i = 0; i < COS_6.length; i++) {
+                        boolean major = ((i * 6) % 30 == 0);
+                        float outer = outerR + (major ? 5.2f : 2.2f) * dp;
+                        Path tp = major ? unitTickMajorPath : unitTickMinorPath;
+                        tp.moveTo(cx + COS_6[i] * inner, cy + SIN_6[i] * inner);
+                        tp.lineTo(cx + COS_6[i] * outer, cy + SIN_6[i] * outer);
+                    }
+                }
                 canvas.save();
                 canvas.rotate(tickAngle, cx, cy);
                 ringPaint.setStrokeWidth(1.1f * dp);
-                float inner = outerR - 3f * dp;
-                for (int i = 0; i < COS_6.length; i++) {
-                    boolean major = ((i * 6) % 30 == 0);
-                    float outer = outerR + (major ? 5.2f : 2.2f) * dp;
-                    ringPaint.setColor(major
-                            ? Color.argb(190, 255, 149, 0)
-                            : Color.argb(82, 255, 59, 48));
-                    canvas.drawLine(cx + COS_6[i] * inner, cy + SIN_6[i] * inner,
-                            cx + COS_6[i] * outer, cy + SIN_6[i] * outer, ringPaint);
-                }
+                ringPaint.setColor(Color.argb(82, 255, 59, 48));
+                canvas.drawPath(unitTickMinorPath, ringPaint);
+                ringPaint.setColor(Color.argb(190, 255, 149, 0));
+                canvas.drawPath(unitTickMajorPath, ringPaint);
                 canvas.restore();
 
                 // 4 subtle corner L-brackets framing the disc
@@ -2287,20 +2584,32 @@ public final class EvaThemeViews {
                 canvas.drawArc(arcRect, 242f, 44f, false, ringPaint);
                 canvas.restore();
 
+                if (unitTickCachedKey != 0
+                        || Math.abs(unitTickCachedCx - cx) > 0.5f
+                        || Math.abs(unitTickCachedCy - cy) > 0.5f
+                        || Math.abs(unitTickCachedR - outerR) > 0.5f) {
+                    unitTickCachedKey = 0;
+                    unitTickCachedCx = cx;
+                    unitTickCachedCy = cy;
+                    unitTickCachedR = outerR;
+                    unitTickMinorPath.reset();
+                    unitTickMajorPath.reset();
+                    float inner = outerR - 2.5f * dp;
+                    for (int i = 0; i < COS_6.length; i++) {
+                        boolean major = ((i * 6) % 30 == 0);
+                        float outer = outerR + (major ? 4.8f : 1.8f) * dp;
+                        Path tp = major ? unitTickMajorPath : unitTickMinorPath;
+                        tp.moveTo(cx + COS_6[i] * inner, cy + SIN_6[i] * inner);
+                        tp.lineTo(cx + COS_6[i] * outer, cy + SIN_6[i] * outer);
+                    }
+                }
                 canvas.save();
                 canvas.rotate(tickAngle, cx, cy);
                 ringPaint.setStrokeWidth(0.9f * dp);
-                float inner = outerR - 2.5f * dp;
-                for (int i = 0; i < COS_6.length; i++) {
-                    int deg = i * 6;
-                    boolean major = (deg % 30 == 0);
-                    float outer = outerR + (major ? 4.8f : 1.8f) * dp;
-                    ringPaint.setColor(major
-                            ? Color.argb(180, 224, 242, 254)
-                            : Color.argb(65, 56, 189, 248));
-                    canvas.drawLine(cx + COS_6[i] * inner, cy + SIN_6[i] * inner,
-                            cx + COS_6[i] * outer, cy + SIN_6[i] * outer, ringPaint);
-                }
+                ringPaint.setColor(Color.argb(65, 56, 189, 248));
+                canvas.drawPath(unitTickMinorPath, ringPaint);
+                ringPaint.setColor(Color.argb(180, 224, 242, 254));
+                canvas.drawPath(unitTickMajorPath, ringPaint);
                 canvas.restore();
 
                 // 4 short precision crosshair ticks
@@ -2318,20 +2627,21 @@ public final class EvaThemeViews {
                 arcRect.set(cx - outerArcR, cy - outerArcR, cx + outerArcR, cy + outerArcR);
                 canvas.save();
                 canvas.rotate(outerArcAngle, cx, cy);
-                ringPaint.setStrokeWidth(3.2f * dp);
-                ringPaint.setColor(emergencyMode ? COLOR_EMERGENCY_RED : Color.rgb(124, 82, 214));
+                ringPaint.setStrokeWidth(2.0f * dp);
+                ringPaint.setColor(emergencyMode ? COLOR_EMERGENCY_RED : Color.argb(202, 134, 96, 226));
                 canvas.drawArc(arcRect, -72f, 58f, false, ringPaint);
                 canvas.drawArc(arcRect, 22f, 84f, false, ringPaint);
                 canvas.drawArc(arcRect, 142f, 92f, false, ringPaint);
-                ringPaint.setStrokeWidth(1.3f * dp);
-                ringPaint.setColor(Color.argb(115, 124, 82, 214));
+                ringPaint.setStrokeWidth(1.0f * dp);
+                ringPaint.setColor(Color.argb(102, 134, 96, 226));
                 canvas.drawArc(arcRect, -5f, 20f, false, ringPaint);
                 canvas.drawArc(arcRect, 114f, 20f, false, ringPaint);
                 canvas.drawArc(arcRect, 244f, 34f, false, ringPaint);
                 canvas.restore();
             }
 
-            // Inner segmented HUD arcs
+            // Inner segmented HUD arcs (hidden on alternate ring styles for clean gallery aesthetic)
+            if (ringStyle == 0) {
             float arcR = outerR * 0.92f;
             arcRect.set(cx - arcR, cy - arcR, cx + arcR, cy + arcR);
             if (isUnit02) {
@@ -2359,9 +2669,13 @@ public final class EvaThemeViews {
             ringPaint.setColor(isUnit02 ? Color.argb(120, 255, 149, 0)
                     : (isUnit00 ? Color.argb(130, 56, 189, 248) : Color.argb(115, 168, 152, 224)));
             canvas.drawCircle(cx, cy, midR, ringPaint);
+            }
 
             // Rotating Unobstructed True-Circle Album Cover
-            float coverR = outerR * (portrait && !widePortraitFold ? 0.85f : 0.78f);
+            boolean isAltRing = (ringStyle != 0);
+            float coverR = isAltRing
+                    ? outerR * (ringStyle == 2 ? 0.960f : (ringStyle == 3 ? 0.930f : 0.935f))
+                    : outerR * (portrait && !widePortraitFold ? 0.85f : 0.78f);
             canvas.save();
             canvas.rotate(discRotation, cx, cy);
 
@@ -2403,24 +2717,35 @@ public final class EvaThemeViews {
                 canvas.drawArc(arcRect, 122f + rimDrift, 30f, false, haloRimPaint);
             }
 
-            // Inner fast forward-rotating restraint ring
-            float innerArcR = coverR + 3.2f * dp;
-            arcRect.set(cx - innerArcR, cy - innerArcR, cx + innerArcR, cy + innerArcR);
-            ringPaint.setStrokeWidth(1.4f * dp);
-            ringPaint.setColor(emergencyMode ? Color.argb(175, 236, 48, 56)
-                    : (isUnit02 ? Color.argb(180, 255, 149, 0)
-                    : (isUnit00 ? Color.argb(180, 56, 189, 248) : Color.argb(165, 57, 255, 20))));
-            canvas.save();
-            canvas.rotate(innerArcAngle, cx, cy);
-            canvas.drawArc(arcRect, 0f, 52f, false, ringPaint);
-            canvas.drawArc(arcRect, 120f, 52f, false, ringPaint);
-            canvas.drawArc(arcRect, 240f, 52f, false, ringPaint);
-            canvas.restore();
+            // Inner fast forward-rotating restraint ring (classic style only)
+            if (ringStyle == 0) {
+                float innerArcR = coverR + 3.2f * dp;
+                arcRect.set(cx - innerArcR, cy - innerArcR, cx + innerArcR, cy + innerArcR);
+                ringPaint.setStrokeWidth(1.4f * dp);
+                ringPaint.setColor(emergencyMode ? Color.argb(175, 236, 48, 56)
+                        : (isUnit02 ? Color.argb(180, 255, 149, 0)
+                        : (isUnit00 ? Color.argb(180, 56, 189, 248) : Color.argb(165, 57, 255, 20))));
+                canvas.save();
+                canvas.rotate(innerArcAngle, cx, cy);
+                canvas.drawArc(arcRect, 0f, 52f, false, ringPaint);
+                canvas.drawArc(arcRect, 120f, 52f, false, ringPaint);
+                canvas.drawArc(arcRect, 240f, 52f, false, ringPaint);
+                canvas.restore();
+            }
 
-            ringPaint.setStrokeWidth(1.5f * dp);
-            ringPaint.setColor(isUnit02 ? Color.argb(175, 255, 120, 96)
-                    : (isUnit00 ? Color.argb(185, 224, 242, 254) : Color.argb(175, 215, 200, 255)));
-            canvas.drawCircle(cx, cy, coverR, ringPaint);
+            if (isAltRing) {
+                ringPaint.setStrokeWidth(0.9f * dp);
+                ringPaint.setColor(ringStyle == 3
+                        ? Color.argb(115, 18, 22, 30)
+                        : (isUnit02 ? Color.argb(82, 255, 188, 168)
+                        : (isUnit00 ? Color.argb(90, 224, 242, 254) : Color.argb(82, 226, 216, 255))));
+                canvas.drawCircle(cx, cy, coverR, ringPaint);
+            } else {
+                ringPaint.setStrokeWidth(1.5f * dp);
+                ringPaint.setColor(isUnit02 ? Color.argb(175, 255, 120, 96)
+                        : (isUnit00 ? Color.argb(185, 224, 242, 254) : Color.argb(175, 215, 200, 255)));
+                canvas.drawCircle(cx, cy, coverR, ringPaint);
+            }
 
             // Expanding hexagonal AT-field sync pulse on play/pause/switch
             if (pulseProgress > 0.01f && pulseProgress < 0.99f) {
@@ -2455,7 +2780,22 @@ public final class EvaThemeViews {
                 // Rotated regular octagon's minimum support radius is cos(22.5°) * circumradius.
                 float maxExpand = farthestCorner / 0.9238795f + 12f * dp;
                 boolean altHandled = false;
-                if (atFieldStyle == PlaybackPrefs.AT_FIELD_STYLE_CLASSIC) {
+                if ((BuildConfig.HAS_CAR_LITE_MODE || minFrameIntervalMs >= 30L)
+                        && (atState == AT_AUTO_DEPLOY || atState == AT_DEPLOYING
+                        || atState == AT_RIPPLE || atState == AT_CONTRACTING)) {
+                    try {
+                        if (bakedAtFieldCache == null) {
+                            bakedAtFieldCache = new com.lclsound.player.theme.BakedAtFieldCache();
+                        }
+                        altHandled = bakedAtFieldCache.draw(
+                                canvas, atFieldStyle, emergencyMode,
+                                cx, cy, Math.max(coverR * 0.90f, 12f), maxExpand, atFieldProgress);
+                    } catch (Throwable t) {
+                        android.util.Log.w("LCL-ATField", "Baked AT Field draw failed", t);
+                        altHandled = false;
+                    }
+                }
+                if (!altHandled && atFieldStyle == PlaybackPrefs.AT_FIELD_STYLE_CLASSIC) {
                     try {
                         if (classicAtRenderer == null) {
                             classicAtRenderer = new ClassicAtFieldRenderer();
@@ -2463,13 +2803,14 @@ public final class EvaThemeViews {
                         classicAtRenderer.drawState(
                                 canvas, atState, atFieldProgress, atChargeProgress,
                                 cx, cy, coverR, outerR, maxExpand, bottomLimit,
-                                dp, emergencyMode, ZhConverter.tr("長按展開 // HOLD"));
+                                dp, emergencyMode, "");
                         altHandled = true;
-                    } catch (Throwable ignored) {
+                    } catch (Throwable t) {
+                        android.util.Log.w("LCL-ATField", "AT Field vector renderer failed; falling back", t);
                         // Safe fallback to protected V138 ABSOLUTE BARRIER baseline
                         altHandled = false;
                     }
-                } else if (atFieldStyle == PlaybackPrefs.AT_FIELD_STYLE_BREACH) {
+                } else if (!altHandled && atFieldStyle == PlaybackPrefs.AT_FIELD_STYLE_BREACH) {
                     try {
                         if (breachAtRenderer == null) {
                             breachAtRenderer = new BreachAtFieldRenderer();
@@ -2477,9 +2818,10 @@ public final class EvaThemeViews {
                         breachAtRenderer.drawState(
                                 canvas, atState, atFieldProgress, atChargeProgress,
                                 cx, cy, coverR, outerR, maxExpand, bottomLimit,
-                                dp, emergencyMode, ZhConverter.tr("長按展開 // HOLD"));
+                                dp, emergencyMode, "");
                         altHandled = true;
-                    } catch (Throwable ignored) {
+                    } catch (Throwable t) {
+                        android.util.Log.w("LCL-ATField", "AT Field vector renderer failed; falling back", t);
                         // Safe fallback to protected V138 ABSOLUTE BARRIER baseline
                         altHandled = false;
                     }
@@ -2535,7 +2877,7 @@ public final class EvaThemeViews {
                     textPaint.setTextAlign(Paint.Align.CENTER);
                     textPaint.setColor(Color.argb(150, 255, 232, 184));
                     textPaint.setTextSize(Math.max(9.5f * dp, 10.5f * dp));
-                    canvas.drawText(ZhConverter.tr("長按展開 // HOLD"), cx, hintY, textPaint);
+                    // V202: HOLD prompt text removed per user request
                     textPaint.setTextAlign(prevAlign);
                 } else if (atState == AT_CHARGING || atState == AT_CONTRACTING) {
                     // Monotonic-clock hold charge (0..1) or 220ms shrink back to ARMED
@@ -3386,8 +3728,8 @@ public final class EvaThemeViews {
             float w = b.width();
             float h = b.height();
             if (w <= 0 || h <= 0) return;
-            float sl = Math.min(8f * dp, h * 0.24f);
-            float barW = 4.6f * dp;
+            float sl = Math.min(6f * dp, h * 0.20f);
+            float barW = 2.6f * dp;
 
             if (shaderDirty || cachedW != b.width() || cachedH != b.height()
                     || cachedAccent != accentColor || cachedSecondary != secondaryBarColor) {
@@ -3398,8 +3740,8 @@ public final class EvaThemeViews {
                 shaderDirty = false;
                 int r = Color.red(accentColor), g = Color.green(accentColor), bl = Color.blue(accentColor);
                 fillPaint.setShader(new LinearGradient(b.left, 0, b.right, 0,
-                        new int[]{Color.argb(62, r, g, bl), Color.argb(20, 16, 18, 28), Color.argb(0, 10, 10, 16)},
-                        new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+                        new int[]{Color.argb(30, r, g, bl), Color.argb(10, 16, 18, 28), Color.argb(0, 10, 10, 16)},
+                        new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
                 if (secondaryBarColor != 0) {
                     barPaint.setShader(new LinearGradient(b.left, b.top, b.left, b.bottom,
                             secondaryBarColor, accentColor, Shader.TileMode.CLAMP));
@@ -4015,6 +4357,30 @@ public final class EvaThemeViews {
      * Zero third-party deps; pairs with API 31+ backdrop RenderEffect blur on full phone builds
      * while staying crisp and low-cost on Android 5.1.1 / carLite.
      */
+    /** V187/V196 Stage 2: Delegated to theme.RingMaterialDrawableFactory. */
+    public static Drawable makeRingMatchedButtonDrawable(int ringStyle, int accent, float dp, boolean isPlayButton) {
+        return RingMaterialDrawableFactory.makeButtonDrawable(ringStyle, accent, dp, isPlayButton);
+    }
+
+    /** V190/V196 Stage 2: Delegated to theme.RingMaterialDrawableFactory. */
+    public static Drawable makeRingMatchedTopPadDrawable(int ringStyle, int accent, float dp) {
+        return RingMaterialDrawableFactory.makeTopPadDrawable(ringStyle, accent, dp);
+    }
+
+    /** V191/V196 Stage 2: Delegated to theme.RingMaterialDrawableFactory. */
+    public static Drawable makeRingMatchedChipDrawable(int ringStyle, boolean active, int fill, int stroke,
+                                                       float chamferPx, float strokePx, float dp) {
+        return RingMaterialDrawableFactory.makeChipDrawable(ringStyle, active, fill, stroke, chamferPx, strokePx, dp);
+    }
+
+    /** V190/V196 Stage 2: Delegated to theme.RingMaterialDrawableFactory. */
+    public static Drawable makeRingMatchedDrawerDrawable(int ringStyle, int panelFill, int panelStroke, int accent,
+                                                         float chamferPx, float strokePx, float dp,
+                                                         boolean glassBoost, boolean bottomSheet) {
+        return RingMaterialDrawableFactory.makeDrawerDrawable(ringStyle, panelFill, panelStroke, accent,
+                chamferPx, strokePx, dp, glassBoost, bottomSheet);
+    }
+
     public static class GlassPanelDrawable extends Drawable {
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);

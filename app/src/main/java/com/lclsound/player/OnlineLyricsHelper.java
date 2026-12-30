@@ -28,6 +28,7 @@ public final class OnlineLyricsHelper {
     private static final int RELAXED_DURATION_DIFF_MS = 45_000;
     private static final int STRICT_DURATION_DIFF_MS = 8_000;
     private static final int MAX_CANDIDATE_FETCHES = 3;
+    private static final int MAX_HTTP_RESPONSE_CHARS = 2 * 1024 * 1024;
 
     public static final class SearchResult {
         public final boolean success;
@@ -598,8 +599,12 @@ public final class OnlineLyricsHelper {
             BufferedReader reader = new BufferedReader(
                     new InputStreamReader(conn.getInputStream(), Charset.forName("UTF-8")));
             StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) sb.append(line).append('\n');
+            char[] buffer = new char[8192];
+            int count;
+            while ((count = reader.read(buffer)) != -1) {
+                if (sb.length() + count > MAX_HTTP_RESPONSE_CHARS) return null;
+                sb.append(buffer, 0, count);
+            }
             reader.close();
             return sb.toString();
         } catch (Exception ignored) {

@@ -1,3 +1,13 @@
+- **V202 (`3.33.202` / `33502`, 2026-12-30)**: `FIX-V202-01` 新增 `theme/BakedAtFieldCache.java` 車機預烘焙 AT 力場紋理加速層、AT 樣式自動聯動開啟動效、`carLite` 220ms 錯峰、補齊 `ATField` 生命週期/異常日誌並移除「長按展開 // HOLD」提示詞；將 `V201` 標記為 `VERIFIED`；`CRC32=E4BC2631`。
+- **V201 (`3.33.201` / `33501`, 2026-12-30)**: `FIX-V201-01` 方案 B 開放 `carLite` 全套外圈材質與非經典互動、設定頁去括號 EVA 風格化、`verFooter` 移入 `ScrollView` 末尾、補齊 `res/raw/lcl_extra_roots.pem`（5 張公開 CA 根證書）修復車機更新憑證失敗；將 `V200` 標記為 `VERIFIED`；`CRC32=DA0CFB48`。
+- **V200 (`3.33.200` / `33500`, 2026-12-30)**: `FIX-V200-01` 封版：預設值升級（流光/液態玻璃/EVA-00）、三機 ID 對齊 `0/1/2`、液態玻璃跳幀與背景/解鎖卡頓修復（`resetRotationClock()` + `64ms`）、設定頁精簡（`SECTOR 02` 10→6/7 項、`SECTOR 03` 移除獨立 LRCLIB 開關）及 GitHub 全套文檔更新；將 `V199` 標記為 `VERIFIED`；`CRC32=9150050C`。
+- **V199 (`3.33.199` / `33499`, 2026-12-30)**: `FIX-V199-01` 清理重複舊邏輯並實質接線（`WakeLockController`、`UpdateFlavorGuard`、`LyricsSyncHelper ±120s`），將 `V198` 標記為 `VERIFIED`；`CRC32=50B8612C`。
+- **V198 (`3.33.198` / `33498`, 2026-12-30)**: `FIX-V198-01` 執行重構 **Stage 3B** 全模組分層收口（`media/MediaTransportActions`、`ui/LyricsSyncHelper`、`update/UpdateFlavorGuard`、`data/TrackFilterHelper` + 3 套單測 + `ARCHITECTURE.md`），並將 `V197` 標記為 `VERIFIED`；`CRC32=D3203CE8`。
+- **V197 (`3.33.197` / `33497`, 2026-12-30)**: `FIX-V197-01` 執行重構 **Stage 3A**（`ui/PlayerFormatters.java` + `PlayerFormattersTest.java`、`full` 專屬 `ui/DeadSeaScrollsTheme.java`），並將 `V196` 標記為 `VERIFIED`；`CRC32=4467BFA6`。
+- **V196 (`3.33.196` / `33496`, 2026-12-30)**: `FIX-V196-01` 執行重構 **Stage 2**（抽離 `theme/LclPalette.java` 與 `theme/RingMaterialDrawableFactory.java`，`EvaThemeViews` 保留相容轉發）並將 `V188–V195` 死海文書狀態更新為 `VERIFIED`；`CRC32=54873516`。
+- **V195 (`3.33.195` / `33495`, 2026-12-30)**: `FIX-V195-01` 基於 V194 執行重構 **Stage 0 + Stage 1**：新增 `junit:junit:4.13.2`、`PlaybackStateMachineTest`、`LyricsParserTest`、`player/PlaybackStateMachine.java`、`player/WakeLockController.java` 與 `REFACTOR_AUDIT.md`；完整保留 V193/V194、`Api26AudioFocus` 與 GPT 階段一二修復；`CRC32=3FDC11B2`。
+- **V194 (`3.33.194` / `33494`, 2026-12-30)**: `FIX-V194-01` 修復非經典模式暴走狀態頂欄復現壓住唱片與中央 `btnPlay` 未聯動緊急紅（`1000212123.jpg`）；經典模式、`carLite`、V193 有機融合比例與 GPT 階段一二修復零改動；`CRC32=3BBDBD68`。
+- **V193 (`3.33.193` / `33493`, 2026-12-30)**: 基於 `stage1-stage2-fixed` 合併 `FIX-V193-01` 橫屏非經典模式釋放隱形頂欄 `maxR` 鉗制、左側光學居中，並有機收緊 `ringStyle` 1/2/3 `coverR` 與外圈半徑貼合度（`0.935f`/`0.960f`/`0.930f`）；經典模式、`carLite` 與 GPT 階段一二修復零改動；`CRC32=8C840EE2`。
 - **V173 (`3.33.173` / `33473`, 2026-12-28)**: 合併方向 B 階段 1＋2（`FIX-206` `UiThemeSpec` 升級為 MAGI Design System 2.0 令牌表；`FIX-207` 戰術網格降噪並綁定三機字距與脈衝差異）；保留 V172 全部修復；`CRC32=D294C586`。
 - **V172 (`3.33.172` / `33472`, 2026-12-28)**: `FIX-201` 雙軌持久化徹底分離出擊序列與精選/歷史活動快照；`FIX-202` 橫屏更新框限高滾動避讓三機框；`FIX-203` 手動重定向修復點擊立即更新 404；`FIX-204` 琥珀金右上角上標 `NEW`；`FIX-205` 轉盤旋轉補 `2ms` 容差防拍頻頓挫；`CRC32=1B446334`。
 - **V171 (`3.33.171` / `33471`, 2026-12-28)**: `FIX-198` 方案 A 優化模糊底淡入與切歌 AT 力場（`33ms` 限幀／`carLite` 單層直切／`postOnAnimation` `dt≤40ms`／錯峰 `160ms/80ms`／2 環精簡／`autoDeploy` 日誌）；`FIX-199` 新增 `ACTION_PLAY_LIST` 持久化精選全部出擊與歷史清單切換；`FIX-200` `AppUpdateManager` 補 API < 26 複合 `X509TrustManager` 鉤子；更新 `README.md` 摘要並修正開篇表述；`CRC32=8D43C3B9`。
@@ -318,3 +328,47 @@
 ## V177 (3.33.177 / 33477) — 2026-12-29
 - Archive counts: versions=155, fixes=224, timeline=94
 - Canonical bytes: 268162, `MAGI_ARCHIVE_V3` CRC32: `1F7E11E1`
+
+## V178 (3.33.178 / 33478) — 2026-12-29
+- Archive counts: versions=156, fixes=227, timeline=95
+- Canonical bytes: 270070, `MAGI_ARCHIVE_V3` CRC32: `DC856BF8`
+
+## V179 (3.33.179 / 33479) — 2026-12-29
+- 實機截圖視覺回滾修復：`EvaThemeViews.java` 六角玻璃外環擴至 `1.24x` 並加 `CornerPathEffect(18dp)` 柔化邊框；環境模糊 alpha `155→96`、遮罩與暗角加深恢復 OLED 對比；`MainActivity.java` 移除 `bottomDockBar` 嵌套外框改為透明。
+- `magi_archive.json`: `versions=157`, `fixes=230`, `timeline=96`, `CRC32=11DBDB31`。
+
+## V180 (3.33.180 / 33480) — 2026-12-29
+- 主播放頁通透減法重整：鎖定 `unitAccent` 不被封面吸色覆蓋；移除 `Canvas` 底欄切角大框與平塗六角貼紙；環境模糊壓至 `alpha=54` 局域暈染恢復 OLED 純黑並提亮副標題／非當前歌詞；收斂 `SlantedLyricBarDrawable`（`2.6dp` / `alpha 30/10`）。
+- `magi_archive.json`: `versions=158`, `fixes=235`, `timeline=97`, `CRC32=3BD221F3`。
+
+## V181 (3.33.181 / 33481) — 2026-12-29
+- 合體收官版（併入 V181 視覺細節 + V182 工程加固）：左上角警示條常態收至 `3.0dp / alpha 145` 並連動三機色；`PlayerService.sendState()` 廣播 `userPaused`/`focusPaused`；`release.yml` 拆分為 `build-and-verify`（`contents: read`）與 `publish-release`（`contents: write`，零 Secrets）。
+- `magi_archive.json`: `versions=159`, `fixes=238`, `timeline=98`, `CRC32=844EE701`。
+
+## V182 (3.33.182 / 33482) — 2026-12-29
+- 還原「柔光模糊」原始通透參數：`alpha=155`、`washPaint=argb(56,4,4,8)`、暗角 `0.44h / 0.74x / alpha=115`，其餘維持 `V181` 不動。
+- `magi_archive.json`: `versions=160`, `fixes=239`, `timeline=99`, `CRC32=A3386E38`。
+
+## V183 (3.33.183 / 33483) — 2026-12-29
+- 修復設定頁三機卡片右上角編號錯亂（`UNIT 00→00`、`UNIT 01→01`、`UNIT 02→02`）；其餘完全維持 `V182` 不動。
+- `magi_archive.json`: `versions=161`, `fixes=240`, `timeline=100`, `CRC32=4A59923A`。
+
+## V184 (3.33.184 / 33484) — 2026-12-29
+- 方向 B 工程收尾：`release.yml` 四個官方 Actions 鎖定 40 位 SHA 並加 `ci-static-check.py` / `lintFullRelease`；新增唯讀 `ci.yml` 與 `scripts/ci-static-check.py`；`manual_covers` 新增 `48 MB` 總量淘汰上限。
+- `magi_archive.json`: `versions=162`, `fixes=243`, `timeline=101`, `CRC32=28C3C030`。
+
+## V185 (3.33.185 / 33485) — 2026-12-29
+- 唱片外圈四層藍寶石玻璃表圈與 60 格微細刻度升級（零配置快取、`carLite` 降級），收窄柔化 `EVA-01` 外弧；其餘完全維持 `V184` 不動。
+- `magi_archive.json`: `versions=163`, `fixes=244`, `timeline=102`, `CRC32=725EFEAB`。
+
+## V186 (3.33.186 / 33486) — 2026-12-29
+- 修復紅色主題轉圈跳幀卡頓：新增獨立 `haloSweepAngle` / `bezelSpecAngle` 消除角度回跳；120 次每幀 `drawLine` 刻度合批為 5 次 `drawPath`；補上 `0.75dp` 玻璃倒角細邊。
+- `magi_archive.json`: `versions=164`, `fixes=246`, `timeline=103`, `CRC32=C06C8640`。
+
+## V187 (3.33.187 / 33487) — 2026-12-29
+- 保留原有「經典機械」，新增「液態玻璃」「懸浮光暈」「冷冽陶瓷」三套純原生 Canvas 外圈與配套底欄按鍵材質，設定頁 `05B` 即時 4 選 1 切換（`carLite` 維持輕量經典）。
+- `magi_archive.json`: `versions=165`, `fixes=247`, `timeline=104`, `CRC32=C9CC9FED`。
+
+## V188 (3.33.192 / 33492) — 2026-12-29
+- 修復 V187 編譯錯誤：將 `ringStyle` 與 `altRing*` 共 9 個欄位由 `MagiHudBackgroundView` 移回 `LclSyncTurntableView`；其餘維持 `V187` 不動。
+- `magi_archive.json`: `versions=166`, `fixes=248`, `timeline=105`, `CRC32=1B5A1C2A`。

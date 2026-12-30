@@ -1,3 +1,148 @@
+## 3.33.202 (33502) — 2026-12-30
+- **車機 AT 力場預烘焙加速層（方案 2）、開關聯動、診斷日誌與移除長按提示詞**：
+  - 將 V201 標記為 `VERIFIED` / `已驗收通過`。
+  - 新增 `theme/BakedAtFieldCache.java`（512×512 可復用八邊形力場紋理，車機端走 GPU Matrix 縮放/旋轉/透明合成，零每幀矢量 overdraw）。
+  - 選取非「關閉」的 AT 力場樣式時自動聯動開啟「07 // LCL 同步環與歌詞動效」，解除車機輕量協議造成的靜默攔截；`carLite` 切歌觸發延遲調至 `220ms`。
+  - 補齊 `ATField` 觸發/跳過/效能生命週期日誌與 `Log.w` 異常記錄；移除封面點按後的「長按展開 // HOLD」提示詞。
+
+## 3.33.201 (33501) — 2026-12-30
+- **車機全材質對齊（方案 B）、設定頁文案 EVA 精簡、底部版本區改隨頁滾動、補齊 API 22 公開 CA 根證書**：
+  - 將 V200 標記為 `VERIFIED` / `已驗收通過`。
+  - 解除 `MainActivity`、`EvaThemeViews`、`RingMaterialDrawableFactory` 內 `carLite` 的 `ringStyle` 與非經典頂欄/底部滑出抽屜限制（保留 `AMBIENT_BLUR_SIZE=32` 等低內存保護）。
+  - 設定頁 `SECTOR 01–05` 文案全面 EVA 風格化並移除括號註釋詞；`SECTOR 02` 計數更新為 `7項`（`full`）/ `8項`（`carLite`）。
+  - 將 `verFooter`（版本號、`ICON ARCHIVE`）移入 `ScrollView` `body` 最末尾，避免 `1024×600` 車機展開子選項被遮擋。
+  - 新增 `app/src/main/res/raw/lcl_extra_roots.pem`（5 張公開標準 CA 根證書，8,715 bytes），修復 Android 5.1.1 車機檢查更新 `CertPathValidatorException: Trust anchor for certification path not found`（不關閉 TLS 校驗）。
+
+## 3.33.200 (33500) — 2026-12-30
+- **V200 里程碑封版：預設視覺升級、三機編號對齊、動效跳幀與卡頓修復、設定頁精簡與 GitHub 文檔齊備**：
+  - 將 V199 標記為 `VERIFIED` / `已驗收通過`。
+  - **預設值升級（`PlaybackPrefs.java`）**：背景氛圍預設 `1`（流光極光，修正註解）；唱片外圈預設 `1`（液態玻璃）；機器主題預設 `0`（EVA-00 蒼藍）。
+  - **三機編號對齊（`LclPalette.java` / `UiThemeSpec.java` / `EvaThemeViews.java` / `MainActivity.java`）**：正式對齊 `0=EVA-00`、`1=EVA-01`、`2=EVA-02`，`DEFAULT_THEME_ID = ID_UNIT_00`。
+  - **液態玻璃跳幀修復（`EvaThemeViews.java`）**：`bezelSpecAngle` 改單調 `while` 歸一化，對稱連續 `SweepGradient` 端點消除旋轉一圈接縫跳幀。
+  - **背景/解鎖恢復防卡頓（`EvaThemeViews.java` / `MainActivity.java`）**：新增 `resetRotationClock()`（單幀 `delta ∈ [-4.5°, +4.5°]`）；`onResume()` 延遲 `64ms` 恢復背景動效、轉盤動畫與 `uiTicker`，`onPause()` 取消待執行回呼並重置時鐘。
+  - **設定頁精簡（`MainActivity.java`）**：`SECTOR 02` 由 `10項` 精簡為 `6項`（`full`）/ `7項`（`carLite`），移除「右上角 NERV 徽標」與「常駐 EMERGENCY 警戒條紋」，夜航護眼濾鏡僅保留於 `carLite`，合併「背景氛圍」與「切歌 AT 力場」為四選一控制；`SECTOR 03` 移除獨立 LRCLIB 開關（自動聯網搜尋內建開啟）並重新編號。
+  - **GitHub 文檔齊備**：重寫 `README.md`，新增 `REFACTOR_REPORT.md`、`TEST_REPORT.md`、`VISUAL_REGRESSION_REPORT.md`，更新 `ARCHITECTURE.md`、`REFACTOR_AUDIT.md`、`docs/VERSION_HISTORY.md`、`docs/FIX_HISTORY.md`、`HISTORY_AUDIT.md`。
+
+## 3.33.199 (33499) — 2026-12-30
+- **重構實質接線收口與重複舊程式碼清理**：
+  - `PlayerService.java` 刪除冗餘 `PowerManager.WakeLock wakeLock` 欄位，全面由 `WakeLockController` 接管。
+  - `AppUpdateManager.java` 刪除重複內聯 Flavor 判斷，改由 `UpdateFlavorGuard.matchesCurrentFlavor()` 統一校驗。
+  - `LyricsSyncHelper` 上下界對齊 `PlaybackPrefs.MAX_LYRIC_OFFSET_MS`（`±120,000 ms`）並接入 `MainActivity.adjustLyricOffset()`，同步更新 `LyricsSyncHelperTest`。
+
+## 3.33.198 (33498) — 2026-12-30
+- **重構 Stage 3B 完成全模組分層收口（6 個測試類 / 23 個 JUnit 單測案例）**：
+  - 將 V197（Stage 3A）更新為 `VERIFIED` / `已驗收通過`。
+  - 新增 `media/MediaTransportActions.java` 統一集中 `PlayerService` 25 個 `ACTION_*` 常數（零字串改動）。
+  - 新增 `ui/LyricsSyncHelper.java`、`update/UpdateFlavorGuard.java`、`data/TrackFilterHelper.java` 及對應 3 套 JUnit 測試。
+  - 新增 `ARCHITECTURE.md` 並更新 `REFACTOR_AUDIT.md`。
+
+## 3.33.197 (33497) — 2026-12-30
+- **重構 Stage 3A（`ui/PlayerFormatters` ＋ `full` 專屬 `ui/DeadSeaScrollsTheme` ＋ 單測擴充）**：
+  - 將 V196（Stage 2）狀態更新為 `VERIFIED` / `已驗收通過`。
+  - 抽離 `MainActivity` 格式化工具至 `ui/PlayerFormatters.java` 並補齊 `PlayerFormattersTest.java`（累計 17 個 JVM 單元測試）。
+  - 抽離 `DeadSeaScrollsDialog`（`full`）色彩/分頁常數至 `app/src/full/java/com/lclsound/player/ui/DeadSeaScrollsTheme.java`，不影響 `carLite`。
+
+## 3.33.196 (33496) — 2026-12-30
+- **重構 Stage 2（抽離 `theme/` 調色盤與材質工廠）＋ 死海文書狀態全面更新**：
+  - 將已通過驗收的 `3.33.188–3.33.195` 在 `magi_archive.json`、`docs/VERSION_HISTORY.md` 與 `docs/FIX_HISTORY.md` 統一更新為 `VERIFIED` / `已驗收通過`。
+  - 新增 `theme/LclPalette.java`（三機色彩與主題常數）及 `theme/RingMaterialDrawableFactory.java`（`ringStyle` 0..3 按鈕/頂欄墊/籌碼/抽屜工廠）。
+  - `EvaThemeViews.java` 保留同名公開常數與靜態轉發方法，呼叫端零改動、視覺像素級一致。
+
+## 3.33.195 (33495) — 2026-12-30
+- **重構 Stage 0（JUnit 測試護網）＋ Stage 1（純 Java 播放狀態機與 WakeLock 控制器）**：
+  - `app/build.gradle` 新增 `testImplementation 'junit:junit:4.13.2'`（零運行時依賴增加），新增 `PlaybackStateMachineTest.java`（9 案例）與 `LyricsParserTest.java`（5 案例，對齊真實 `parseText()` 回退邏輯）。
+  - 新增 `player/PlaybackStateMachine.java` 與 `player/WakeLockController.java`，零回歸接入 `PlayerService.java`（保留 `Api26AudioFocus`、`:playback` 進程與 V193/V194 全部改動）。
+  - 新增 `REFACTOR_AUDIT.md` 記錄實際檔案行數、階段進度與驗證邊界。
+
+## 3.33.194 (33494) — 2026-12-30
+- **修復暴走模式頂欄復現遮擋唱片與播放核按鈕配色割裂**：
+  - `EvaThemeViews.java`（`useAltTopBar`）與 `MainActivity.java`（`hideTopBar`）統一移除 `!emergencyMode` / `!isCombatMode()` / `!isEmergencyStripes()` 例外，非經典模式（`ringStyle` 1/2/3）在暴走狀態下亦保持無頂欄，徹底消除左上銘牌壓住放大唱片的問題。
+  - `MainActivity.applyCombatAndEmergencyState()` 與 `applyTheme()` 在非經典模式下讓中央 `btnPlay` 同步切換為 `COLOR_EMERGENCY_RED`。
+  - 完整保留經典模式、`carLite`、V193 有機融合唱片比例與 `stage1-stage2-fixed` 全部修復。
+
+## 3.33.193 (33493) — 2026-12-30
+- **基於 stage1-stage2-fixed 釋放橫屏唱片鉗制並有機融合封面與外圈**：
+  - 完整保留 `3.33.192`（stage1-stage2-fixed）全部播放生命週期、`AudioFocusRequest`、SQLite `user_paused`、記憶體歌詞解析、更新器加固與 SHA 鎖定 CI 工作流。
+  - `EvaThemeViews.java` 新增 `altLandNoTopBar`：釋放已隱藏頂欄的 `badgeBottom`（`38.6dp + 10dp`），`topLimit = safeTop + 10dp`，`bottomLimit = h * 0.790f - 6dp`，`bracketPad = 6dp`，`landScale = 0.335f`，並以右側欄起點 `w * 0.415f - 18dp` 作寬度保護，中心改為左側視覺區域光學正中。
+  - 統一收緊非經典三套材質（`ringStyle` 1/2/3）的封面與外圈貼合比例（消除橫屏 `0.78f -> 1.00f` 空心環縫）：液態玻璃 `coverR=0.935f`（環 `0.942f~1.018f`）、懸浮光暈 `coverR=0.960f`（光帶 `0.976f`）、冷冽陶瓷 `coverR=0.930f`（瓷緣 `0.938f~1.016f`），並柔化封面邊緣內描邊。
+  - 經典模式（`ringStyle == 0`）、`carLite` 與超矮分屏零改動。
+
+## 3.33.192 (33492) — 2026-12-30
+- **阶段一：PlayerService 播放生命周期与音频焦点修复**：修复异步准备期间焦点暂失/恢复、加载期间暂停/继续、媒体会话与通知/蓝牙按键状态不一致；显式暂停释放音频焦点，切歌/释放播放器清理旧焦点、挂起意图与 WakeLock；API 26+ 使用支持延遲獲取焦點的 `AudioFocusRequest`，API 22 保留舊接口並隔離新 API 類型。
+- **阶段二：跨进程与外围链路加固**：`user_paused` 改为 `CoverRollStore` SQLite 权威配置，消除主进程与 `:playback` 进程的 SharedPreferences 缓存分歧；在线歌词支持直接解析内存文本，移除临时文件 I/O；歌词/更新元数据响应加入大小上限；更新器禁止在 FULL/CARLITE 资产不明确时回退安装唯一但可能属于另一 edition 的 APK，并对检查/下载并发入口加锁；更新检查、下载回调增加 Activity 生命周期保护。
+- **CI 供应链加固**：所有 GitHub Actions 工作流第三方 Action 统一锁定 40 位 commit SHA，`build-apk.yml` 限制为 `contents: read`；静态门禁拒绝未锁定 SHA 的 Action。
+- **验证边界**：静态检查、归档 CRC、资源引用、Manifest 组件与 LyricsParser Java smoke test 通过；当前环境缺少 Gradle 8.9 分发包及 Android SDK，Gradle 编译、Lint、R8 与真机测试尚未执行，不标记为构建或设备验收通过。
+
+## 3.33.188 (33488) — 2026-12-29
+- **修復 V187 編譯錯誤（62 處找不到符號）**：
+  - 將 `EvaThemeViews.java` 中誤置於 `MagiHudBackgroundView` 內的 `ringStyle`、`altRingPaint`、`altRingGlowPaint`、`altRingShader`、`altRingBodyShader`、`altRingCachedCx`、`altRingCachedCy`、`altRingCachedR`、`altRingCachedKey` 全部移回 `LclSyncTurntableView`。
+  - 完整保留 `V187` 四套唱片外圈與配套底欄按鍵材質，無其他改動。
+
+## 3.33.187 (33487) — 2026-12-29
+- **新增三套唱片外圈與配套底欄按鍵材質（保留經典機械）**：
+  - 設定頁 `05B` 新增即時切換：**`經典機械`**（預設，保留 V186 原貌）／**`液態玻璃`**／**`懸浮光暈`**／**`冷冽陶瓷`**，可與 `00 / 01 / 02` 三機配色自由組合。
+  - `EvaThemeViews.makeRingMatchedButtonDrawable()` 同步讓底欄功能鍵與播放核按鈕換上對應玻璃／光暈／陶瓷質感，零新增圖片或第三方依賴。
+  - `carLite` 車機端自動維持輕量經典模式，不增加記憶體與 GPU 負擔。
+
+## 3.33.186 (33486) — 2026-12-29
+- **修復紅色主題轉圈跳幀卡頓 + 刻度批次快取優化**：
+  - **消除角度回跳 Bug**：新增獨立連續累加的 `haloSweepAngle` 與 `bezelSpecAngle`，解決原本 `outerArcAngle * 1.35f` / `tickAngle * 0.75f` / `-discRotation * 0.42f` / `-discRotation * 0.14f` 每滿 360° 瞬間回跳導致的不連貫。
+  - **刻度合批快取（120 次 drawLine → 5 次 drawPath）**：藍寶石外圈 60 格刻度與 `EVA-02`／`EVA-00` 內層旋轉 60 格刻度全部改用預快取 `Path`，大幅降低每幀 GPU/Canvas 繪製開銷。
+  - **微質感增強**：藍寶石表圈外沿補上一道 `0.75dp` 柔白倒角細邊，層次更立體。
+
+## 3.33.185 (33485) — 2026-12-29
+- **唱片外圈四層藍寶石玻璃表圈與微細刻度升級**：
+  - `EvaThemeViews.LclSyncTurntableView` 新增零配置快取的四層光學結構（內凹暗影槽、緩動曲面玻璃 `SweepGradient` 高光環、無數字 60 格極細精密刻度環、內層金屬細邊），`carLite` 自動跳過。
+  - 收窄柔化 `EVA-01` 外層分段紫弧（`3.2dp → 2.0dp`），與玻璃高光和微刻度融為一體。
+  - 完整保留 `V184` 工程加固、柔光模糊原始參數與設定頁三機編號修復。
+
+## 3.33.184 (33484) — 2026-12-29
+- **方向 B 工程收尾（CI 安全加固 + 自動檢查門禁 + 封面緩存上限）**：
+  - **CI SHA 鎖定**：`.github/workflows/release.yml` 將 `actions/checkout`、`actions/setup-java`、`actions/upload-artifact`、`actions/download-artifact` 鎖定至已驗證的 40 位 commit SHA，並加入靜態檢查與 `lintFullRelease`。
+  - **新增唯讀 CI 工作流**：新增 `.github/workflows/ci.yml`（push/PR 觸發，零 Secrets）與 `scripts/ci-static-check.py`（自動驗證全專案 Java 括號平衡、`:playback` 進程、版本號對齊與禁止 `@main/@master`）。
+  - **手動封面緩存總量上限**：`MainActivity.java` 新增 `pruneManualCoversCache()`，限制 `manual_covers` 目錄上限 `48 MB` 並自動淘汰最舊圖檔與逾時 `.tmp`。
+  - 其餘視覺、柔光模糊參數與設定頁三機編號完全維持 `V183` 不變。
+
+## 3.33.183 (33483) — 2026-12-29
+- **修復設定頁三機卡片右上角編號錯亂**：
+  - `MainActivity.java` 將 `unitBadges` 由直接格式化內部 `s.id` 改為依機體映射顯示 `00`／`01`／`02`，修復 `UNIT 00` 顯示 `01`、`UNIT 02` 顯示 `00` 的問題。
+  - 其餘完全維持 `V182` 不動。
+
+## 3.33.182 (33482) — 2026-12-29
+- **還原「柔光模糊」原始通透參數**：
+  - `EvaThemeViews.java` 將環境模糊底圖 `alpha` 還原為 `155`、`washPaint` 還原為 `argb(56, 4, 4, 8)`、徑向暗角還原為 `centerY=0.44h / radius=0.74x / alpha=115`，恢復專輯環境光呼吸質感。
+  - 其餘部分完全維持 `V181` 不動。
+
+## 3.33.181 (33481) — 2026-12-29
+- **合體收官版（一次併入 V181 視覺細節統一 + V182 工程加固）**：
+  - **V181 徽章警示條收斂**：左上角 `LCL Sound` 徽章下方警示條常態收至 `3.0dp`、`alpha 145` 並連動三機主題色，緊急模式保留高醒目度。
+  - **V182 跨進程狀態廣播**：`PlayerService.sendState()` 新增即時下發 `userPaused` 與 `focusPaused`，配合既有 `activeQueueSource` 由 `:playback` 權威進程同步。
+  - **V182 CI 權限拆分**：`.github/workflows/release.yml` 拆分為 `build-and-verify`（`contents: read`，持有簽名 Secrets）與 `publish-release`（`contents: write`，無簽名 Secrets）。
+  - 完整保留 `V180` 全部五項主播放頁減法重整、AT Field 三套渲染器與 13 篇敘事。
+
+## 3.33.180 (33480) — 2026-12-29
+- **主播放頁通透減法重整（一次解決五項真機截圖視覺根因）**：
+  - **鎖定三機主色**：`MainActivity.applyUiTheme()` 不再以封面吸色 `hudBg.getAmbientAccentColor()` 覆蓋 `EVA-01` 主色，播放核八角框與底欄按鈕回歸純正機體色。
+  - **移除 Canvas 底欄大框**：刪除 `EvaThemeViews.java` 第 1382 行繪製之底欄切角大框，改由乾淨的 OLED 漸層底部承托控制區。
+  - **移除生硬六角貼紙**：拿掉唱片背後的平塗圓角六角框，僅保留乾淨大唱片與內層 `0.85dp` 金屬高光細環。
+  - **恢復 OLED 純黑層次**：環境模糊底圖 `alpha` 降至 `54`、`washPaint` 加深至 `168`、暗角收緊至 `0.56x / alpha 232`，並提亮 `lyricStatusView` 與前後句歌詞對比度。
+  - **收斂歌詞高亮斜條**：`SlantedLyricBarDrawable` 左側指示條收窄至 `2.6dp`、填色 `alpha` 降至 `30/10`。
+  - AT Field 三套渲染器、13 篇敘事、播放服務與 `carLite` 降級保護零改動。
+
+## 3.33.179 (33479) — 2026-12-29
+- **實機截圖視覺回滾修復（依真機截圖回饋直接修正三項明顯退化）**：
+  - **圓角六角玻璃外環**：`EvaThemeViews.LclSyncTurntableView` 將 `hexR` 由 `1.135x` 擴大至 `1.24x` 留出呼吸間距，加入快取 `CornerPathEffect(18dp)` 圓角，並將描邊改為柔白混合低透明 `1dp`，消除裁切圓環與生硬線框。
+  - **恢復 OLED 深黑對比度**：環境模糊底圖 `alpha` 由 `155` 降至 `96`，`washPaint` 加深至 `argb(122, 5, 5, 10)`，徑向暗角外沿加深至 `argb(185, 0, 0, 0)`，解決暖色封面讓整屏發灰發褐、歌詞辨識度下降的問題。
+  - **移除底欄嵌套外框**：`MainActivity.applyUiTheme()` 將 `bottomDockBar` 背景改為 `Color.TRANSPARENT`，消除箱中箱外框與內部切角按鍵貼邊裁切。
+  - 完整保留 `V178`／`V177` 全部安全加固、編譯修復與 AT Field／13 篇敘事內容。
+
+## 3.33.178 (33478) — 2026-12-29
+- **MAGI 2.0 視覺規範全階段落地（P0–P5）**：
+  - **通透六角玻璃唱片環**：`EvaThemeViews.LclSyncTurntableView` 新增快取複用的半透六角玻璃外環與金屬內細邊，隨三機主題切換邊緣質感（`00 蒼藍`／`01 懸浮`／`02 紅蓮`），`carLite` 自動停用以保幀率。
+  - **柔緩背景呼吸與切歌過渡**：`AMBIENT_CROSSFADE_MS` 由 `200ms` 調至 `750ms`、`ambientAuraAnimator` 呼吸週期統一至 `8000ms`（零每幀模糊）。
+  - **煙燻玻璃控制台**：`bottomBar` 統一套用輕透 `GlassPanelDrawable`，保留全部既有按鍵與播放核最高優先級。
+  - 完整保留 `V177` 編譯修復與安全加固；AT Field 與 13 篇敘事零改動。
+
 ## 3.33.177 (33477) — 2026-12-29
 - **修復編譯報錯**：修正 `MainActivity.java` 三機儀表卡引用錯誤（`s.accent` → `s.primary`、`UiThemeSpec.UNIT_00/02` → `ID_UNIT_00/02`）。
 - **應用內更新鏈路安全加固**：`AppUpdateManager.java` 強制全程 HTTPS 防降級、加入 `80 MB` 下載上限，並在安裝前校驗 APK 包名、`versionCode` 遞增與 `LCL Sound Release` 簽名證書 SHA-256。
@@ -292,6 +437,34 @@
 - V138 `ABSOLUTE BARRIER` 原始繪製邏輯零改動；13 篇敘事作品零修改。
 
 # Changelog
+
+## 3.33.192 (33492) — 2026-12-29
+- 非經典模式下設定抽屜改為底部平滑滑入／滑出（320ms 開／220ms 收），與底欄上劃手勢方向一致。
+- 統一抽屜頂欄新增 `⚙` 設定快捷按鈕。
+- 將「當前播放來源」狀態條移至 Tab 下方共用，「出擊序列」與「精選檔案」兩頁皆顯示。
+- 橫屏非經典模式清空頂欄後，左側封面圓盤放大約 14% 並微幅上移保持視覺平衡。
+
+
+## 3.33.191 (33491) — 2026-12-29
+- 非經典外圈材質（`ringStyle` 1/2/3）清空頂欄左右 LOGO 與 `NERV`，新增底欄上劃手勢開啟設定頁（避開底部 28dp 系統手勢條）。
+- 豎屏播放清單抽屜統一為置中懸浮圓角大卡，移除內層 `drawerPanel` 藍色斜切套娃框。
+- 新增 `makeRingMatchedChipDrawable()`，統一抽屜內所有 Tab、按鍵、來源條與 `SECTOR` 摺疊列材質。
+- 統一「出擊序列」與「精選檔案」標題列內距、字號與按鍵間距，來源條鎖回當前機體主色。
+
+
+## 3.33.190 (33490) — 2026-12-29
+- 同步合入 `V189_fixed`：`applyCombatAndEmergencyState()` 補齊 `ringStyle` 與 `uiDp` 局部變數。
+- 頂欄 LOGO 與 `NERV` 徽標隨 `ringStyle` 聯動（0 經典斜切／1 液態玻璃雙托／2 懸浮光暈純淨去框／3 冷冽陶瓷雙托，皆無中間橫線）。
+- 抽屜樣式隨 `ringStyle` 聯動圓角與材質邊框；展開時背景主播放器輕微景深退後；豎屏播放清單抽屜支援頂部拖拽條下滑關閉。
+- 移除主介面長按歌名編輯曲目資訊，保留清單內長按編輯入口。
+
+
+## 3.33.189 (33489) — 2026-12-29
+- 修復底部左側 `btnCombat`（「通常待機」）在切換非經典材質時仍殘留斜切機甲框的問題，統一接入 `makeRingMatchedButtonDrawable()`。
+- 非經典外圈材質（`ringStyle` 1/2/3）隱藏內圈經典機甲分段弧線與快速約束環，讓圓環外觀更純淨。
+- 精修「液態玻璃」外環（收窄至 3.2dp 高透折射邊）與「冷冽陶瓷」外環（6.5dp 亮白階梯釉面 + 內凹陰影線），拉開兩者材質區別。
+- 加深「液態玻璃」與「冷冽陶瓷」播放鍵底色（深色半透玻璃 / 深色陶瓷配亮白瓷邊），提升白色暫停/播放圖示對比度。
+
 
 ## 3.33.138 · V137.1 ABSOLUTE BARRIER 視覺精修
 - 六邊形膜面改為從唱片中心隨八邊形邊界向外揭示，不再整屏瞬間出現。

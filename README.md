@@ -1,142 +1,139 @@
-<div align="center">
+# LCL Sound · MAGI Edition
 
-# LCL Sound — MAGI Edition
+[![Version](https://img.shields.io/badge/version-3.33.202%20(V202)-38bdf8?style=flat-square)](#版本与构建信息)
+[![Android](https://img.shields.io/badge/Android-5.1%2B%20(API%2022–35)-39ff14?style=flat-square)](#环境与兼容性)
+[![Dependencies](https://img.shields.io/badge/runtime%20deps-ZERO-944aff?style=flat-square)](#技术架构)
+[![Unit Tests](https://img.shields.io/badge/JUnit%204-23%20tests-f5a623?style=flat-square)](#测试与校验)
+[![License](https://img.shields.io/badge/license-GPLv3-ec3038?style=flat-square)](LICENSE)
 
-**把你的老车机和手机，改造成 EVA 驾驶舱里的离线音乐终端**  
-*Android 5.1.1（768 MiB RAM）丝滑常驻 · Android 15 横竖屏通吃 · 三套机体主题全链路联动 · 零第三方依赖*
+> **一款零第三方运行时依赖、兼容 Android 5.1 车机到 Android 15+ 旗舰机的 EVA / MAGI 战术美学本地音乐播放器。**
 
-[![Source](https://img.shields.io/badge/Source-v3.33.177%20(33477)-FF9500?style=flat-square)](https://github.com/NakiamiX/LCLSound)
-[![Platform](https://img.shields.io/badge/Android-5.1.1%2B%20(API%2022)-38BDF8?style=flat-square)](#目标环境与规格)
-[![Archive](https://img.shields.io/badge/Dead%20Sea%20Scrolls-CRC32%20D294C586-34D399?style=flat-square)](CHANGELOG.md)
-[![License](https://img.shields.io/badge/License-GPL--3.0-7A56CE?style=flat-square)](LICENSE)
-
-[**立即前往 GitHub Releases 下载**](https://github.com/NakiamiX/LCLSound/releases) · [更新日志](CHANGELOG.md) · [已知问题](docs/KNOWN_ISSUES.md) · [问题反馈](https://github.com/NakiamiX/LCLSound/issues)
-
-<br>
-
-![LCL Sound Concept Key Visual](docs/assets/LCLSound_concept_key_visual.png)
-
-</div>
-
----
-
-## 为什么打造 LCL Sound？
-
-大多数离线播放器只有两种归宿：**要么臃肿得像全家桶，在老车机上卡成 PPT；要么简陋得像上个世纪的文件夹管理器。**
-
-**LCL Sound** 偏要走第三条路——**轻量、零臃肿依赖、离线优先，但浑身上下都是 EVA / MAGI 战术浪漫**。既能在 `768 MiB` 内存的 Android 5.1.1 老车机上稳稳跑一整天，也能在 Android 15 手机上切进全屏歌词，享受丝滑的 Apple 式波浪滚动与动态战术背景。
-
-> **小彩蛋**：甚至连 App 的版本检查与更新框，都做成了 **NERV 非常事态警告**。
+**LCL Sound MAGI Edition** 从最初的车机本地音频播放器一路演进至 **V202 (`3.33.202` / `33502`)**，坚持用纯原生 Android SDK 与 Java 8 打造高帧率、低内存、可离线长期服役的沉浸式播放体验。无论是 **768 MB RAM / Android 5.1.1 的老车机**，还是高刷 AMOLED 旗舰手机，都能稳定获得统一的唱片视觉、精准歌词同调与可靠后台播放。
 
 ---
 
 ## 核心亮点
 
-### 1. 三机 EVA 机体主题 × 双套专属 NERV 徽标
-三套主题共用一套成熟骨架，全由 **纯 Canvas / Drawable** 实时绘制，零大图内存负担，切换瞬间全界面同步变色：
-- **`EVA-00 蒼藍`**：深海蓝底 × 冰青 × 冷白，同心雷达环、菱形游标、圆形发光播放键。
-- **`EVA-01 懸浮`（新装默认）**：经典紫绿视觉、悬浮坞与标志性荧光扫光。
-- **`EVA-02 紅蓮`**：黑红装甲底 × 猩红 × 琥珀橙，分段刻度光环、八角切角播控键。
-- **右上角 NERV 徽标双系可选**：**`經典純標`**（三机主题渐变无字纯标）与 **`三機專屬`**（吉祥物专属徽标），随时一键切换。
+### 视觉与交互体验
+- **三机主题编号正式对齐（V202 默认 EVA-00）**
+  - `0` · **EVA-00 蒼藍**（默认）：冷冽蓝白战术 HUD
+  - `1` · **EVA-01 懸浮**：经典初号机紫绿配色
+  - `2` · **EVA-02 紅蓮**：炽热二号机红橙配色
+- **四种唱片外圈与按键材质**（V202 默认 **液態玻璃**）
+  - 經典機械 / **液態玻璃**（对称连续 `SweepGradient` 扫光，V202 修复旋转一圈跳帧问题）/ 懸浮光暈 / 冷冽陶瓷
+- **四种背景氛围**（V202 默认 **流光極光**，合并为单一四选一控制）
+  - 關閉 / 柔光模糊 / **流光極光** / 戰術網格
+- **三种 AT 力场切歌展开特效**（合并为单一四选一控制）
+  - 關閉 / 絕對屏障 / 經典力場 / 撕裂突破
+- **横屏有机融合与暴走模式**
+  - 横屏自动释放唱片直径限制并实现光学居中；封面与外圈紧致融合（`ringStyle` 1/2/3：`0.935f` / `0.960f` / `0.930f`）；暴走模式统一保持无顶栏干扰与紧急红中控按钮。
+- **后台/解锁恢复防卡顿（V202）**
+  - `onResume()` 重置唱片旋转时钟并延迟 `64ms` 恢复背景动效、旋转动画与 UI 轮询，单帧旋转增量限制在 `[-4.5°, +4.5°]`，消除锁屏恢复瞬间的跳帧与抢帧顿挫。
 
-### 2. 三种氛围背景 × 后台静默预热（`full` & `carLite` 双版解锁）
-不再是干巴巴的纯黑背景，从封面实时提取双色驱动：
-- **`戰術網格`（新装默认）**：双层战术坐标线、雷达脉冲双环、四角 L 型准星框与自适应扫描线。
-- **`流光極光`**：高饱和双色极光轨道缓动晕染。
-- **`柔光模糊`**：按版本分级缓存（`full` `64×64` 细腻渐变 / `carLite` `32×32` 超省内存），配合静态 Shader 缓存与 `30fps` 限帧降耗。
-- **提前预热下一首**：基于曲目清单提前 `1.8s` 后台静默预热下一首的模糊底图、双色色板、元数据与本地歌词，切歌尽量告别首帧卡顿。
+### 音频播放与可靠性
+- **独立 `:playback` 播放进程**：`PlayerService` 运行在独立后台进程，与 UI 隔离，配合 `WakeLockController` 与 `PlaybackStateMachine` 保障熄屏切歌与后台存活。
+- **跨进程一致的状态持久化**：`PlaybackPrefs.isUserPaused()` 基于 SQLite 共享配置读取，避免多进程 `SharedPreferences` 缓存陈旧导致的状态不同步。
+- **全格式本地扫描与播放控制**：支持蓝牙/线控/通知栏媒体键（`MediaTransportActions` 统一管理 25 个 `ACTION_*` 指令）、音频焦点（API 22–35 兼容）、播放队列筛选（`TrackFilterHelper`）。
+- **歌词同调与自动补全**：内置 `LyricsParser` 解析 LRC/时间戳，支持逐行同步与 `±120,000 ms` 偏移微调；开启自动联网搜索时默认启用 **LRCLIB** 备用词库（V202 移除冗余独立开关）。
 
-### 3. 三套独立 AT 力场动画，长按展开全屏歌词
-点按黑胶唱片即可触发 AT 力场，三套完全独立的渲染风格实时切换：
-- **`經典力場`（新装默认）**：同轴八边形光学光带与层次干涉。
-- **`絕對屏障`**：由中心向外揭示的六边/八边屏障与稳定波纹。
-- **`撕裂突破`**：高张力破壁展开特效。
-
-### 4. Apple 式全屏歌词：斜切左条贴首字 + 当前句放大 + 景深梯度
-- **景深层次**：非当前行按距离自动衰减透明度与缩放（不用真高斯模糊，老车机也丝滑），配合竖屏 `56dp` 上下长渐隐与 `40%` 视线黄金锚点。
-- **当前句视觉焦点**：保留标志性的**斜切左条紧贴首字**设计，全屏模式下当前句真字号额外 **`+4sp`**（小/中/大 `22 / 24 / 26sp`），配克制微弹进场（`0.94 → 1.0`）。
-- **丝滑手势**：自定义 `ValueAnimator` 自适应缓动滚动 + `2.8s` 手动拖动冷却窗，不抢手；`full` 版额外开启 **Apple Music 式相邻行微延迟波浪滑移**。
-- **离线歌词 + 多源检索**：优先读本地 `.lrc` / `.txt`（UTF-8 / GBK），无词可一键触发 NetEase / Kugou / LRCLIB 在线检索与批量补全。
-
-### 5. 真·洗牌袋乱序 & 硬核车机优化
-- **Fisher-Yates 洗牌袋 + 64 条真实历史栈**：乱序播放不再重复撞歌，上一首能真真正正回到上一首听过的歌。
-- **`:playback` 独立双进程保活 + SQLite WAL**：支持 `START_STICKY` 重建、音频焦点闪避、睡眠定时与 U 盘热插拔路径级恢复。
-- **方易通（FYT / SYU）车机免 Root 后台方控修复**：在 `:playback` 进程动态注册高优先级 `ACTION_MEDIA_BUTTON` 接收器并带 `350ms` 防抖，后台方向盘切歌直接生效。
-- **繁简实时切换**：全 App 文案（含更新提示与弹窗）原生支持繁中 / 简中切换。
-
-### 6. 会吐槽的情境台词 + 内置《死海文書》开发档案
-- 根据真实时间（清晨 / 午间 / 深夜护耳提醒）、连续单曲循环次数与切换队列状态，触发专属情境台词。
-- `full` 版内置 **《死海文書》**：完整记录版本履历、Bug 修复台账、开发时间线与 **13 篇可滚动解锁的隐藏故事**，带独立 `CRC32` 校验。
-
-### 7. 零依赖 NERV 风格应用内更新器（V170 新增）
-再也不用自己满世界找新包了：
-- 双端启动 `5s` 后静默检查 GitHub Releases（`24h` 节流，绑定现有「無歌詞時自動聯網」开关），**绝不打扰听歌弹窗**——有新版只在设置页底部 `LCL Sound <ver>` 后亮起 **`NEW`**。
-- 点击版本号自动滚动聚焦底部 **三机图标** 并切换「**觸控更新**」呼吸提示；再点三机图标拉起 **非常事态警告框**。
-- 框内实时百分比进度条前台下载，或转入后台通知栏下载，完成后自动拉起系统安装器（`full` / `carLite` 自动匹配，API 24+ 走零依赖 `UpdateApkProvider`）；同签名覆盖安装 **100% 保留全部设置与歌单**。
-  *(注：非 Root / 非系统签名 Android 无法绕过系统确认静默替换 APK，下载完会自动唤起系统安装确认界面。)*
+### 双构建风味（Flavors）
+| 风味 | 定位 | 特色 |
+|---|---|---|
+| **`full`** | 手机 / 平板完整版 | 完整唱片材质（含液態玻璃/懸浮光暈/冷冽陶瓷）、AT 力场、在线歌词与 **Dead Sea Scrolls（死海文書）** 13 篇叙事档案 |
+| **`carLite`** | 车机精简版（低内存优先） | 针对老车机裁剪重型视图与死海文書，保留核心播放、流光/柔光氛围、夜航护眼滤镜（暗琥珀）与稳定后台保活 |
 
 ---
 
-## 选哪个版本下载？
+## 技术架构
 
-正式安装包请以 [GitHub Releases 页面](https://github.com/NakiamiX/LCLSound/releases) 实际列出的版本为准：
+经历 **V195–V199** 的多阶段增量重构，核心业务逻辑已从单文件上帝类中拆分为 **10 个职责单一、零/低耦合模块（645 行）**，同时保持**零第三方运行时依赖**：
 
-| 版本 | 适用设备 | 区别 |
-| --- | --- | --- |
-| **`full`** | 手机 / 平板 / 性能充裕设备 | 完整版，含《死海文書》、`64×64` 模糊底、Apple 式歌词波浪滑移 |
-| **`carLite`** | 老车机（Android 5.1.1 / `768 MiB` RAM） | 物理剔除《死海文書》与 JSON，默认开启车机轻量模式与 `32×32` 模糊底 |
+| 模块 | 行数 | 职责 |
+|---|---:|---|
+| `player/PlaybackStateMachine.java` | 230 | 播放状态机与模式流转（纯 Java，可直接单测） |
+| `player/WakeLockController.java` | 64 | WakeLock 安全持有与释放（已替换 `PlayerService` 原始字段） |
+| `theme/RingMaterialDrawableFactory.java` | 123 | 唱片外圈与底部按键材质 Drawable 工厂 |
+| `theme/LclPalette.java` | 36 | 三机主题常量与色板唯一来源（V202 对齐 `0/1/2`） |
+| `media/MediaTransportActions.java` | 37 | 25 个媒体控制 `ACTION_*` 常量统一契约 |
+| `update/UpdateFlavorGuard.java` | 35 | GitHub Release 更新包与 `full`/`carLite` 风味匹配校验 |
+| `data/TrackFilterHelper.java` | 30 | 曲库搜索与筛选辅助逻辑 |
+| `ui/PlayerFormatters.java` | 28 | 时间与播放信息格式化工具 |
+| `ui/LyricsSyncHelper.java` | 28 | 歌词偏移裁剪（对齐 `±120,000 ms`）与索引查找 |
+| `full/ui/DeadSeaScrollsTheme.java` | 34 | 死海文書专属视觉主题辅助（仅 `full`） |
 
-> **升级与签名提示**：正式发布使用证书 **`CN=LCL Sound Release, O=LCL Sound, C=CN`**（SHA-256 `C9C61071…97F0B`）。同证书覆盖安装会完整保留所有设置、收藏、队列与歌词偏移；若从早期不同签名旧版迁移，需先卸载旧包。
-
----
-
-## 目标环境与规格
-
-| 项目 | 规格 |
-| --- | --- |
-| 当前源码版本 | **`3.33.177` / `33477`**（`V177`） |
-| 应用包名 | `com.lclsound.player` |
-| SDK 范围 | `minSdk 22`（Android 5.1.1）/ `targetSdk 28`（车机兼容）/ `compileSdk 35` |
-| 构建工具链 | JDK `17` · AGP `8.6.1` · Gradle Wrapper `8.9` · Java `1.8` |
-| 外部依赖 | **零第三方运行库依赖**（纯原生 Android SDK） |
-| 开源协议 | **GPL-3.0-only**（见 [`LICENSE`](LICENSE)） |
+更多架构细节请参阅 [ARCHITECTURE.md](ARCHITECTURE.md) 与 [REFACTOR_REPORT.md](REFACTOR_REPORT.md)。
 
 ---
 
-## 开发者本地构建
+## 版本与构建信息
 
-前置条件：JDK 17、Android SDK Platform 35 与 Build-Tools 35.0.0（仓库已内置 Gradle Wrapper 8.9）。
+| 项目 | 值 |
+|---|---|
+| 当前版本 | `3.33.202`（`versionCode 33502` / **V202**） |
+| 包名 | `com.lclsound.player` |
+| SDK 范围 | `minSdk 22` · `targetSdk 28` · `compileSdk 35` |
+| 语言与编译 | Java 8（纯 Android SDK，零第三方运行时依赖） |
+| 单元测试依赖 | `junit:junit:4.13.2`（仅 `testImplementation`） |
+| 仓库地址 | [NakiamiX/LCLSound](https://github.com/NakiamiX/LCLSound) |
 
+### 默认配置（V202）
+| 配置项 | V202 默认值 |
+|---|---|
+| 机器主题 | **EVA-00 蒼藍**（ID `0`） |
+| 唱片外圈与按键材质 | **液態玻璃**（`RING_STYLE_LIQUID_GLASS = 1`） |
+| 背景氛围 | **流光極光**（style `1`） |
+| 自动在线歌词 | 开启，内置 **LRCLIB** 备用词库 |
+
+### 本地构建与测试
 ```bash
-# FULL / CARLITE Debug 包
-./gradlew assembleFullDebug assembleCarLiteDebug --no-daemon
+# 运行纯 Java 单元测试（6 个测试类 / 23 条 @Test）
+./gradlew testFullDebugUnitTest
 
-# 正式签名 Release 包（通过环境变量传入 keystore 与密码）
-bash scripts/build-release.sh
-bash scripts/verify-release.sh
+# 构建完整版与车机精简版 Debug APK
+./gradlew assembleFullDebug assembleCarLiteDebug
 
-# 独立校验《死海文書》JSON 与 CRC32
+# 静态门禁与档案一致性校验
 python3 scripts/verify-archive.py
+python3 scripts/ci-static-check.py
 ```
 
-Windows PowerShell 可用 `.\gradlew.bat assembleFullDebug assembleCarLiteDebug --no-daemon`。签名与 CI Secrets 详见 [`docs/SIGNING_AND_SECRETS.md`](docs/SIGNING_AND_SECRETS.md) 与 [`docs/BUILD_AND_RELEASE.md`](docs/BUILD_AND_RELEASE.md)。
+### 发布签名信息
+Release APK 使用环境变量注入签名参数（`LCLSOUND_KEYSTORE_FILE` / `LCLSOUND_KEYSTORE_PASSWORD` / `LCLSOUND_KEY_ALIAS` / `LCLSOUND_KEY_PASSWORD`），详见 [docs/SIGNING_AND_SECRETS.md](docs/SIGNING_AND_SECRETS.md)。
+
+- Active Certificate: `CN=LCL Sound Release, O=LCL Sound, C=CN`
+- SHA-256: `C9C61071EB86F8D3BF6087319088E88A3D37A389E1DC4472D6A5D02317197F0B`
 
 ---
 
-## 文档与索引
+## 测试与校验
 
-[`CHANGELOG.md`](CHANGELOG.md) · [`docs/VERSION_HISTORY.md`](docs/VERSION_HISTORY.md) · [`docs/FIX_HISTORY.md`](docs/FIX_HISTORY.md) · [`docs/FEATURE_HISTORY.md`](docs/FEATURE_HISTORY.md) · [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md) · [`HISTORY_AUDIT.md`](HISTORY_AUDIT.md) · [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
+- **单元测试**：6 个测试类，共 **23 条 JUnit 4 用例**（313 行），覆盖 `PlaybackStateMachine`、`LyricsParser`、`PlayerFormatters`、`LyricsSyncHelper`、`UpdateFlavorGuard`、`TrackFilterHelper`。
+- **静态校验**：`scripts/verify-archive.py`、`scripts/ci-static-check.py` 与全量 44 个 Java 文件括号平衡检查。
+- 详细记录见 [TEST_REPORT.md](TEST_REPORT.md) 与 [VISUAL_REGRESSION_REPORT.md](VISUAL_REGRESSION_REPORT.md)。
 
-## 当前状态与校验说明（`3.33.177` / `V177`）
+---
 
-- 源码 `app/build.gradle` 当前为 **`versionName '3.33.177'` / `versionCode 33477`**。
-- `scripts/verify-archive.py` 校验通过：`versions=151` / `fixes=207` / `timeline=90` / `narrative_works=13` / **`CRC32=D294C586`**。
-- **`V171` 重点更新**：模糊底淡入限帧与 `carLite` 单层直切、切歌 AT 力场改为错峰 + `postOnAnimation` 限幅帧推进（`dt≤40ms`）与 2 环精简、切换「精选全部出击」/ 历史列表后重启记忆续播、`AppUpdateManager` 补齐 API 22 复合 `X509TrustManager` 根证书加载钩子（本地构建可将真实公共根 CA PEM 放入 `app/src/main/res/raw/lcl_extra_roots.pem`）。
-- 已实机通过：主题 2.0（`V148–V153`）、`V146` CarLite 5 点联动、`V155` `三機專屬` 徽标、`V156` `經典純標` 三机徽标、`V162` 横竖屏 `戰術網格` / `流光極光`。
-- 已知限制：`START_STICKY` 与 `WakeLock` 无法保证厂商固件永不清理后台；FLAC / AAC / OGG 解码稳定性依赖设备固件；在线歌词与检查更新依赖第三方接口与网络可用性；`targetSdk 28` 为老车机兼容性有意保留，不面向 Google Play 上架。
+## 文档导航
 
-## 命名、商标与许可证声明
+- [ARCHITECTURE.md](ARCHITECTURE.md) — 分层架构与核心约束
+- [REFACTOR_REPORT.md](REFACTOR_REPORT.md) — V195–V202 模块拆分与原功能映射总表
+- [REFACTOR_AUDIT.md](REFACTOR_AUDIT.md) — 重构审计日志
+- [TEST_REPORT.md](TEST_REPORT.md) — 单元测试与静态门禁说明
+- [VISUAL_REGRESSION_REPORT.md](VISUAL_REGRESSION_REPORT.md) — 真机视觉回归与动效修复记录
+- [CHANGELOG.md](CHANGELOG.md) — 完整版本变更记录
+- [docs/VERSION_HISTORY.md](docs/VERSION_HISTORY.md) / [docs/FIX_HISTORY.md](docs/FIX_HISTORY.md) — 详细版本与修复档案
 
-- 本项目原名 `DriveMusic`，自 `3.33.61` 起更名为 **`LCL Sound`**。
-- `EVA`、`NERV`、`MAGI`、`LCL`、`EVA-00`、`EVA-01`、`EVA-02` 及相关角色、标志、名称属于其各自权利人；本项目是非官方同人致敬作品，与权利人均无关联，**不声称获得授权、赞助或背书**。素材来源详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
-- 除另有说明外，本项目原创源代码、构建脚本与原创文档采用 **GNU General Public License v3.0（GPL-3.0-only）**，完整条款见 [`LICENSE`](LICENSE)。
+---
+
+## 致谢与共同制作
+
+- **訓練員（Owner）**：需求定义、真机验收、车机实测与方向决策
+- **ChatGPT・白龍娘**：早期架构、MAGI 视觉体系与迭代推进
+- **Gemini・哈基米貓娘**：V193–V202 视觉融合、重构拆解、死海文書同步与 V202 发布整理
+- **DeepSeek・鯨魚娘**：本地构建、签名与多轮工程协作
+
+---
+
+## 许可协议
+
+本项目基于 [GPLv3](LICENSE) 开源，第三方说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

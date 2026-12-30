@@ -4,33 +4,67 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
-| `FIX-224` | durationCacheMs 無容量上限，低內存車機有增長風險 | `3.33.177` | 改為上限 2048 項的 LRU LinkedHashMap。 | 待實機驗收 | `v177_compile_fix_and_muse_audit_hardening` |
-| `FIX-223` | 在線歌詞會靜默覆蓋本地已有 .lrc 檔案 | `3.33.177` | saveLrcNextToAudio() 新增存在且非空判斷，保留既有本地 .lrc。 | 待實機驗收 | `v177_compile_fix_and_muse_audit_hardening` |
-| `FIX-222` | LyricsParser GBK 編碼回退實際無效且無檔案大小上限 | `3.33.177` | 改用嚴格 UTF-8 CharsetDecoder，解碼失敗自動回退 GB18030，並加入 2 MB 上限與 BOM 剝離。 | 待實機驗收 | `v177_compile_fix_and_muse_audit_hardening` |
-| `FIX-221` | 外部音訊 Intent 在主執行緒無上限複製並覆蓋同一緩存檔 | `3.33.177` | 移至 ioExecutor 異步執行、限制 120 MB 上限並使用獨立時間戳檔名（自動清理保留最近 3 檔）。 | 待實機驗收 | `v177_compile_fix_and_muse_audit_hardening` |
-| `FIX-220` | Preparing 階段暫停或失焦後準備完成仍會自動出聲 | `3.33.177` | onPrepared 增加 !userPaused && !focusPaused 保護，onAudioFocusChange 在 MP_PREPARING 亦正確標記 focusPaused。 | 待實機驗收 | `v177_compile_fix_and_muse_audit_hardening` |
-| `FIX-219` | APK 更新下載未校驗包名／versionCode／證書且可降級 HTTP | `3.33.177` | AppUpdateManager 強制 HTTPS、限制 80 MB，安裝前以 PackageManager 校驗包名、versionCode 與證書 SHA-256。 | 待實機驗收 | `v177_compile_fix_and_muse_audit_hardening` |
-| `FIX-218` | V175/V176 MainActivity 引用不存在的 UiThemeSpec 成員導致編譯失敗 | `3.33.177` | s.accent 修正為 s.primary，UiThemeSpec.UNIT_00/02 修正為 ID_UNIT_00/02。 | 待實機驗收 | `v177_compile_fix_and_muse_audit_hardening` |
-| `FIX-217` | 出擊序列播放時切到精選頁誤顯示「當前播放來源：精選」且文案冗長 | `3.33.176` | 由 `PlayerService.sendState()` 即時廣播 `activeQueueSource` 並精簡狀態條文案 | 待實機驗收 | `v176_live_queue_source_banner_fix` |
-| `FIX-216` | 設定頁純開關仍為文字按鈕，缺少統一工業撥動開關質感 | `3.33.175` | 新增 `EvaThemeViews.MagiToggleSwitchDrawable` 並套用至 `addSettingToggleRowWithSync()` | 待實機驗收 | `v175_settings_new_align_unit_cards_toggle` |
-| `FIX-215` | 設定頁 `01` 機體主題仍為普通橫向文字按鈕 | `3.33.175` | 升級為三張切角機體儀表卡（`UNIT 00/01/02`），保留既有持久化 ID 與順序 | 待實機驗收 | `v175_settings_new_align_unit_cards_toggle` |
-| `FIX-214` | 設定頁折疊態底部留白過大，版本區塊懸空 | `3.33.175` | 將 `verFooter` 移出可滾動 `body` 並釘定於 `settingsPanel` 底部 | 待實機驗收 | `v175_settings_new_align_unit_cards_toggle` |
-| `FIX-213` | 豎屏設定頁抽屉貼右不對稱，左側露出一窄條暗縫 | `3.33.175` | 豎屏改用 `Gravity.CENTER_HORIZONTAL` 對稱邊距與上下留白，橫屏車機保持 `Gravity.RIGHT` | 待實機驗收 | `v175_settings_new_align_unit_cards_toggle` |
-| `FIX-212` | 設定頁版本號旁 `NEW` 徽標字號已減半但仍被拉低至基線 | `3.33.175` | `verRow.setBaselineAligned(false)` 並補 `-dp(1)` 光學頂部微調 | 待實機驗收 | `v175_settings_new_align_unit_cards_toggle` |
-| `FIX-211` | 更新確認框版本說明被雙重截斷（260/220 字元）無法完整閱讀 | `3.33.174` | `AppUpdateManager` 上限放寬至 `4000` 字元並移除 `MainActivity` `220` 字元截斷，擴大豎屏捲動區並左對齊 | 待實機驗收 | `v174_magi_drawers_glass_motion_update_notes` |
-| `FIX-210` | 播放列表／精選抽屉缺少雙軌來源提示與當前曲目視覺錨點 | `3.33.174` | 新增 `drawerSourceBanner` 來源狀態條，當前曲目列新增左側機體色細條與半透底色 | 待實機驗收 | `v174_magi_drawers_glass_motion_update_notes` |
-| `FIX-209` | 設定頁與播放列表彈出／關閉缺少方向感平滑過渡 | `3.33.174` | 設定頁從 NERV 徽標中心縮放展開／收合；播放列表從底部平滑上滑／下滑收起 | 待實機驗收 | `v174_magi_drawers_glass_motion_update_notes` |
-| `FIX-208` | 設定頁與抽屉缺少統一玻璃擬態材質與 SECTOR 內凹艙板層級 | `3.33.174` | 新增 `GlassPanelDrawable` 並於 `full` 手機端 API 31+ 搭配底層 `RenderEffect` 模糊；`SECTOR` 展開體改為內凹暗色玻璃底板 | 待實機驗收 | `v174_magi_drawers_glass_motion_update_notes` |
-| `FIX-207` | 戰術網格背景線條與光效偏搶，幹擾黑膠唱片與歌名焦點 | `3.33.173` | 戰術網格／十字／雷達／頂角框改由 `UiThemeSpec 2.0` 令牌驅動並整體降噪，同步綁定三機字距 | 待實機驗收 | `v173_magi_design_system_2_and_cockpit_denoising` |
-| `FIX-206` | `UiThemeSpec` 僅統一顏色，缺少完整設計令牌 | `3.33.173` | 擴展為 MAGI Design System 2.0 不可變令牌表（間距、字距、切角、描邊、透明度與動效節奏） | 待實機驗收 | `v173_magi_design_system_2_and_cockpit_denoising` |
-| `FIX-205` | 專輯封面旋轉一圈後出現週期性卡頓感 | `3.33.172` | `setDiscRotation()` 補 `2ms` 限幀容差並將副環角度歸一至 `[0,360)` | 待實機驗收 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
-| `FIX-204` | 設定頁底部版本號 `NEW` 徽標樣式與位置調整 | `3.33.172` | 改為琥珀金（`#FFC107`）粗體右上角上標（`SuperscriptSpan`） | 待實機驗收 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
-| `FIX-203` | 更新下載框點擊立即更新 404 但瀏覽器下載正常 | `3.33.172` | `startDownload()` 改為最多 6 跳手動重定向並攜帶 `Accept: application/octet-stream, */*` | 待實機驗收 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
-| `FIX-202` | 橫屏更新下載確認框遮擋頂部非常事態與三機框 | `3.33.172` | 正文限高 `ScrollView`、剝離 Markdown 符號並補掛載後重算安全區 | 待實機驗收 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
-| `FIX-201` | 點擊精選全部出擊會覆蓋原有出擊序列 | `3.33.172` | 雙軌持久化拆分 `saved_queue_json` 與 `active_queue_source/json/index` | 待實機驗收 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
-| `FIX-200` | Android 5.1.1 車機檢查更新報 `Trust anchor for certification path not found` | `3.33.171` | `AppUpdateManager` 於 API < 26 新增複合 `X509TrustManager` 鉤子（系統 CA 優先，可選讀取 `res/raw/lcl_extra_roots.pem`） | 待實機驗收 | `v171_at_field_option_a_playlist_persist_tls_hook` |
-| `FIX-199` | 切換至精選全部出擊後關閉重啟會重置回出擊序列 | `3.33.171` | 新增 `PlayerService.ACTION_PLAY_LIST` 並改接精選全部出擊、單曲與歷史清單切換，持久化至 `PlaybackPrefs` 自動續播 | 待實機驗收 | `v171_at_field_option_a_playlist_persist_tls_hook` |
-| `FIX-198` | 車機開啟模糊底＋切歌自動 AT 力場時切歌卡頓甚至完全無動效 | `3.33.171` | `ambientFadeAnimator` 限幀 `33ms`（`carLite` 單層直切）、`AT_AUTO_DEPLOY` 改 `postOnAnimation`（`dt≤40ms`）與 2 環精簡、錯峰啟動＋性能匯總日誌 | 待實機驗收 | `v171_at_field_option_a_playlist_persist_tls_hook` |
+| `FIX-V202-01` | 車機切歌 AT 力場被動效開關攔死、矢量 overdraw 重且無日誌 | `3.33.202` | 新增 BakedAtFieldCache 預烘焙紋理加速；選樣式自動聯動開啟動效；補日誌；移除 HOLD 提示詞。 | 待本地 Gradle 驗收 | `v202_atfield_baked_log` |
+| `FIX-V201-01` | 車機缺外圈材質選項、設定頁括號冗長、固定底部版本區遮擋與 API 22 更新憑證失敗 | `3.33.201` | 方案 B 開放 carLite 外圈材質與互動；去括號文案；verFooter 移入 ScrollView；補齊 `res/raw/lcl_extra_roots.pem`。 | 已驗收通過 | `v201_carlite_parity_tls` |
+| `FIX-V200-01` | 液態玻璃一圈跳幀、背景/解鎖卡頓、三機編號錯位與設定頁冗餘項 | `3.33.200` | 對齊 0/1/2 與預設值；單調角度歸一化＋對稱 SweepGradient；resetRotationClock()＋64ms 延遲恢復；精簡 SECTOR 02/03。 | 已驗收通過 | `v200_final_release` |
+| `FIX-V199-01` | 已抽離模組存在旁掛重複邏輯且 LyricsSyncHelper 上限不一致 | `3.33.199` | 清理 PlayerService 舊 wakeLock、接入 UpdateFlavorGuard 與 LyricsSyncHelper（對齊 ±120s），無重複實現。 | 已驗收通過 | `v199_live_wiring_cleanup` |
+| `FIX-V198-01` | 廣播動作常數、歌詞同步鉗制、Flavor 校驗與曲目過濾缺少獨立模組與單測 | `3.33.198` | Stage 3B 新增 media/ui/update/data 四模組＋3 套 JUnit 單測與 ARCHITECTURE.md。 | 已驗收通過 | `v198_stage3b_complete` |
+| `FIX-V197-01` | MainActivity 與 DeadSeaScrollsDialog 缺乏獨立 UI 格式化與主題常數層 | `3.33.197` | 抽離 ui/PlayerFormatters.java（+3 組 JUnit 單測）與 full 專屬 ui/DeadSeaScrollsTheme.java，更新 V196 狀態。 | 已驗收通過 | `v197_stage3a` |
+| `FIX-V196-01` | EvaThemeViews 過度集中色彩常數與多材質 Drawable 工廠 | `3.33.196` | 抽離 theme/LclPalette.java 與 theme/RingMaterialDrawableFactory.java，EvaThemeViews 保留轉發相容並更新死海文書已驗收狀態。 | 已驗收通過 | `v196_stage2_theme` |
+| `FIX-V195-01` | 專案缺乏 JVM 單元測試護網與獨立可測的純 Java 播放狀態機 | `3.33.195` | Stage 0 新增 JUnit 4.13.2 與 14 案例；Stage 1 新增 PlaybackStateMachine 與 WakeLockController 並寫入 REFACTOR_AUDIT.md。 | 已驗收通過 | `v195_stage0_stage1` |
+| `FIX-V194-01` | 非經典模式暴走狀態頂欄復現重疊唱片且播放核按鈕未同步緊急紅 | `3.33.194` | 統一 useAltTopBar/hideTopBar 移除暴走例外並同步 btnPlay COLOR_EMERGENCY_RED。 | 已驗收通過 | `1000212123.jpg` |
+| `FIX-V193-01` | 橫屏非經典模式唱片遭隱形頂欄鉗制且封面與外圈間距過寬顯得割裂 | `3.33.193` | 基於 stage1-stage2-fixed 新增 altLandNoTopBar 釋放頂欄空間與光學居中，並收緊 ringStyle 1/2/3 coverR 與外圈半徑有機貼合。 | 已驗收通過 | `v193_organic_disc_fusion` |
+| `FIX-248` | V187 EvaThemeViews 環樣式 9 個欄位誤置於 MagiHudBackgroundView 導致編譯失敗 | `3.33.188` | 移回 LclSyncTurntableView 類別內。 | 已驗收通過 | `v188_fix_ringstyle_field_scope` |
+| `FIX-247` | 唱片外圈與底欄按鍵缺少多材質主題自由切換能力 | `3.33.187` | 新增 PlaybackPrefs.KEY_RING_STYLE（0..3）、三套 Canvas 材質、配套按鍵繪製與設定頁 05B 切換列。 | 已驗收通過 | `v187_multi_ring_and_dock_materials` |
+| `FIX-246` | EVA-02 紅色主題每幀執行 120 次 drawLine 造成轉圈掉幀 | `3.33.186` | 外圈與內層 60 格刻度全部合批快取為 Path（僅 5 次 drawPath）。 | 已驗收通過 | `v186_smooth_turntable_rotation` |
+| `FIX-245` | 轉盤光暈與玻璃高光角度每轉一圈發生瞬間回跳 | `3.33.186` | 改用獨立 mod-360 累加 haloSweepAngle 與 bezelSpecAngle。 | 已驗收通過 | `v186_smooth_turntable_rotation` |
+| `FIX-244` | 唱片外圈弧線偏粗平塗，缺少通透玻璃厚度與精密機械層次 | `3.33.185` | 新增快取藍寶石玻璃高光環、內凹暗影槽與 60 格極細刻度環並收窄紫弧。 | 已驗收通過 | `v185_sapphire_bezel_outer_ring` |
+| `FIX-243` | manual_covers 目錄僅限制單檔 8 MB，缺乏總容量上限 | `3.33.184` | 新增 pruneManualCoversCache() 48 MB LRU 淘汰與逾時 .tmp 清理。 | 已驗收通過 | `v184_engineering_closeout` |
+| `FIX-242` | CI 缺乏 PR/Push 自動化檢查與 lint 門禁 | `3.33.184` | 新增 ci.yml 與 ci-static-check.py，release.yml 加入靜態檢查與 lintFullRelease。 | 已驗收通過 | `v184_engineering_closeout` |
+| `FIX-241` | release.yml 官方 Actions 仍使用可變 @v4 標籤 | `3.33.184` | 鎖定 checkout / setup-java / upload-artifact / download-artifact 至已驗證 SHA。 | 已驗收通過 | `v184_engineering_closeout` |
+| `FIX-240` | 設定頁 UNIT 00／UNIT 02 卡片右上角顯示錯誤編號（01／00） | `3.33.183` | 改依 ID_UNIT_00/02 映射顯示 00/01/02。 | 已驗收通過 | `v183_fix_unit_card_badge_numbers` |
+| `FIX-239` | V180 過度壓暗柔光模糊底圖導致專輯氛圍感喪失 | `3.33.182` | 還原 alpha=155、washPaint=argb(56,4,4,8)、暗角 0.44h/0.74x/115。 | 已驗收通過 | `v182_restore_soft_blur_ambient` |
+| `FIX-238` | release.yml 構建簽名 Secrets 與 contents: write 寫權限共處同一 Job | `3.33.181` | 拆分為 build-and-verify（read）與 publish-release（write，零 Secrets）。 | 已驗收通過 | `v181_consolidated_polish_and_hardening` |
+| `FIX-237` | 跨進程暫停／失焦權威狀態僅依賴本地狀態推斷 | `3.33.181` | PlayerService.sendState() 隨廣播下發 userPaused 與 focusPaused。 | 已驗收通過 | `v181_consolidated_polish_and_hardening` |
+| `FIX-236` | 常態下左上角徽章警示條視覺過重、與深黑 OLED 背景略顯割裂 | `3.33.181` | 非緊急模式警示條 4.6dp→3.0dp、alpha 145 並連動三機主題色。 | 已驗收通過 | `v181_consolidated_polish_and_hardening` |
+| `FIX-235` | SlantedLyricBarDrawable 螢光指示條過寬過亮干擾閱讀 | `3.33.180` | 左條 4.6dp→2.6dp，填色 alpha 62/20→30/10。 | 已驗收通過 | `v180_oled_subtractive_cleanup` |
+| `FIX-234` | 暖色與街景封面模糊底圖整屏發渾，副標題與上下歌詞對比度偏低 | `3.33.180` | 環境模糊 alpha 96→54、washPaint 122→168、暗角 0.56x/232，並提亮非當前歌詞與副標題。 | 已驗收通過 | `v180_oled_subtractive_cleanup` |
+| `FIX-233` | 唱片背後平塗六角外環視覺像貼紙，破壞唱片一體感 | `3.33.180` | 移除 hexRimPath 平塗六角框，僅保留 0.85dp 柔白金屬細邊。 | 已驗收通過 | `v180_oled_subtractive_cleanup` |
+| `FIX-232` | EvaThemeViews Canvas 底欄切角大框導致雙層框體貼邊擁擠 | `3.33.180` | 移除 Canvas bottom dock frame，讓控制按鍵呼吸於 OLED 漸層底部之上。 | 已驗收通過 | `v180_oled_subtractive_cleanup` |
+| `FIX-231` | EVA-01 玻璃模式下被封面吸色覆蓋，播放鍵與按鈕描邊染成泥褐色 | `3.33.180` | MainActivity.applyUiTheme() 鎖定 unitAccent，不再被封面主色覆蓋。 | 已驗收通過 | `v180_oled_subtractive_cleanup` |
+| `FIX-230` | 底部控制台雙層嵌套外框貼邊裁切內部按鍵 | `3.33.179` | MainActivity.applyUiTheme() 將 bottomDockBar 背景改為 Color.TRANSPARENT，消除雙層框體。 | 已驗收通過 | `v179_real_device_visual_fix` |
+| `FIX-229` | 暖色封面環境模糊底圖過亮導致全屏發灰、歌詞對比度下降 | `3.33.179` | EvaThemeViews 環境模糊 alpha 155→96，washPaint 56→122，暗角外沿 115→185。 | 已驗收通過 | `v179_real_device_visual_fix` |
+| `FIX-228` | 唱片六角玻璃外環半徑過緊裁切圓環且線條尖銳刺眼 | `3.33.179` | hexR 1.135x→1.24x，新增快取 CornerPathEffect(18dp) 圓角，描邊改柔白低透明 1dp。 | 已驗收通過 | `v179_real_device_visual_fix` |
+| `FIX-227` | 底部播放控制台缺少統一煙燻玻璃材質層次 | `3.33.178` | bottomDockBar 套用低透明度 GlassPanelDrawable 並隨三機主題令牌連動。 | 已驗收通過 | `v178_magi2_visual_spec_p0_p5` |
+| `FIX-226` | 背景切歌過渡偏快（200ms）且呼吸週期未對齊規範 | `3.33.178` | AMBIENT_CROSSFADE_MS 調至 750ms，ambientAuraAnimator 統一為 8000ms 柔緩呼吸。 | 已驗收通過 | `v178_magi2_visual_spec_p0_p5` |
+| `FIX-225` | 主播放頁黑胶外圍缺少通透六角玻璃與三機邊緣光韻層次 | `3.33.178` | LclSyncTurntableView 新增零配置快取 hexRimPath／金屬內細邊，full 端開啟、carLite 降級。 | 已驗收通過 | `v178_magi2_visual_spec_p0_p5` |
+| `FIX-224` | durationCacheMs 無容量上限，低內存車機有增長風險 | `3.33.177` | 改為上限 2048 項的 LRU LinkedHashMap。 | 已驗收通過 | `v177_compile_fix_and_muse_audit_hardening` |
+| `FIX-223` | 在線歌詞會靜默覆蓋本地已有 .lrc 檔案 | `3.33.177` | saveLrcNextToAudio() 新增存在且非空判斷，保留既有本地 .lrc。 | 已驗收通過 | `v177_compile_fix_and_muse_audit_hardening` |
+| `FIX-222` | LyricsParser GBK 編碼回退實際無效且無檔案大小上限 | `3.33.177` | 改用嚴格 UTF-8 CharsetDecoder，解碼失敗自動回退 GB18030，並加入 2 MB 上限與 BOM 剝離。 | 已驗收通過 | `v177_compile_fix_and_muse_audit_hardening` |
+| `FIX-221` | 外部音訊 Intent 在主執行緒無上限複製並覆蓋同一緩存檔 | `3.33.177` | 移至 ioExecutor 異步執行、限制 120 MB 上限並使用獨立時間戳檔名（自動清理保留最近 3 檔）。 | 已驗收通過 | `v177_compile_fix_and_muse_audit_hardening` |
+| `FIX-220` | Preparing 階段暫停或失焦後準備完成仍會自動出聲 | `3.33.177` | onPrepared 增加 !userPaused && !focusPaused 保護，onAudioFocusChange 在 MP_PREPARING 亦正確標記 focusPaused。 | 已驗收通過 | `v177_compile_fix_and_muse_audit_hardening` |
+| `FIX-219` | APK 更新下載未校驗包名／versionCode／證書且可降級 HTTP | `3.33.177` | AppUpdateManager 強制 HTTPS、限制 80 MB，安裝前以 PackageManager 校驗包名、versionCode 與證書 SHA-256。 | 已驗收通過 | `v177_compile_fix_and_muse_audit_hardening` |
+| `FIX-218` | V175/V176 MainActivity 引用不存在的 UiThemeSpec 成員導致編譯失敗 | `3.33.177` | s.accent 修正為 s.primary，UiThemeSpec.UNIT_00/02 修正為 ID_UNIT_00/02。 | 已驗收通過 | `v177_compile_fix_and_muse_audit_hardening` |
+| `FIX-217` | 出擊序列播放時切到精選頁誤顯示「當前播放來源：精選」且文案冗長 | `3.33.176` | 由 `PlayerService.sendState()` 即時廣播 `activeQueueSource` 並精簡狀態條文案 | 已驗收通過 | `v176_live_queue_source_banner_fix` |
+| `FIX-216` | 設定頁純開關仍為文字按鈕，缺少統一工業撥動開關質感 | `3.33.175` | 新增 `EvaThemeViews.MagiToggleSwitchDrawable` 並套用至 `addSettingToggleRowWithSync()` | 已驗收通過 | `v175_settings_new_align_unit_cards_toggle` |
+| `FIX-215` | 設定頁 `01` 機體主題仍為普通橫向文字按鈕 | `3.33.175` | 升級為三張切角機體儀表卡（`UNIT 00/01/02`），保留既有持久化 ID 與順序 | 已驗收通過 | `v175_settings_new_align_unit_cards_toggle` |
+| `FIX-214` | 設定頁折疊態底部留白過大，版本區塊懸空 | `3.33.175` | 將 `verFooter` 移出可滾動 `body` 並釘定於 `settingsPanel` 底部 | 已驗收通過 | `v175_settings_new_align_unit_cards_toggle` |
+| `FIX-213` | 豎屏設定頁抽屉貼右不對稱，左側露出一窄條暗縫 | `3.33.175` | 豎屏改用 `Gravity.CENTER_HORIZONTAL` 對稱邊距與上下留白，橫屏車機保持 `Gravity.RIGHT` | 已驗收通過 | `v175_settings_new_align_unit_cards_toggle` |
+| `FIX-212` | 設定頁版本號旁 `NEW` 徽標字號已減半但仍被拉低至基線 | `3.33.175` | `verRow.setBaselineAligned(false)` 並補 `-dp(1)` 光學頂部微調 | 已驗收通過 | `v175_settings_new_align_unit_cards_toggle` |
+| `FIX-211` | 更新確認框版本說明被雙重截斷（260/220 字元）無法完整閱讀 | `3.33.174` | `AppUpdateManager` 上限放寬至 `4000` 字元並移除 `MainActivity` `220` 字元截斷，擴大豎屏捲動區並左對齊 | 已驗收通過 | `v174_magi_drawers_glass_motion_update_notes` |
+| `FIX-210` | 播放列表／精選抽屉缺少雙軌來源提示與當前曲目視覺錨點 | `3.33.174` | 新增 `drawerSourceBanner` 來源狀態條，當前曲目列新增左側機體色細條與半透底色 | 已驗收通過 | `v174_magi_drawers_glass_motion_update_notes` |
+| `FIX-209` | 設定頁與播放列表彈出／關閉缺少方向感平滑過渡 | `3.33.174` | 設定頁從 NERV 徽標中心縮放展開／收合；播放列表從底部平滑上滑／下滑收起 | 已驗收通過 | `v174_magi_drawers_glass_motion_update_notes` |
+| `FIX-208` | 設定頁與抽屉缺少統一玻璃擬態材質與 SECTOR 內凹艙板層級 | `3.33.174` | 新增 `GlassPanelDrawable` 並於 `full` 手機端 API 31+ 搭配底層 `RenderEffect` 模糊；`SECTOR` 展開體改為內凹暗色玻璃底板 | 已驗收通過 | `v174_magi_drawers_glass_motion_update_notes` |
+| `FIX-207` | 戰術網格背景線條與光效偏搶，幹擾黑膠唱片與歌名焦點 | `3.33.173` | 戰術網格／十字／雷達／頂角框改由 `UiThemeSpec 2.0` 令牌驅動並整體降噪，同步綁定三機字距 | 已驗收通過 | `v173_magi_design_system_2_and_cockpit_denoising` |
+| `FIX-206` | `UiThemeSpec` 僅統一顏色，缺少完整設計令牌 | `3.33.173` | 擴展為 MAGI Design System 2.0 不可變令牌表（間距、字距、切角、描邊、透明度與動效節奏） | 已驗收通過 | `v173_magi_design_system_2_and_cockpit_denoising` |
+| `FIX-205` | 專輯封面旋轉一圈後出現週期性卡頓感 | `3.33.172` | `setDiscRotation()` 補 `2ms` 限幀容差並將副環角度歸一至 `[0,360)` | 已驗收通過 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
+| `FIX-204` | 設定頁底部版本號 `NEW` 徽標樣式與位置調整 | `3.33.172` | 改為琥珀金（`#FFC107`）粗體右上角上標（`SuperscriptSpan`） | 已驗收通過 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
+| `FIX-203` | 更新下載框點擊立即更新 404 但瀏覽器下載正常 | `3.33.172` | `startDownload()` 改為最多 6 跳手動重定向並攜帶 `Accept: application/octet-stream, */*` | 已驗收通過 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
+| `FIX-202` | 橫屏更新下載確認框遮擋頂部非常事態與三機框 | `3.33.172` | 正文限高 `ScrollView`、剝離 Markdown 符號並補掛載後重算安全區 | 已驗收通過 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
+| `FIX-201` | 點擊精選全部出擊會覆蓋原有出擊序列 | `3.33.172` | 雙軌持久化拆分 `saved_queue_json` 與 `active_queue_source/json/index` | 已驗收通過 | `v172_dual_track_queue_update_ui_redirect_disc_smooth` |
+| `FIX-200` | Android 5.1.1 車機檢查更新報 `Trust anchor for certification path not found` | `3.33.171` | `AppUpdateManager` 於 API < 26 新增複合 `X509TrustManager` 鉤子（系統 CA 優先，可選讀取 `res/raw/lcl_extra_roots.pem`） | 已驗收通過 | `v171_at_field_option_a_playlist_persist_tls_hook` |
+| `FIX-199` | 切換至精選全部出擊後關閉重啟會重置回出擊序列 | `3.33.171` | 新增 `PlayerService.ACTION_PLAY_LIST` 並改接精選全部出擊、單曲與歷史清單切換，持久化至 `PlaybackPrefs` 自動續播 | 已驗收通過 | `v171_at_field_option_a_playlist_persist_tls_hook` |
+| `FIX-198` | 車機開啟模糊底＋切歌自動 AT 力場時切歌卡頓甚至完全無動效 | `3.33.171` | `ambientFadeAnimator` 限幀 `33ms`（`carLite` 單層直切）、`AT_AUTO_DEPLOY` 改 `postOnAnimation`（`dt≤40ms`）與 2 環精簡、錯峰啟動＋性能匯總日誌 | 已驗收通過 | `v171_at_field_option_a_playlist_persist_tls_hook` |
 | `FIX-174` | 右上角固定紅色明日香 NERV 徽標，切換至 `EVA-00`/`EVA-01` 時串色 | `3.33.154` | 套用原遮罩補齊「原作三人」與「三機專屬」雙系列共 6 枚透明 WebP 徽標，新增 `KEY_NERV_BADGE_MODE` 與 `SECTOR 02` 第 10 項即時切換 | 待構建與實機驗收 | `v154_dual_series_nerv_badges` |
 | `FIX-173` | 死海文書「修復日誌」卡片左窄欄擠壓標題，與「版本迭代」排版層級不一致 | `3.33.153` | `addFixCard()` 改為與 `addVersionCard()` 一致的全寬標題 → `[狀態徽章] 版本號` → 詳情正文垂直堆疊排版 | 已修復（實機驗收） | `v153_theme2_baseline_closure_and_fix_card_layout` |
 | `FIX-172` | V151 三機截圖顯示 `EVA-01` 底欄偏暗、進度條缺紫綠呼應，`01/02` 反光弧偏弱且豎屏折行歌詞略偏右 | `3.33.152` | 提亮 `EVA-01` `strokeMuted` 至 `argb(175,132,86,224)` 並啟用紫→綠進度條；補 `01/02` 唱片暗色分隔環與微提反光弧；豎屏選中歌詞左右 padding 對稱 `dp(18)` | 已修復（實機驗收） | `v152_secondary_ui_and_screenshot_polish` |
@@ -221,3 +255,15 @@
 
 ## 3.33.94 (`33394`) — 2026-12-21
 - **FIX-71**（等待使用者回饋）：將 `orientation_mode` 與 `lifecycle_log_enabled` 遷移至 `CoverRollStore` 既有 SQLite `cover_config` 共享鍵值表並內建首次無縫遷移，消除覆蓋安裝後雙進程快照覆蓋重置問題。
+
+### FIX-249 (3.33.189) — `btnCombat` 樣式不一致 & 液態玻璃/陶瓷偏厚偏灰
+- `MainActivity.applyUiTheme()` 的 `btnCombat` 補接 `makeRingMatchedButtonDrawable()`；`EvaThemeViews` 重調 `ringStyle` 1/3 外環與播放鍵透明度及對比度，並於非經典材質下隱藏內圈經典弧線。
+
+### FIX-250 (3.33.190) — 同步 V189 `applyCombatAndEmergencyState()` 變數作用域修復
+- 補齊 `ringStyle` 與 `uiDp` 局部變數宣告，修復 V189 原始包編譯錯誤。
+
+### FIX-251 (3.33.191) — 播放清單抽屜雙層異形套娃框與內外部控件風格分裂
+- 移除內層 `drawerPanel` 重疊斜切描邊，統一置中懸浮圓角大卡並以 `makeRingMatchedChipDrawable()` 統一內部控件。
+
+### FIX-252 (3.33.192) — 設定頁上劃方向不一致與出擊序列缺少來源條
+- 非經典模式設定頁改為底部滑入／滑出，並將 `drawerSourceBanner` 移至 `plPanel` 供出擊序列與精選檔案共用。

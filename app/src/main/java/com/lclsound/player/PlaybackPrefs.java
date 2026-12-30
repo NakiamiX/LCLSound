@@ -547,7 +547,7 @@ public final class PlaybackPrefs {
     }
 
     public static int getUiTheme(Context ctx) {
-        return getSharedConfigInt(ctx, KEY_UI_THEME, 2, 0, 2);
+        return getSharedConfigInt(ctx, KEY_UI_THEME, 0, 0, 2);
     }
 
     public static void setUiTheme(Context ctx, int theme) {
@@ -584,14 +584,13 @@ public final class PlaybackPrefs {
         if (store != null) store.setConfigInt(KEY_LIFECYCLE_LOG, enabled ? 1 : 0);
     }
 
+    /** User pause is read by the UI process and :playback/receiver processes; SQLite is authoritative. */
     public static boolean isUserPaused(Context ctx) {
-        if (ctx == null) return false;
-        return prefs(ctx).getBoolean(KEY_USER_PAUSED, false);
+        return getSharedConfigBool(ctx, KEY_USER_PAUSED, false);
     }
 
     public static void setUserPaused(Context ctx, boolean paused) {
-        if (ctx == null) return;
-        prefs(ctx).edit().putBoolean(KEY_USER_PAUSED, paused).commit();
+        setSharedConfigBool(ctx, KEY_USER_PAUSED, paused);
     }
 
     public static boolean isPathUnderMount(String filePath, String mountPath) {
@@ -687,13 +686,28 @@ public final class PlaybackPrefs {
 
     private static final String KEY_AMBIENT_STYLE = "ambient_backdrop_style";
 
-    /** Backdrop visual style: 0=柔光模糊 (default), 1=流光極光, 2=戰術網格. Available in both full and carLite flavors. */
+    /** Backdrop visual style: 0=柔光模糊, 1=流光極光 (default), 2=戰術網格. Available in both full and carLite flavors. */
     public static int getAmbientStyle(Context ctx) {
-        return getSharedConfigInt(ctx, KEY_AMBIENT_STYLE, 2, 0, 2);
+        return getSharedConfigInt(ctx, KEY_AMBIENT_STYLE, 1, 0, 2);
     }
 
     public static void setAmbientStyle(Context ctx, int style) {
         setSharedConfigInt(ctx, KEY_AMBIENT_STYLE, style, 0, 2);
+    }
+
+    private static final String KEY_RING_STYLE = "disc_ring_style";
+    public static final int RING_STYLE_CLASSIC = 0;
+    public static final int RING_STYLE_LIQUID_GLASS = 1;
+    public static final int RING_STYLE_FLOATING_HALO = 2;
+    public static final int RING_STYLE_CERAMIC = 3;
+
+    /** Turntable outer ring & matching dock button material: 0=經典機械, 1=液態玻璃 (default), 2=懸浮光暈, 3=冷冽陶瓷. */
+    public static int getRingStyle(Context ctx) {
+        return getSharedConfigInt(ctx, KEY_RING_STYLE, RING_STYLE_LIQUID_GLASS, 0, 3);
+    }
+
+    public static void setRingStyle(Context ctx, int style) {
+        setSharedConfigInt(ctx, KEY_RING_STYLE, style, 0, 3);
     }
 
     private static final String KEY_AT_AUTO_DEPLOY = "at_field_auto_deploy";

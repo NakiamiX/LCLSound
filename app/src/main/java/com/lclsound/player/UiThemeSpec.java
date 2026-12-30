@@ -8,21 +8,21 @@ import android.graphics.Color;
  *
  * Persisted IDs MUST remain identical to legacy PlaybackPrefs KEY_UI_THEME values (0/1/2)
  * so upgrading users never have their saved theme scrambled:
- *   - 0 = EVA-02 紅蓮 (THEME_MAGI_3)
- *   - 1 = EVA-00 蒼藍 (THEME_MAGI_2)
- *   - 2 = EVA-01 懸浮 (THEME_FLOATING_COCKPIT, default for fresh installs)
+ *   - 0 = EVA-00 蒼藍 (THEME_MAGI_2, V200 default)
+ *   - 1 = EVA-01 懸浮 (THEME_FLOATING_COCKPIT)
+ *   - 2 = EVA-02 紅蓮 (THEME_MAGI_3)
  *
- * Fixed UI button display order (V147 spec):
- *   1. EVA-00 蒼藍 (ID 1)
- *   2. EVA-01 懸浮 (ID 2)
- *   3. EVA-02 紅蓮 (ID 0)
+ * Fixed UI button display order (V200 aligned IDs):
+ *   1. EVA-00 蒼藍 (ID 0, default)
+ *   2. EVA-01 懸浮 (ID 1)
+ *   3. EVA-02 紅蓮 (ID 2)
  */
 final class UiThemeSpec {
 
-    static final int ID_UNIT_02 = EvaThemeViews.THEME_MAGI_3;            // 0
-    static final int ID_UNIT_00 = EvaThemeViews.THEME_MAGI_2;            // 1
-    static final int ID_UNIT_01 = EvaThemeViews.THEME_FLOATING_COCKPIT;  // 2
-    static final int DEFAULT_THEME_ID = ID_UNIT_01;
+    static final int ID_UNIT_02 = EvaThemeViews.THEME_MAGI_3;            // 2
+    static final int ID_UNIT_00 = EvaThemeViews.THEME_MAGI_2;            // 0
+    static final int ID_UNIT_01 = EvaThemeViews.THEME_FLOATING_COCKPIT;  // 1
+    static final int DEFAULT_THEME_ID = ID_UNIT_00;
 
     // UI button order decoupled from persisted IDs
     static final int[] DISPLAY_ORDER = {ID_UNIT_00, ID_UNIT_01, ID_UNIT_02};

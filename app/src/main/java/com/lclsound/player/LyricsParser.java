@@ -42,8 +42,20 @@ public final class LyricsParser {
     public static List<LyricLine> parse(File file) {
         if (file == null || !file.isFile()) return Collections.emptyList();
         List<String> raw = readLinesAutoCharset(file);
-        if (raw == null) return Collections.emptyList();
+        return raw == null ? Collections.emptyList() : parseLines(raw);
+    }
 
+    /** Parses an in-memory LRC/plain-text response without temporary file I/O. */
+    public static List<LyricLine> parseText(String text) {
+        if (text == null || text.length() > 2 * 1024 * 1024) return Collections.emptyList();
+        if (!text.isEmpty() && text.charAt(0) == '\uFEFF') text = text.substring(1);
+        String[] arr = text.split("\r?\n");
+        List<String> raw = new ArrayList<>(arr.length);
+        Collections.addAll(raw, arr);
+        return parseLines(raw);
+    }
+
+    private static List<LyricLine> parseLines(List<String> raw) {
         long offset = 0L;
         for (String line : raw) {
             Matcher m = OFFSET.matcher(line.trim());

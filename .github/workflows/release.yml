@@ -11,33 +11,37 @@ on:
         required: true
         type: string
 
-# Least privilege at workflow level; only the release job receives repository write
-# access because creating a GitHub Release and uploading assets requires contents: write.
+# Least privilege at workflow level: default read-only contents permission.
+# Signing secrets stay strictly in build-and-verify (no contents: write).
+# GitHub Release creation/upload runs in publish-release (no signing secrets).
 permissions:
   contents: read
 
 jobs:
-  build-and-release:
-    name: Build, verify and publish signed Release
+  build-and-verify:
+    name: Build, verify and sign Release APK
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      version: ${{ steps.assets.outputs.version }}
+      release_tag: ${{ steps.tag.outputs.release_tag }}
 
     steps:
       - name: Checkout tagged commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ inputs.release_tag != '' && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
           fetch-depth: 0
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           packages: platform-tools
 
@@ -45,7 +49,7 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle (uses committed Wrapper 8.9)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
       - name: Verify Gradle Wrapper and scripts
         run: |
@@ -56,6 +60,7 @@ jobs:
           ./gradlew --version --no-daemon
 
       - name: Verify Tag matches app version
+        id: tag
         env:
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         shell: bash
@@ -68,6 +73,7 @@ jobs:
             echo "::error::Tag '$RELEASE_TAG' does not match app version '$EXPECTED_TAG'"
             exit 1
           fi
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
           echo "Tag/version match: $RELEASE_TAG"
 
       - name: Decode release keystore from repository Secrets
@@ -113,6 +119,12 @@ jobs:
             echo "LCL Sound Release signing identity verified ($APK): $ACTUAL_CERT_SHA256"
           done
 
+      - name: Run static security and syntax gate
+        run: python3 scripts/ci-static-check.py
+
+      - name: Run Android Lint (fullRelease)
+        run: ./gradlew lintFullRelease --no-daemon
+
       - name: Verify Dead Sea Scrolls JSON and CRC32
         run: python3 scripts/verify-archive.py app/build/outputs/apk/full/release/app-full-release.apk
 
@@ -155,11 +167,43 @@ jobs:
           echo "version=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
           ls -lh release-assets
 
+      - name: Upload verified release assets artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-assets
+          path: release-assets/
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Remove decoded signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/lclsound-release.keystore"
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: build-and-verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout tagged commit for CHANGELOG notes
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: refs/tags/${{ needs.build-and-verify.outputs.release_tag }}
+          fetch-depth: 0
+
+      - name: Download verified release assets artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-assets
+          path: release-assets/
+
       - name: Upload artifacts to existing Release or create a new one
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION_NAME: ${{ steps.assets.outputs.version }}
-          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+          VERSION_NAME: ${{ needs.build-and-verify.outputs.version }}
+          RELEASE_TAG: ${{ needs.build-and-verify.outputs.release_tag }}
         run: |
           set -euo pipefail
           TAG="$RELEASE_TAG"
@@ -213,7 +257,3 @@ jobs:
                 --generate-notes
             fi
           fi
-
-      - name: Remove decoded signing material
-        if: always()
-        run: rm -f "$RUNNER_TEMP/lclsound-release.keystore"

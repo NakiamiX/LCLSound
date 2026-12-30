@@ -1,5 +1,7 @@
 package com.lclsound.player;
 
+import com.lclsound.player.update.UpdateFlavorGuard;
+
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -52,6 +54,7 @@ public final class AppUpdateManager {
     private static final int NOTIF_ID = 9337;
     private static final String UPDATE_DIR = "updates";
     private static final long MAX_APK_BYTES = 80L * 1024L * 1024L;
+    private static final int MAX_RELEASE_JSON_CHARS = 2 * 1024 * 1024;
     private static final String EXPECTED_CERT_SHA256 = "C9C61071EB86F8D3BF6087319088E88A3D37A389E1DC4472D6A5D02317197F0B";
     private static final String USER_AGENT = "LCLSound-Updater/" + BuildConfig.VERSION_NAME;
 
@@ -222,7 +225,7 @@ public final class AppUpdateManager {
     }
 
     public static void checkForUpdates(final Context ctx, final boolean manual, final CheckCallback cb) {
-        if (ctx == null || checking) return;
+        if (ctx == null) return;
         final Context appCtx = ctx.getApplicationContext();
         final SharedPreferences sp = appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         if (!manual) {
@@ -230,7 +233,10 @@ public final class AppUpdateManager {
             long last = sp.getLong(KEY_LAST_CHECK_MS, 0L);
             if (System.currentTimeMillis() - last < AUTO_CHECK_INTERVAL_MS) return;
         }
-        checking = true;
+        synchronized (AppUpdateManager.class) {
+            if (checking) return;
+            checking = true;
+        }
         Thread t = new Thread(() -> {
             HttpURLConnection conn = null;
             try {
@@ -249,7 +255,12 @@ public final class AppUpdateManager {
                 BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
                 StringBuilder sb = new StringBuilder();
                 String line;
-                while ((line = br.readLine()) != null) sb.append(line);
+                while ((line = br.readLine()) != null) {
+                    if (sb.length() + line.length() > MAX_RELEASE_JSON_CHARS) {
+                        throw new SecurityException("Release metadata exceeds size limit");
+                    }
+                    sb.append(line);
+                }
                 br.close();
 
                 JSONObject json = new JSONObject(sb.toString());
@@ -271,11 +282,6 @@ public final class AppUpdateManager {
                 String matchedUrl = "";
                 String matchedName = "";
                 long matchedSize = 0L;
-                String singleApkUrl = "";
-                String singleApkName = "";
-                long singleApkSize = 0L;
-                int apkCount = 0;
-
                 if (assets != null) {
                     for (int i = 0; i < assets.length(); i++) {
                         JSONObject a = assets.optJSONObject(i);
@@ -283,29 +289,15 @@ public final class AppUpdateManager {
                         String name = a.optString("name", "").trim();
                         String dl = a.optString("browser_download_url", "").trim();
                         long sz = a.optLong("size", 0L);
-                        String low = name.toLowerCase(Locale.US);
-                        if (!low.endsWith(".apk") || dl.isEmpty()) continue;
-                        apkCount++;
-                        singleApkUrl = dl;
-                        singleApkName = name;
-                        singleApkSize = sz;
-                        if (BuildConfig.HAS_CAR_LITE_MODE) {
-                            if (low.contains("carlite")) {
-                                matchedUrl = dl; matchedName = name; matchedSize = sz;
-                                break;
-                            }
-                        } else {
-                            if (low.contains("full") && !low.contains("carlite")) {
-                                matchedUrl = dl; matchedName = name; matchedSize = sz;
-                                break;
-                            }
+                        if (dl.isEmpty()) continue;
+                        if (UpdateFlavorGuard.matchesCurrentFlavor(name, BuildConfig.HAS_CAR_LITE_MODE)) {
+                            matchedUrl = dl; matchedName = name; matchedSize = sz;
+                            break;
                         }
                     }
                 }
-                if (matchedUrl.isEmpty() && apkCount == 1) {
-                    matchedUrl = singleApkUrl;
-                    matchedName = singleApkName;
-                    matchedSize = singleApkSize;
+                if (matchedUrl.isEmpty()) {
+                    throw new SecurityException("Release has no APK explicitly matching this edition; cross-edition install blocked");
                 }
                 final UpdateInfo info = new UpdateInfo(tag, ver, htmlUrl, matchedUrl, matchedName, matchedSize, body);
                 if (cb != null) MAIN.post(() -> cb.onUpdateAvailable(info));
@@ -316,7 +308,7 @@ public final class AppUpdateManager {
                 }
             } finally {
                 if (conn != null) conn.disconnect();
-                checking = false;
+                synchronized (AppUpdateManager.class) { checking = false; }
             }
         }, "lcl-app-updater");
         t.setDaemon(true);
@@ -329,10 +321,15 @@ public final class AppUpdateManager {
             if (cb != null) cb.onError("Missing APK URL");
             return;
         }
-        if (downloading) return;
+        synchronized (AppUpdateManager.class) {
+            if (downloading) {
+                if (cb != null) MAIN.post(() -> cb.onError("An update download is already in progress"));
+                return;
+            }
+            downloading = true;
+            cancelRequested = false;
+        }
         final Context appCtx = ctx.getApplicationContext();
-        downloading = true;
-        cancelRequested = false;
 
         Thread t = new Thread(() -> {
             HttpURLConnection conn = null;
@@ -443,7 +440,7 @@ public final class AppUpdateManager {
             } finally {
                 try { if (fos != null) fos.close(); } catch (Throwable ignored) {}
                 if (conn != null) conn.disconnect();
-                downloading = false;
+                synchronized (AppUpdateManager.class) { downloading = false; }
             }
         }, "lcl-app-updater-dl");
         t.setDaemon(true);

@@ -1,5 +1,9 @@
 package com.lclsound.player;
 
+import com.lclsound.player.media.MediaTransportActions;
+import com.lclsound.player.player.PlaybackStateMachine;
+import com.lclsound.player.player.WakeLockController;
+
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -40,28 +44,28 @@ import java.util.Random;
 import java.util.Set;
 
 public class PlayerService extends Service implements AudioManager.OnAudioFocusChangeListener {
-    public static final String ACTION_PLAY = "com.lclsound.player.PLAY";
-    public static final String ACTION_TOGGLE = "com.lclsound.player.TOGGLE";
-    public static final String ACTION_NEXT = "com.lclsound.player.NEXT";
-    public static final String ACTION_PREV = "com.lclsound.player.PREV";
-    public static final String ACTION_PLAY_ONLY = "com.lclsound.player.PLAY_ONLY";
-    public static final String ACTION_PAUSE_ONLY = "com.lclsound.player.PAUSE_ONLY";
-    public static final String ACTION_AUTO_RESUME = "com.lclsound.player.AUTO_RESUME";
-    public static final String ACTION_SEEK = "com.lclsound.player.SEEK";
-    public static final String ACTION_CYCLE_MODE = "com.lclsound.player.CYCLE_MODE";
-    public static final String ACTION_SLEEP_STATE = "com.lclsound.player.ACTION_SLEEP_STATE";
-    public static final String ACTION_APPEND_QUEUE = "com.lclsound.player.APPEND_QUEUE";
-    public static final String ACTION_PLAY_QUEUE_INDEX = "com.lclsound.player.PLAY_QUEUE_INDEX";
-    public static final String ACTION_PLAY_LIST = "com.lclsound.player.PLAY_LIST";
-    public static final String ACTION_PLAY_TEMP_LIST = "com.lclsound.player.PLAY_TEMP_LIST";
-    public static final String ACTION_REMOVE_QUEUE_INDEX = "com.lclsound.player.REMOVE_QUEUE_INDEX";
-    public static final String ACTION_CLEAR_QUEUE = "com.lclsound.player.CLEAR_QUEUE";
-    public static final String ACTION_TOGGLE_FAV = "com.lclsound.player.TOGGLE_FAV";
-    public static final String ACTION_CLEAR_FAVS = "com.lclsound.player.CLEAR_FAVS";
-    public static final String ACTION_STOP_EXIT = "com.lclsound.player.STOP_EXIT";
-    public static final String ACTION_REQUEST_STATE = "com.lclsound.player.REQUEST_STATE";
-    public static final String ACTION_SET_SLEEP_TIMER = "com.lclsound.player.SET_SLEEP_TIMER";
-    public static final String ACTION_SET_COVER_OVERRIDE = "com.lclsound.player.SET_COVER_OVERRIDE";
+    public static final String ACTION_PLAY = MediaTransportActions.ACTION_PLAY;
+    public static final String ACTION_TOGGLE = MediaTransportActions.ACTION_TOGGLE;
+    public static final String ACTION_NEXT = MediaTransportActions.ACTION_NEXT;
+    public static final String ACTION_PREV = MediaTransportActions.ACTION_PREV;
+    public static final String ACTION_PLAY_ONLY = MediaTransportActions.ACTION_PLAY_ONLY;
+    public static final String ACTION_PAUSE_ONLY = MediaTransportActions.ACTION_PAUSE_ONLY;
+    public static final String ACTION_AUTO_RESUME = MediaTransportActions.ACTION_AUTO_RESUME;
+    public static final String ACTION_SEEK = MediaTransportActions.ACTION_SEEK;
+    public static final String ACTION_CYCLE_MODE = MediaTransportActions.ACTION_CYCLE_MODE;
+    public static final String ACTION_SLEEP_STATE = MediaTransportActions.ACTION_SLEEP_STATE;
+    public static final String ACTION_APPEND_QUEUE = MediaTransportActions.ACTION_APPEND_QUEUE;
+    public static final String ACTION_PLAY_QUEUE_INDEX = MediaTransportActions.ACTION_PLAY_QUEUE_INDEX;
+    public static final String ACTION_PLAY_LIST = MediaTransportActions.ACTION_PLAY_LIST;
+    public static final String ACTION_PLAY_TEMP_LIST = MediaTransportActions.ACTION_PLAY_TEMP_LIST;
+    public static final String ACTION_REMOVE_QUEUE_INDEX = MediaTransportActions.ACTION_REMOVE_QUEUE_INDEX;
+    public static final String ACTION_CLEAR_QUEUE = MediaTransportActions.ACTION_CLEAR_QUEUE;
+    public static final String ACTION_TOGGLE_FAV = MediaTransportActions.ACTION_TOGGLE_FAV;
+    public static final String ACTION_CLEAR_FAVS = MediaTransportActions.ACTION_CLEAR_FAVS;
+    public static final String ACTION_STOP_EXIT = MediaTransportActions.ACTION_STOP_EXIT;
+    public static final String ACTION_REQUEST_STATE = MediaTransportActions.ACTION_REQUEST_STATE;
+    public static final String ACTION_SET_SLEEP_TIMER = MediaTransportActions.ACTION_SET_SLEEP_TIMER;
+    public static final String ACTION_SET_COVER_OVERRIDE = MediaTransportActions.ACTION_SET_COVER_OVERRIDE;
     public static final String EXTRA_COVER_PATH = "cover_path";
     public static final String EXTRA_COVER_MODE = "cover_mode";
     public static final String EXTRA_COVER_PRESET_IDX = "cover_preset_idx";
@@ -70,9 +74,9 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     public static final int SLEEP_30M = 2;
     public static final int SLEEP_60M = 3;
     public static final int SLEEP_END_OF_TRACK = 4;
-    public static final String ACTION_STATE = "com.lclsound.player.STATE";
-    public static final String ACTION_QUEUE_RESULT = "com.lclsound.player.ACTION_QUEUE_RESULT";
-    public static final String ACTION_TRACK_ERROR = "com.lclsound.player.TRACK_ERROR";
+    public static final String ACTION_STATE = MediaTransportActions.ACTION_STATE;
+    public static final String ACTION_QUEUE_RESULT = MediaTransportActions.ACTION_QUEUE_RESULT;
+    public static final String ACTION_TRACK_ERROR = MediaTransportActions.ACTION_TRACK_ERROR;
 
     public static final int MODE_LOOP_ALL = 0;
     public static final int MODE_SHUFFLE = 1;
@@ -210,6 +214,8 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     private Runnable errorSkipRunnable = null;
     private Runnable mountRetryRunnable = null;
     private AudioManager audioManager;
+    private Object audioFocusRequest;
+    private static final int AUDIOFOCUS_REQUEST_DELAYED_COMPAT = 2;
     private String currentTitle = "待命 · 無信號";
     private String currentArtist = "LCL Sound";
     private String currentAlbum = "";
@@ -233,7 +239,8 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     private RemoteControlClient legacyRcc;
     private ComponentName mediaButtonComponent;
     private boolean pendingPlay = false;
-    private PowerManager.WakeLock wakeLock;
+    private WakeLockController wakeLockController;
+    private final PlaybackStateMachine stateMachine = new PlaybackStateMachine();
 
     private final Runnable progressSaver = new Runnable() {
         @Override public void run() {
@@ -284,11 +291,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         logEvent("onCreate pid=" + Process.myPid());
 
         audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
-        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
-        if (pm != null) {
-            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "LCLSound:PlaybackWakeLock");
-            wakeLock.setReferenceCounted(false);
-        }
+        wakeLockController = new WakeLockController(this, "LCLSound:PlaybackWakeLock");
         playMode = PlaybackPrefs.getPlayMode(this);
         if (playMode < MODE_LOOP_ALL || playMode > MODE_REPEAT_ONE) playMode = MODE_LOOP_ALL;
         userPaused = PlaybackPrefs.isUserPaused(this);
@@ -472,44 +475,24 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 }
                 stopPlaybackTickers();
                 releaseWakeLock();
+                releasePlayer();
                 mpState = MP_PAUSED;
                 sendState(true);
                 stopForeground(true);
-                stopSelf();
+                stopSelf(startId);
+                return START_NOT_STICKY;
             } else if (ACTION_PLAY_ONLY.equals(action)) {
                 String src = intent.getStringExtra("source");
                 if ("mbr".equals(src) && shouldSkipDuplicateMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY, src)) {
                     return START_STICKY;
                 }
-                if (player == null || !prepared) {
-                    attemptAutoResume(true, "action_play_only");
-                } else if (!isPlaying()) {
-                    requestFocusAndStart();
-                }
+                playByUser("action_play_only");
             } else if (ACTION_PAUSE_ONLY.equals(action)) {
                 String src = intent.getStringExtra("source");
                 if ("mbr".equals(src) && shouldSkipDuplicateMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE, src)) {
                     return START_STICKY;
                 }
-                pendingPlay = false;
-                if (player != null && prepared && isPlaying()) {
-                    userPaused = true;
-                    focusPaused = false;
-                    PlaybackPrefs.setUserPaused(this, true);
-                    cancelFade();
-                    try {
-                        player.pause();
-                        mpState = MP_PAUSED;
-                        stopPlaybackTickers();
-                    } catch (IllegalStateException e) {
-                        logEvent("ACTION_PAUSE_ONLY pause err=" + e.getMessage());
-                    }
-                    releaseWakeLock();
-                    PlaybackPrefs.savePlaybackSync(this, currentPath, getCurrentPosition());
-                    update("輸出掛起");
-                } else {
-                    stopPlaybackTickers();
-                }
+                pauseByUser("action_pause_only");
             } else if (ACTION_AUTO_RESUME.equals(action)) {
                 String reason = intent.getStringExtra("resumeReason");
                 if (reason == null || reason.isEmpty()) reason = "action_auto_resume";
@@ -781,8 +764,10 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             currentTitle = "待命 · 無信號";
             userPaused = false;
             focusPaused = false;
+            pendingPlay = false;
             PlaybackPrefs.setUserPaused(this, false);
             releasePlayer();
+            abandonAudioFocusCompat();
             PlaybackPrefs.saveQueue(this, paths, 0);
             PlaybackPrefs.savePlaybackSync(this, "", 0);
             update("出擊序列已解除");
@@ -794,7 +779,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             sendState();
         } else if (removingCurrent) {
             int nextIdx = Math.min(removeIdx, paths.size() - 1);
-            boolean wasPlaying = isPlaying();
+            boolean wasPlaying = isPlaying() || isPlaybackPending();
             playAt(nextIdx, 0, wasPlaying);
         } else {
             if (!playingTempList) PlaybackPrefs.saveQueue(this, paths, Math.max(0, index));
@@ -812,6 +797,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         PlaybackPrefs.setUserPaused(this, false);
         cancelMountRetry();
         releasePlayer();
+        abandonAudioFocusCompat();
         PlaybackPrefs.saveQueue(this, paths, 0);
         PlaybackPrefs.savePlaybackSync(this, "", 0);
         update("出擊序列已解除");
@@ -1023,6 +1009,11 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         catch (IllegalStateException e) { return false; }
     }
 
+    private boolean isPlaybackPending() {
+        return (pendingPlay && mpState == MP_PREPARING)
+                || (focusPaused && !userPaused && (mpState == MP_PREPARING || mpState == MP_PAUSED));
+    }
+
     public String getCurrentPath() { return currentPath; }
     public String getCurrentTitle() { return currentTitle; }
     public int getPlayMode() { return playMode; }
@@ -1140,16 +1131,19 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     }
 
     public void toggle() {
-        if (player == null || !prepared) {
-            if (!paths.isEmpty()) {
-                playAt(Math.max(0, index), pendingSeekMs, true);
-            } else {
-                attemptAutoResume(true, "toggle_empty");
-            }
+        // A toggle during asynchronous preparation must cancel the pending start,
+        // not recreate the MediaPlayer and restart loading from byte zero.
+        if (player != null && mpState == MP_PREPARING && !prepared) {
+            if (pendingPlay && !userPaused) pauseByUser("toggle_during_prepare");
+            else playByUser("toggle_resume_during_prepare");
+        } else if (player == null || !prepared) {
+            playByUser("toggle_no_prepared_player");
         } else if (isPlaying()) {
             userPaused = true;
             focusPaused = false;
+            pendingPlay = false;
             PlaybackPrefs.setUserPaused(this, true);
+            abandonAudioFocusCompat();
             final int gen = playerGeneration;
             fadeTo(0f, () -> {
                 if (gen == playerGeneration && player != null && prepared && userPaused) {
@@ -1172,6 +1166,60 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         } else {
             requestFocusAndStart();
         }
+    }
+
+    /** Applies an explicit user pause consistently in preparing, playing and paused states. */
+    private void pauseByUser(String reason) {
+        logEvent("pauseByUser reason=" + reason + " mpState=" + mpState + " prepared=" + prepared);
+        userPaused = true;
+        focusPaused = false;
+        pendingPlay = false;
+        PlaybackPrefs.setUserPaused(this, true);
+        cancelFade();
+        abandonAudioFocusCompat();
+        if (player != null && prepared) {
+            try {
+                if (player.isPlaying()) player.pause();
+                mpState = MP_PAUSED;
+                PlaybackPrefs.savePlaybackSync(this, currentPath, getCurrentPosition());
+            } catch (IllegalStateException e) {
+                logEvent("pauseByUser pause err=" + e.getMessage());
+            }
+        }
+        stopPlaybackTickers();
+        releaseWakeLock();
+        update(mpState == MP_PREPARING ? "輸出掛起 · 載入中" : "輸出掛起");
+    }
+
+    /** Handles play commands without restarting an in-flight prepareAsync operation. */
+    private void playByUser(String reason) {
+        logEvent("playByUser reason=" + reason + " mpState=" + mpState + " prepared=" + prepared);
+        if (player != null && mpState == MP_PREPARING && !prepared) {
+            int focus = requestAudioFocusCompat();
+            if (focus == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+                    || focus == AUDIOFOCUS_REQUEST_DELAYED_COMPAT) {
+                userPaused = false;
+                focusPaused = focus == AUDIOFOCUS_REQUEST_DELAYED_COMPAT;
+                pendingPlay = true;
+                PlaybackPrefs.setUserPaused(this, false);
+                if (!focusPaused) claimMediaButtonOwnership();
+                update(focusPaused ? "等待音訊通道授權" : "載入中 · 等待輸出");
+            } else {
+                pendingPlay = false;
+                userPaused = true;
+                PlaybackPrefs.setUserPaused(this, true);
+                update("等待音訊通道授權 · 請重試");
+            }
+            return;
+        }
+        if (player != null && prepared) {
+            if (!isPlaying()) requestFocusAndStart();
+            return;
+        }
+        userPaused = false;
+        PlaybackPrefs.setUserPaused(this, false);
+        if (!paths.isEmpty()) playAt(Math.max(0, index), pendingSeekMs, true);
+        else attemptAutoResume(true, reason);
     }
 
     public void next() {
@@ -1245,6 +1293,12 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             return;
         }
 
+        if (autoStart) {
+            // Selecting/advancing to a track is an explicit play command and
+            // must override a previous user pause or permanent focus loss.
+            userPaused = false;
+            PlaybackPrefs.setUserPaused(this, false);
+        }
         releasePlayer();
         currentPath = path;
         if (path.equals(lastStartedPath)) {
@@ -1262,14 +1316,17 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
 
         pendingPlay = autoStart;
         if (autoStart) {
-            int focus = audioManager.requestAudioFocus(this, AudioManager.STREAM_MUSIC,
-                    AudioManager.AUDIOFOCUS_GAIN);
-            if (focus != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-                pendingPlay = false;
+            int focus = requestAudioFocusCompat();
+            if (focus == AUDIOFOCUS_REQUEST_DELAYED_COMPAT) {
+                focusPaused = true;
                 update("等待音訊通道授權");
+            } else if (focus != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                pendingPlay = false;
+                update("等待音訊通道授權 · 請重試");
                 return;
+            } else {
+                claimMediaButtonOwnership();
             }
-            claimMediaButtonOwnership();
         }
 
         final int gen = ++playerGeneration;
@@ -1298,9 +1355,9 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                     pendingSeekMs = 0;
                 }
                 consecutiveErrors = 0;
-                if (autoStart && !userPaused && !focusPaused) {
+                boolean userRequestedPlayback = autoStart && !userPaused;
+                if (userRequestedPlayback && !focusPaused) {
                     userPaused = false;
-                    focusPaused = false;
                     PlaybackPrefs.setUserPaused(PlayerService.this, false);
                     acquireWakeLock();
                     try {
@@ -1313,9 +1370,17 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                     } catch (IllegalStateException e) {
                         pendingPlay = false;
                         mpState = MP_ERROR;
+                        releaseWakeLock();
+                        abandonAudioFocusCompat();
                         logEvent("onPrepared start err=" + e.getMessage());
                         update("解碼接入失敗");
                     }
+                } else if (userRequestedPlayback && focusPaused) {
+                    // A transient focus loss is not a user pause. Keep the play
+                    // request alive so AUDIOFOCUS_GAIN can resume this track.
+                    pendingPlay = true;
+                    mpState = MP_PAUSED;
+                    update("外部通訊介入 · 暫掛");
                 } else {
                     pendingPlay = false;
                     userPaused = true;
@@ -1393,13 +1458,23 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             if (!paths.isEmpty()) playAt(Math.max(0, index), pendingSeekMs, true);
             return;
         }
-        int result = audioManager.requestAudioFocus(this, AudioManager.STREAM_MUSIC,
-                AudioManager.AUDIOFOCUS_GAIN);
+        int result = requestAudioFocusCompat();
+        if (result == AUDIOFOCUS_REQUEST_DELAYED_COMPAT) {
+            userPaused = false;
+            focusPaused = true;
+            pendingPlay = true;
+            PlaybackPrefs.setUserPaused(this, false);
+            stopPlaybackTickers();
+            releaseWakeLock();
+            update("等待音訊通道授權");
+            return;
+        }
         if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             claimMediaButtonOwnership();
             cancelFade();
             userPaused = false;
             focusPaused = false;
+            pendingPlay = false;
             PlaybackPrefs.setUserPaused(this, false);
             acquireWakeLock();
             try {
@@ -1410,33 +1485,86 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 mpState = MP_STARTED;
                 update("同調輸出中");
             } catch (IllegalStateException e) {
+                pendingPlay = false;
                 mpState = MP_ERROR;
+                releaseWakeLock();
+                abandonAudioFocusCompat();
                 logEvent("requestFocusAndStart start err=" + e.getMessage());
+                update("解碼接入失敗");
             }
         } else {
             logEvent("requestAudioFocus denied result=" + result);
         }
     }
 
-    private void acquireWakeLock() {
+    /** Isolates API-26-only types so Dalvik on Android 5.1 never resolves them. */
+    private static final class Api26AudioFocus {
+        static Object create(AudioManager.OnAudioFocusChangeListener listener, Handler handler) {
+            android.media.AudioAttributes attributes = new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build();
+            return new android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(attributes)
+                    .setOnAudioFocusChangeListener(listener, handler)
+                    .setAcceptsDelayedFocusGain(true)
+                    .setWillPauseWhenDucked(false)
+                    .build();
+        }
+
+        static int request(AudioManager manager, Object request) {
+            return manager.requestAudioFocus((android.media.AudioFocusRequest) request);
+        }
+
+        static void abandon(AudioManager manager, Object request) {
+            manager.abandonAudioFocusRequest((android.media.AudioFocusRequest) request);
+        }
+    }
+
+    /** Uses the modern focus request on API 26+, while retaining API 22 compatibility. */
+    private int requestAudioFocusCompat() {
+        if (audioManager == null) {
+            logEvent("requestAudioFocus failed: AudioManager unavailable");
+            return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
+        }
         try {
-            if (wakeLock != null && !wakeLock.isHeld()) {
-                wakeLock.acquire();
-                logEvent("wakeLock acquired");
+            if (Build.VERSION.SDK_INT >= 26) {
+                if (audioFocusRequest == null) {
+                    audioFocusRequest = Api26AudioFocus.create(this, saveHandler);
+                }
+                return Api26AudioFocus.request(audioManager, audioFocusRequest);
             }
-        } catch (Exception e) {
-            logEvent("wakeLock acquire failed: " + e.getMessage());
+            return audioManager.requestAudioFocus(this, AudioManager.STREAM_MUSIC,
+                    AudioManager.AUDIOFOCUS_GAIN);
+        } catch (RuntimeException e) {
+            logEvent("requestAudioFocus exception=" + e.getClass().getSimpleName()
+                    + " msg=" + e.getMessage());
+            return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
+        }
+    }
+
+    private void abandonAudioFocusCompat() {
+        if (audioManager == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= 26 && audioFocusRequest != null) {
+                Api26AudioFocus.abandon(audioManager, audioFocusRequest);
+            } else {
+                audioManager.abandonAudioFocus(this);
+            }
+        } catch (RuntimeException e) {
+            logEvent("abandonAudioFocus exception=" + e.getClass().getSimpleName());
+        }
+    }
+
+    private void acquireWakeLock() {
+        if (wakeLockController != null && wakeLockController.acquire()) {
+            logEvent("wakeLock acquired");
         }
     }
 
     private void releaseWakeLock() {
-        try {
-            if (wakeLock != null && wakeLock.isHeld()) {
-                wakeLock.release();
-                logEvent("wakeLock released");
-            }
-        } catch (Exception e) {
-            logEvent("wakeLock release failed: " + e.getMessage());
+        if (wakeLockController != null && wakeLockController.release()) {
+            logEvent("wakeLock released");
         }
     }
 
@@ -1453,8 +1581,11 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             errorSkipRunnable = null;
         }
         prepared = false;
+        pendingPlay = false;
+        focusPaused = false;
         mpState = MP_IDLE;
         releaseWakeLock();
+        abandonAudioFocusCompat();
         MediaPlayer old = player;
         player = null;
         if (old != null) {
@@ -1482,8 +1613,10 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         if (kc == KeyEvent.KEYCODE_MEDIA_NEXT) next();
         else if (kc == KeyEvent.KEYCODE_MEDIA_PREVIOUS) previous();
         else if (kc == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || kc == KeyEvent.KEYCODE_HEADSETHOOK) toggle();
-        else if (kc == KeyEvent.KEYCODE_MEDIA_PLAY) { if (!isPlaying()) toggle(); }
-        else if (kc == KeyEvent.KEYCODE_MEDIA_PAUSE || kc == KeyEvent.KEYCODE_MEDIA_STOP) { if (isPlaying()) toggle(); }
+        else if (kc == KeyEvent.KEYCODE_MEDIA_PLAY) playByUser("media_key_" + source);
+        else if (kc == KeyEvent.KEYCODE_MEDIA_PAUSE || kc == KeyEvent.KEYCODE_MEDIA_STOP) {
+            pauseByUser("media_key_" + source);
+        }
     }
 
     private boolean shouldSkipDuplicateMediaKey(int keyCode, String source) {
@@ -1683,10 +1816,10 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                     return super.onMediaButtonEvent(mediaButtonIntent);
                 }
                 @Override public void onPlay() {
-                    if (!isPlaying()) toggle();
+                    playByUser("media_session_onPlay");
                 }
                 @Override public void onPause() {
-                    if (isPlaying()) toggle();
+                    pauseByUser("media_session_onPause");
                 }
                 @Override public void onSkipToNext() {
                     logEvent("mediaSession onSkipToNext");
@@ -1700,7 +1833,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                     seekTo((int) pos);
                 }
                 @Override public void onStop() {
-                    if (isPlaying()) toggle();
+                    pauseByUser("media_session_onStop");
                 }
             });
             mediaSession.setActive(true);
@@ -1766,10 +1899,11 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 | PlaybackState.ACTION_SKIP_TO_NEXT
                 | PlaybackState.ACTION_SKIP_TO_PREVIOUS
                 | PlaybackState.ACTION_SEEK_TO;
+        int sessionState = playing ? PlaybackState.STATE_PLAYING
+                : (isPlaybackPending() ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_PAUSED);
         PlaybackState state = new PlaybackState.Builder()
                 .setActions(actions)
-                .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
-                        getCurrentPosition(), playing ? 1.0f : 0f)
+                .setState(sessionState, getCurrentPosition(), playing ? 1.0f : 0f)
                 .build();
         mediaSession.setPlaybackState(state);
 
@@ -1857,7 +1991,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         i.putExtra("artist", currentArtist);
         i.putExtra("path", currentPath);
         i.putExtra("nextPath", peekNextPath());
-        i.putExtra("playing", isPlaying() || (pendingPlay && mpState == MP_PREPARING));
+        i.putExtra("playing", isPlaying() || isPlaybackPending());
         i.putExtra("playMode", playMode);
         i.putExtra("position", getCurrentPosition());
         i.putExtra("duration", getDuration());
@@ -1865,6 +1999,8 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         int reportIdx = playingTempList ? savedMainQueueIndex : index;
         i.putExtra("queueIndex", reportIdx);
         i.putExtra("activeQueueSource", playingTempList ? activeQueueSource : "");
+        i.putExtra("userPaused", userPaused);
+        i.putExtra("focusPaused", focusPaused);
         i.putExtra("queueSize", reportQ.size());
         i.putExtra("sleepMode", sleepMode);
         i.putExtra("sleepRemainingMs", getSleepRemainingMs());
@@ -1900,14 +2036,14 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, channelId)
                 : new Notification.Builder(this);
-        boolean playing = isPlaying();
+        boolean playing = isPlaying() || isPlaybackPending();
         int toggleIcon = playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play;
         String toggleLabel = playing ? "暫停" : "播放";
 
         String safeTitle = currentTitle.isEmpty() ? "LCL Sound" : currentTitle;
         b.setContentTitle(safeTitle)
                 .setContentText(text)
-                .setSmallIcon(playing ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause)
+                .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentIntent(content)
                 .setOngoing(playing)
                 .setShowWhen(false);
@@ -2003,9 +2139,21 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             return;
         }
         if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT && mpState == MP_PREPARING) {
-            focusPaused = true;
-            pendingPlay = false;
+            // Preserve a real pending start while preparation finishes without focus.
+            // Do not persist a transient interruption as a user-initiated pause.
+            focusPaused = pendingPlay && !userPaused;
             update("外部通訊介入 · 暫掛");
+            return;
+        }
+        if (focusChange == AudioManager.AUDIOFOCUS_GAIN
+                && player != null && !prepared && mpState == MP_PREPARING) {
+            // Focus can return before MediaPlayer fires onPrepared. Clear the
+            // transient gate now; onPrepared will honor the user's pause state.
+            if (focusPaused) {
+                focusPaused = false;
+                claimMediaButtonOwnership();
+                logEvent("audio focus regained while preparing; start decision deferred to onPrepared");
+            }
             return;
         }
         if (player == null || !prepared) return;
@@ -2032,12 +2180,22 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 player.setVolume(1.0f, 1.0f);
                 if (focusPaused && !userPaused && !PlaybackPrefs.isUserPaused(this)) {
                     focusPaused = false;
+                    claimMediaButtonOwnership();
                     if (!player.isPlaying()) {
                         acquireWakeLock();
-                        player.start();
-                        startPlaybackTickers();
-                        mpState = MP_STARTED;
-                        update("通訊結束 · 恢復輸出");
+                        try {
+                            player.start();
+                            pendingPlay = false;
+                            startPlaybackTickers();
+                            mpState = MP_STARTED;
+                            update("通訊結束 · 恢復輸出");
+                        } catch (IllegalStateException startError) {
+                            pendingPlay = false;
+                            mpState = MP_ERROR;
+                            releaseWakeLock();
+                            logEvent("focus gain restart err=" + startError.getMessage());
+                            update("音訊恢復失敗");
+                        }
                     }
                 }
             }
@@ -2079,6 +2237,8 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     }
 
     @Override public void onDestroy() {
+        stateMachine.onRelease();
+        if (wakeLockController != null) wakeLockController.release();
         logEvent("onDestroy pid=" + Process.myPid() + " playing=" + isPlaying());
         stopPlaybackTickers();
         metaLoadSeq.incrementAndGet();
@@ -2128,7 +2288,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 try { audioManager.unregisterMediaButtonEventReceiver(mediaButtonComponent); } catch (Exception ignored) {}
             }
         }
-        if (audioManager != null) audioManager.abandonAudioFocus(this);
+        abandonAudioFocusCompat();
         if (defaultCoverFallback != null && !defaultCoverFallback.isRecycled()) {
             defaultCoverFallback.recycle();
             defaultCoverFallback = null;
