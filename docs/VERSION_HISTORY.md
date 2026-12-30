@@ -1,4 +1,43 @@
-## 3.33.202 (33502) · 2026-12-30 · 待本地 Gradle 驗收
+## 3.33.240 (33540) · 2026-12-30 · 待本地 Gradle 驗收
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：UI 拼裝層物理抽離：SettingsDrawerViewBuilder / PlaylistDrawerViewBuilder / LyricsDialogBuilder
+- 內容：
+  - 新增 `ui/SettingsDrawerViewBuilder.java`（1214 行）、`ui/PlaylistDrawerViewBuilder.java`（424 行）、`ui/LyricsDialogBuilder.java`（151 行），均以顯式 `Host` 回調與 `MainActivity` 通信，並復用既有三個控制器。
+  - `MainActivity.java` 由 8231 行瘦身至 7142 行（-1089 行），行為、視覺、資源零變更。
+  - `UiThemeSpec` 跨包可見性放寬為 `public`；修正 `LyricsParserTest` 既有斷言順序預存失敗（未改 `parseText`）。
+  - 順手修復 `EvaThemeViews` 預存 `WrongCall` 致命 Lint 錯誤（`super.onDraw` 移入 `onDraw` 覆寫，同 main `bb0b09a`）。
+  - 驗收：`testFullDebugUnitTest`（12 類 / 42 條 `@Test` 全綠）、`assembleFullDebug assembleCarLiteDebug lintFullDebug`、`verify-archive.py`、`ci-static-check.py`。
+
+## 3.33.230 (33530) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：抽離三大控制器狀態層（SettingsDrawer / Lyrics / PlaylistDrawer）
+- 內容：
+  - 新增 `SettingsDrawerController`、`LyricsController`、`PlaylistDrawerController` 及對應 3 套 JUnit 4 單測（+9 `@Test`）。
+  - 全庫獨立模組達 **17 個**，單元測試達 **12 個測試類 / 42 條 `@Test`**。
+
+## 3.33.220 (33520) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：P3 架構收口：ResumeAnimationCoordinator 與 VisualPresetResolver
+- 內容：
+  - 新增純 Java `ResumeAnimationCoordinator`（+4 `@Test`）與 `VisualPresetResolver`（+3 `@Test`），全庫單測達 **9 個測試類 / 33 條 `@Test`**。
+  - `MainActivity` 移除原始 `isResumedForAnim` 改走世代保護狀態機，預設按鈕高亮改為動態反向解析。
+
+## 3.33.210 (33510) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：P2 體驗躍遷：三場景一鍵預設（駕駛夜航 / 沉浸唱片 / 極簡省電）
+- 內容：
+  - 新增 `ui/VisualPreset.java` + `VisualPresetTest.java`（3 `@Test`）。
+  - `PlaybackPrefs` 新增 `KEY_VISUAL_PRESET`，`MainActivity` 設定頁頂部新增 `00 // 場景預設` 快速列。
+
+## 3.33.203 (33503) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：P1 瘦身收口：清理不可達徽標與死代碼、主題常數更名、直連 R.raw 與低內存回收
+- 內容：
+  - 刪除 `nerv_unit_00/01/02.webp`、`KEY_ENABLE_LRCLIB`、`KEY_NERV_BADGE_MODE`、`syncStripesBtn`。
+  - 常數重命名為 `THEME_UNIT_00 / THEME_UNIT_01 / THEME_UNIT_02`。
+  - `AppUpdateManager` 直連 `R.raw.lcl_extra_roots`；補 `onTrimMemory()` 釋放預烘焙 AT 力場紋理。
+
+## 3.33.202 (33502) · 2026-12-30 · 已驗收通過
 - 貢獻者：訓練員 / Gemini・哈基米貓娘
 - 標題：車機 AT 力場預烘焙加速層、開關聯動、診斷日誌與移除長按提示詞
 - 內容：

@@ -1,4 +1,4 @@
-# TEST_REPORT · LCL Sound V202 (`3.33.202` / `33502`)
+# TEST_REPORT · LCL Sound V230 (`3.33.230` / `33530`)
 
 ## 1. JUnit 4 单元测试清单
 
@@ -20,9 +20,9 @@
 ## 2. 本次发布环境静态校验结果（云端沙盒）
 - **Java 文件括号/花括号平衡检查**：`44` 个 Java 文件，`0` 个不平衡。
 - **`scripts/verify-archive.py`**：与 `magi_archive.json`、`CHANGELOG.md`、`docs/VERSION_HISTORY.md`、`docs/FIX_HISTORY.md`、`HISTORY_AUDIT.md` 对齐后通过（无截断、无 schema 缺口）。
-- **`scripts/ci-static-check.py`**：`versionName`（`3.33.202`）、`versionCode`（`33502`）、`:playback` 独立进程、`Api26AudioFocus`、`PlaybackPrefs.isUserPaused()` SQLite 路径、`LyricsParser.parseText(String)` 与 GitHub Actions SHA 锁定全部通过。
+- **`scripts/ci-static-check.py`**：`versionName`（`3.33.230`）、`versionCode`（`33530`）、`:playback` 独立进程、`Api26AudioFocus`、`PlaybackPrefs.isUserPaused()` SQLite 路径、`LyricsParser.parseText(String)` 与 GitHub Actions SHA 锁定全部通过。
 
 ## 3. 验证边界声明
 云端打包沙盒仅配备 `python3` 与 JRE `java`，不包含 `javac`、Gradle 或 Android SDK。因此：
 - **已完成**：源码补丁、44 个 Java 文件括号平衡检查、静态门禁脚本与档案一致性校验。
-- **待本地 / GitHub Actions 执行**：`./gradlew testFullDebugUnitTest`、`assembleFullDebug` / `assembleCarLiteDebug` 及真机安装回归（重点回归 V202 默认主题 EVA-00、液態玻璃一圈连续扫光、锁屏/后台恢复 64ms 缓冲动画、精简后的设置页）。
+- **待本地 / GitHub Actions 执行**：`./gradlew testFullDebugUnitTest`、`assembleFullDebug` / `assembleCarLiteDebug` 及真机安装回归（重点回归 V230 默认主题 EVA-00、液態玻璃一圈连续扫光、锁屏/后台恢复 64ms 缓冲动画、精简后的设置页）。

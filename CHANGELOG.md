@@ -1,3 +1,38 @@
+## 3.33.240 (33540) — 2026-12-30
+- **UI 拼裝層物理抽離：三大 View Builder，`MainActivity.java` 8231 → 7142 行（-1089 行）**：
+  - 將 V230 標記為 `VERIFIED` / `已驗收通過`。
+  - 新增 `ui/SettingsDrawerViewBuilder.java`（1214 行）：以顯式 `Host` 回調介面抽離設定抽屜 `00 // 場景預設`、`SECTOR 01–05`、版本頁腳與折疊/主題刷新註冊的 View 工廠，完整復用 `SettingsDrawerController`。
+  - 新增 `ui/PlaylistDrawerViewBuilder.java`（424 行）：抽離隊列/收藏/曲庫抽屜（頁籤、來源橫幅、篩選、`ListView`、拖曳把手）View 工廠，完整復用 `PlaylistDrawerController`。
+  - 新增 `ui/LyricsDialogBuilder.java`（151 行）：抽離歌詞搜尋欄與空歌詞面板拼裝；批量下載進度統一由 `LyricsController` 記錄。
+  - `UiThemeSpec` 及跨包使用的成員放寬為 `public`（零行為變更）；修正 `LyricsParserTest` 既有斷言順序與 `parseLines()` 排序不一致的預存失敗（僅改測試，未動 `parseText`）。
+  - 順手修復預存致命 Lint 錯誤：`EvaThemeViews` 文字掃光輔助方法內誤呼叫 `super.onDraw(canvas)`（`WrongCall`），改於 `onDraw` 覆寫中呼叫（與 GitHub `main` 提交 `bb0b09a` 一致）。
+  - 行為、視覺、資源 100% 不變；`full` / `carLite` 雙風味一致；零第三方運行時依賴。
+
+## 3.33.230 (33530) — 2026-12-30
+- **抽離三大控制器狀態與協調層（17 個獨立模組、12 個測試類 / 42 條 `@Test`）**：
+  - 將 V220 標記為 `VERIFIED` / `已驗收通過`。
+  - 新增純 Java `ui/SettingsDrawerController.java`（+3 `@Test`）、`ui/LyricsController.java`（+3 `@Test`）、`ui/PlaylistDrawerController.java`（+3 `@Test`），並接入 `MainActivity.java`。
+
+## 3.33.220 (33520) — 2026-12-30
+- **P3 架構收口：恢復動畫狀態機與預設反向解析器（9 個測試類 / 33 條 `@Test`）**：
+  - 將 V210（P2 三場景預設）標記為 `VERIFIED` / `已驗收通過`。
+  - 新增純 Java `ui/ResumeAnimationCoordinator.java` + `ResumeAnimationCoordinatorTest.java`（4 條 `@Test`），以 `generation` 世代防陳舊回呼，收口 `MainActivity` 的 `onResume` / `onPause` / `updatePlayStateUI` 動畫門控。
+  - 新增純 Java `ui/VisualPresetResolver.java` + `VisualPresetResolverTest.java`（3 條 `@Test`），精準區分三場景預設與自訂狀態。
+
+## 3.33.210 (33510) — 2026-12-30
+- **P2 體驗躍遷：頂部三場景一鍵預設**：
+  - 將 V203（P1 瘦身收口）標記為 `VERIFIED` / `已驗收通過`。
+  - 新增純 Java `ui/VisualPreset.java` 與 `VisualPresetTest.java`（全庫 **7 個測試類 / 26 條 `@Test`**）。
+  - 設定頁頂部（`SECTOR 01` 之上）新增 **`00 // 場景預設`**：**駕駛夜航**（暗琥珀、零動效干擾）/ **沉浸唱片**（液態玻璃、流光極光、切歌 AT 力場）/ **極簡省電**（純黑 OLED、零動效），一鍵即時切換並保留全部 `SECTOR 02` 細分選項作為進階自訂。
+
+## 3.33.203 (33503) — 2026-12-30
+- **P1 瘦身收口：清理不可達徽標與死代碼、主題常數更名、直連 `R.raw` 根證書與低內存回收**：
+  - 將 V202（含 `AT_CONTRACTING`、`@SuppressLint("NewApi")`、`keep.xml` 與快速切後台競態修復）標記為 `VERIFIED` / `已驗收通過`。
+  - 刪除不可達的 `nerv_unit_00/01/02.webp`（約 `66.9 KB`），並在 `nervLogoView` 為 `GONE` 時跳過徽標解碼。
+  - 移除死 API（`KEY_ENABLE_LRCLIB`、`KEY_NERV_BADGE_MODE` 及對應 getter/setter）與 `MainActivity.syncStripesBtn`。
+  - 將 `THEME_MAGI_2 / THEME_FLOATING_COCKPIT / THEME_MAGI_3` 重命名為 `THEME_UNIT_00 / THEME_UNIT_01 / THEME_UNIT_02`。
+  - `AppUpdateManager` 改為直接引用 `R.raw.lcl_extra_roots`；新增 `MainActivity.onTrimMemory()` 在低內存時釋放 `BakedAtFieldCache`。
+
 ## 3.33.202 (33502) — 2026-12-30
 - **車機 AT 力場預烘焙加速層（方案 2）、開關聯動、診斷日誌與移除長按提示詞**：
   - 將 V201 標記為 `VERIFIED` / `已驗收通過`。

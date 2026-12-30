@@ -8,24 +8,24 @@ import android.graphics.Color;
  *
  * Persisted IDs MUST remain identical to legacy PlaybackPrefs KEY_UI_THEME values (0/1/2)
  * so upgrading users never have their saved theme scrambled:
- *   - 0 = EVA-00 蒼藍 (THEME_MAGI_2, V200 default)
- *   - 1 = EVA-01 懸浮 (THEME_FLOATING_COCKPIT)
- *   - 2 = EVA-02 紅蓮 (THEME_MAGI_3)
+ *   - 0 = EVA-00 蒼藍 (THEME_UNIT_00, V200 default)
+ *   - 1 = EVA-01 懸浮 (THEME_UNIT_01)
+ *   - 2 = EVA-02 紅蓮 (THEME_UNIT_02)
  *
  * Fixed UI button display order (V200 aligned IDs):
  *   1. EVA-00 蒼藍 (ID 0, default)
  *   2. EVA-01 懸浮 (ID 1)
  *   3. EVA-02 紅蓮 (ID 2)
  */
-final class UiThemeSpec {
+public final class UiThemeSpec {
 
-    static final int ID_UNIT_02 = EvaThemeViews.THEME_MAGI_3;            // 2
-    static final int ID_UNIT_00 = EvaThemeViews.THEME_MAGI_2;            // 0
-    static final int ID_UNIT_01 = EvaThemeViews.THEME_FLOATING_COCKPIT;  // 1
+    public static final int ID_UNIT_02 = EvaThemeViews.THEME_UNIT_02;            // 2
+    public static final int ID_UNIT_00 = EvaThemeViews.THEME_UNIT_00;            // 0
+    public static final int ID_UNIT_01 = EvaThemeViews.THEME_UNIT_01;  // 1
     static final int DEFAULT_THEME_ID = ID_UNIT_00;
 
     // UI button order decoupled from persisted IDs
-    static final int[] DISPLAY_ORDER = {ID_UNIT_00, ID_UNIT_01, ID_UNIT_02};
+    public static final int[] DISPLAY_ORDER = {ID_UNIT_00, ID_UNIT_01, ID_UNIT_02};
 
     // Shared spacing scale (dp) — single structural skeleton across all 3 units
     static final int SPACE_XS_DP = 4;
@@ -34,13 +34,13 @@ final class UiThemeSpec {
     static final int SPACE_LG_DP = 16;
 
     // Color tokens
-    final int id;
+    public final int id;
     final String label;
-    final String toastName;
+    public final String toastName;
     final int bgBase;
     final int panelFill;
     final int panelStroke;
-    final int primary;
+    public final int primary;
     final int secondary;
     final int dimStroke;
     final int mutedText;
@@ -54,8 +54,8 @@ final class UiThemeSpec {
     final float titleLetterSpacing;
     final float subtitleLetterSpacing;
     final float telemetryLetterSpacing;
-    final int panelChamferDp;
-    final float panelStrokeDp;
+    public final int panelChamferDp;
+    public final float panelStrokeDp;
     final int tacGridMajorAlpha;
     final int tacGridMinorAlpha;
     final int tacCrosshairAlpha;
@@ -188,7 +188,7 @@ final class UiThemeSpec {
             110, 170, 280
     );
 
-    static UiThemeSpec of(int themeId) {
+    public static UiThemeSpec of(int themeId) {
         if (themeId == ID_UNIT_00) return UNIT_00;
         if (themeId == ID_UNIT_02) return UNIT_02;
         return UNIT_01;

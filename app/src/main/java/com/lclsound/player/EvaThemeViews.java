@@ -38,14 +38,14 @@ import java.util.Random;
 
 /**
  * EVA MAGI Cockpit HUD custom views supporting switchable themes:
- * - THEME_MAGI_3 (0): Tactical instrument bezel, zero hex bitmap overdraw, mirror waveform, 45-deg chamfer switches.
- * - THEME_MAGI_2 (1): Classic MAGI 2.0 localized hex radar glow + bottom-aligned spectrum + hex pill buttons.
+ * - THEME_UNIT_02 (0): Tactical instrument bezel, zero hex bitmap overdraw, mirror waveform, 45-deg chamfer switches.
+ * - THEME_UNIT_00 (1): Classic MAGI 2.0 localized hex radar glow + bottom-aligned spectrum + hex pill buttons.
  */
 public final class EvaThemeViews {
 
-    public static final int THEME_MAGI_3 = LclPalette.THEME_MAGI_3;
-    public static final int THEME_MAGI_2 = LclPalette.THEME_MAGI_2;
-    public static final int THEME_FLOATING_COCKPIT = LclPalette.THEME_FLOATING_COCKPIT;
+    public static final int THEME_UNIT_02 = LclPalette.THEME_UNIT_02;
+    public static final int THEME_UNIT_00 = LclPalette.THEME_UNIT_00;
+    public static final int THEME_UNIT_01 = LclPalette.THEME_UNIT_01;
 
     public static final int COLOR_BG_OLED = LclPalette.COLOR_BG_OLED;
     public static final int COLOR_PANEL = LclPalette.COLOR_PANEL;
@@ -55,12 +55,12 @@ public final class EvaThemeViews {
     public static final int COLOR_AMBER = LclPalette.COLOR_AMBER;
     public static final int COLOR_EMERGENCY_RED = LclPalette.COLOR_EMERGENCY_RED;
     public static final int COLOR_TEXT_MUTED = LclPalette.COLOR_TEXT_MUTED;
-    // EVA-02 紅蓮 (THEME_MAGI_3 = 0)
+    // EVA-02 紅蓮 (THEME_UNIT_02 = 0)
     public static final int COLOR_UNIT02_BG = LclPalette.COLOR_UNIT02_BG;
     public static final int COLOR_UNIT02_PRIMARY = LclPalette.COLOR_UNIT02_PRIMARY;
     public static final int COLOR_UNIT02_SECONDARY = LclPalette.COLOR_UNIT02_SECONDARY;
     public static final int COLOR_UNIT02_DOCK = LclPalette.COLOR_UNIT02_DOCK;
-    // EVA-00 蒼藍 (THEME_MAGI_2 = 1)
+    // EVA-00 蒼藍 (THEME_UNIT_00 = 1)
     public static final int COLOR_UNIT00_BG = LclPalette.COLOR_UNIT00_BG;
     public static final int COLOR_UNIT00_PRIMARY = LclPalette.COLOR_UNIT00_PRIMARY;
     public static final int COLOR_UNIT00_SECONDARY = LclPalette.COLOR_UNIT00_SECONDARY;
@@ -143,7 +143,7 @@ public final class EvaThemeViews {
                 invalidate();
             }
         }
-        private int themeMode = THEME_MAGI_2;
+        private int themeMode = THEME_UNIT_00;
         private float emergencyPulse = 0f;
         private float hazardShift = 0f;
         private boolean animationsEnabled = true;
@@ -168,7 +168,7 @@ public final class EvaThemeViews {
         public void setThemeMode(int mode) {
             if (this.themeMode != mode) {
                 this.themeMode = mode;
-                if (mode != THEME_MAGI_2) {
+                if (mode != THEME_UNIT_00) {
                     releaseLocalHexGlow();
                 }
                 invalidate();
@@ -922,7 +922,7 @@ public final class EvaThemeViews {
         @Override
         protected void onSizeChanged(int w, int h, int oldw, int oldh) {
             super.onSizeChanged(w, h, oldw, oldh);
-            if (themeMode == THEME_MAGI_2) {
+            if (themeMode == THEME_UNIT_00) {
                 ensureLocalHexGlow(w, h);
             } else {
                 releaseLocalHexGlow();
@@ -1245,8 +1245,8 @@ public final class EvaThemeViews {
 
         private void drawFloatingCockpit(Canvas canvas, float w, float h) {
             boolean portrait = h > w;
-            boolean isUnit02 = (themeMode == THEME_MAGI_3);
-            boolean isUnit00 = (themeMode == THEME_MAGI_2);
+            boolean isUnit02 = (themeMode == THEME_UNIT_02);
+            boolean isUnit00 = (themeMode == THEME_UNIT_00);
 
             bgPaint.setColor(isUnit02 ? COLOR_UNIT02_BG : (isUnit00 ? COLOR_UNIT00_BG : COLOR_BG_OLED));
             canvas.drawRect(0, 0, w, h, bgPaint);
@@ -1492,7 +1492,7 @@ public final class EvaThemeViews {
             }
         }
         private String syncText = "[ SYNC 98.4% ]";
-        private int themeMode = THEME_MAGI_2;
+        private int themeMode = THEME_UNIT_00;
         private boolean emergencyMode = false;
         private int safeTop = 0;
         private int safeBottom = 0;
@@ -1828,7 +1828,10 @@ public final class EvaThemeViews {
             float wrapped = ((deg % 360f) + 360f) % 360f;
             if (freshFrame) {
                 lastRawRotation = wrapped;
-                this.discRotation = wrapped;
+                if (Math.abs(wrapped - this.discRotation) > 0.01f) {
+                    this.discRotation = wrapped;
+                    invalidate();
+                }
                 return;
             }
             float delta = wrapped - lastRawRotation;
@@ -1843,7 +1846,7 @@ public final class EvaThemeViews {
             this.outerArcAngle = ((outerArcAngle - delta * 0.25f) % 360f + 360f) % 360f;
             this.tickAngle = ((tickAngle - delta * 0.35f) % 360f + 360f) % 360f;
             this.innerArcAngle = ((innerArcAngle + delta * 1.45f) % 360f + 360f) % 360f;
-            float haloFactor = (themeMode == THEME_MAGI_3) ? -0.34f : ((themeMode == THEME_MAGI_2) ? -0.26f : -0.42f);
+            float haloFactor = (themeMode == THEME_UNIT_02) ? -0.34f : ((themeMode == THEME_UNIT_00) ? -0.26f : -0.42f);
             this.haloSweepAngle = ((haloSweepAngle + delta * haloFactor) % 360f + 360f) % 360f;
             // Smooth monotonic wrap without harsh SweepGradient seam jumps
             this.bezelSpecAngle -= delta * 0.14f;
@@ -1864,6 +1867,10 @@ public final class EvaThemeViews {
         public void resetRotationClock() {
             lastDiscDrawMs = 0L;
             lastRawRotation = discRotation;
+        }
+
+        public void releaseBakedAtField() {
+            if (bakedAtFieldCache != null) bakedAtFieldCache.release();
         }
 
         public void setEmergencyMode(boolean emergency) {
@@ -2182,8 +2189,8 @@ public final class EvaThemeViews {
                 atDeployFrameCount++;
             }
 
-            boolean isUnit02 = (themeMode == THEME_MAGI_3);
-            boolean isUnit00 = (themeMode == THEME_MAGI_2);
+            boolean isUnit02 = (themeMode == THEME_UNIT_02);
+            boolean isUnit00 = (themeMode == THEME_UNIT_00);
             // Unified floating skeleton geometry across all 3 unit themes (portrait & landscape)
             // Keep clear of the top-left badge (by + bh + caution ribbon) and bottom dock / cutout insets.
             boolean compactPortraitSplit = portrait && h < 540f * dp;

@@ -48,13 +48,12 @@ public final class PlaybackPrefs {
     private static final String KEY_ANIMATIONS = "animations_enabled";
     private static final String KEY_COMBAT_MODE = "combat_mode_enabled";
     private static final String KEY_EMERGENCY_STRIPES = "emergency_stripes_enabled";
-    private static final String KEY_ENABLE_LRCLIB = "enable_lrclib";
     private static final String KEY_ORIENTATION_MODE = "orientation_mode";
     private static final String KEY_SIMPLIFIED_CHINESE = "simplified_chinese";
     private static final String KEY_SHOW_STATUS_BAR = "show_status_bar";
     private static final String KEY_SHOW_LYRIC_STATUS = "show_lyric_status";
     private static final String KEY_UI_THEME = "ui_theme";
-    private static final String KEY_NERV_BADGE_MODE = "nerv_badge_mode";
+    private static final String KEY_VISUAL_PRESET = "visual_preset";
     private static final String KEY_LIFECYCLE_LOG = "lifecycle_log_enabled";
     private static final String KEY_USER_PAUSED = "user_paused";
     public static final long MAX_LOG_BYTES = 32L * 1024L;
@@ -484,14 +483,6 @@ public final class PlaybackPrefs {
         setSharedConfigBool(ctx, KEY_EMERGENCY_STRIPES, enabled);
     }
 
-    public static boolean isEnableLrcLib(Context ctx) {
-        return getSharedConfigBool(ctx, KEY_ENABLE_LRCLIB, true);
-    }
-
-    public static void setEnableLrcLib(Context ctx, boolean enabled) {
-        setSharedConfigBool(ctx, KEY_ENABLE_LRCLIB, enabled);
-    }
-
     public static int getOrientationMode(Context ctx) {
         if (ctx == null) return 0;
         int legacy = prefs(ctx).getInt(KEY_ORIENTATION_MODE, 0);
@@ -554,14 +545,15 @@ public final class PlaybackPrefs {
         setSharedConfigInt(ctx, KEY_UI_THEME, theme, 0, 2);
     }
 
-    /** 0 = 經典純標 (official captionless NERV × 3 themes), 1 = 三機專屬 (Whale Girl / Hakimi / White Dragon). */
-    public static int getNervBadgeMode(Context ctx) {
-        return getSharedConfigInt(ctx, KEY_NERV_BADGE_MODE, 0, 0, 1);
+    /** V210 curated scene preset: -1=custom, 0=Night Drive, 1=Immersive Disc, 2=OLED Minimal. */
+    public static int getVisualPreset(Context ctx) {
+        return getSharedConfigInt(ctx, KEY_VISUAL_PRESET, 1, -1, 2);
     }
 
-    public static void setNervBadgeMode(Context ctx, int mode) {
-        setSharedConfigInt(ctx, KEY_NERV_BADGE_MODE, mode, 0, 1);
+    public static void setVisualPreset(Context ctx, int preset) {
+        setSharedConfigInt(ctx, KEY_VISUAL_PRESET, preset, -1, 2);
     }
+
     public static boolean isLifecycleLogEnabled(Context ctx) {
         if (ctx == null) return false;
         boolean legacy = prefs(ctx).getBoolean(KEY_LIFECYCLE_LOG, false);

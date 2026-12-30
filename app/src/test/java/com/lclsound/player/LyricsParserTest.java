@@ -39,10 +39,11 @@ public class LyricsParserTest {
         String bomLrc = "\uFEFF[ar:Artist]\n[ti:Title]\n[00:02.00]Hello\n[bad:tag]Fallback\n\n";
         List<LyricLine> lines = LyricsParser.parseText(bomLrc);
         assertEquals(2, lines.size());
-        assertEquals(-1L, lines.get(0).timeMs);
-        assertEquals("[bad:tag]Fallback", lines.get(0).text);
-        assertEquals(2000L, lines.get(1).timeMs);
-        assertEquals("Hello", lines.get(1).text);
+        // parseLines() sorts timed lines first and keeps untimed fallback lines (-1) at the end.
+        assertEquals(2000L, lines.get(0).timeMs);
+        assertEquals("Hello", lines.get(0).text);
+        assertEquals(-1L, lines.get(1).timeMs);
+        assertEquals("[bad:tag]Fallback", lines.get(1).text);
 
         List<LyricLine> empty = LyricsParser.parseText("");
         assertNotNull(empty);

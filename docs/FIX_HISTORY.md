@@ -4,7 +4,11 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
-| `FIX-V202-01` | 車機切歌 AT 力場被動效開關攔死、矢量 overdraw 重且無日誌 | `3.33.202` | 新增 BakedAtFieldCache 預烘焙紋理加速；選樣式自動聯動開啟動效；補日誌；移除 HOLD 提示詞。 | 待本地 Gradle 驗收 | `v202_atfield_baked_log` |
+| `FIX-V230-01` | 三大抽屜/歌詞狀態耦合在 MainActivity 內難以單測 | `3.33.230` | 抽離 SettingsDrawerController / LyricsController / PlaylistDrawerController（+9 `@Test`）並接入 MainActivity。 | 待本地 Gradle 驗收 | `v230_three_controllers` |
+| `FIX-V220-01` | 恢復動畫門控難以單測且手動微調後預設高亮未同步 | `3.33.220` | 抽離純 Java ResumeAnimationCoordinator 與 VisualPresetResolver 並接入 MainActivity（+7 `@Test`）。 | 已驗收通過 | `v220_p3_coordinators` |
+| `FIX-V210-01` | 外觀細分參數過多缺少一鍵場景預設 | `3.33.210` | 新增 VisualPreset 三場景預設列（駕駛夜航/沉浸唱片/極簡省電）並保留全部細分項。 | 已驗收通過 | `v210_p2_visual_presets` |
+| `FIX-V203-01` | 不可達資源與死代碼殘留、主題常數錯位、動態 getIdentifier 與缺低內存回收 | `3.33.203` | 刪 nerv_unit_* 與死 API；常數更名 THEME_UNIT_00/01/02；直連 R.raw.lcl_extra_roots；補 onTrimMemory。 | 已驗收通過 | `v203_p1_cleanup` |
+| `FIX-V202-01` | 車機切歌 AT 力場被動效開關攔死、矢量 overdraw 重且無日誌 | `3.33.202` | 新增 BakedAtFieldCache 預烘焙紋理加速；選樣式自動聯動開啟動效；補日誌；移除 HOLD 提示詞。 | 已驗收通過 | `v202_atfield_baked_log` |
 | `FIX-V201-01` | 車機缺外圈材質選項、設定頁括號冗長、固定底部版本區遮擋與 API 22 更新憑證失敗 | `3.33.201` | 方案 B 開放 carLite 外圈材質與互動；去括號文案；verFooter 移入 ScrollView；補齊 `res/raw/lcl_extra_roots.pem`。 | 已驗收通過 | `v201_carlite_parity_tls` |
 | `FIX-V200-01` | 液態玻璃一圈跳幀、背景/解鎖卡頓、三機編號錯位與設定頁冗餘項 | `3.33.200` | 對齊 0/1/2 與預設值；單調角度歸一化＋對稱 SweepGradient；resetRotationClock()＋64ms 延遲恢復；精簡 SECTOR 02/03。 | 已驗收通過 | `v200_final_release` |
 | `FIX-V199-01` | 已抽離模組存在旁掛重複邏輯且 LyricsSyncHelper 上限不一致 | `3.33.199` | 清理 PlayerService 舊 wakeLock、接入 UpdateFlavorGuard 與 LyricsSyncHelper（對齊 ±120s），無重複實現。 | 已驗收通過 | `v199_live_wiring_cleanup` |

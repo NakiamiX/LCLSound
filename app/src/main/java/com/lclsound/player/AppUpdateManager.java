@@ -84,8 +84,7 @@ public final class AppUpdateManager {
         if (compatSslAttempted) return cachedCompatSslFactory;
         compatSslAttempted = true;
         try {
-            int rawId = appCtx.getResources().getIdentifier("lcl_extra_roots", "raw", appCtx.getPackageName());
-            if (rawId == 0) return null;
+            int rawId = R.raw.lcl_extra_roots;
             TrustManagerFactory sysTmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
             sysTmf.init((KeyStore) null);
             final X509TrustManager sysTm = findX509TrustManager(sysTmf.getTrustManagers());

@@ -2,11 +2,11 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.202",
-  "currentVersionCode": 33502,
+  "currentVersion": "3.33.240",
+  "currentVersionCode": 33540,
   "integrity": {
-    "expectedVersions": 180,
-    "expectedFixes": 262,
+    "expectedVersions": 185,
+    "expectedFixes": 267,
     "expectedTimeline": 105,
     "anchorVersions": [
       "0.3",
@@ -52,20 +52,95 @@
       "3.33.199",
       "3.33.200",
       "3.33.201",
-      "3.33.202"
+      "3.33.202",
+      "3.33.203",
+      "3.33.210",
+      "3.33.220",
+      "3.33.230",
+      "3.33.240"
     ],
-    "crc32": "E4BC2631",
-    "versionCount": 180,
-    "fixCount": 262,
+    "crc32": "38744FF7",
+    "versionCount": 185,
+    "fixCount": 267,
     "timelineCount": 105,
-    "canonicalBytes": 302978
+    "canonicalBytes": 309088
   },
   "versions": [
+    {
+      "version": "3.33.240",
+      "versionCode": 33540,
+      "date": "2026-12-30",
+      "status": "RELEASED",
+      "title": "V240 UI 拼裝層物理抽離：SettingsDrawer / PlaylistDrawer / LyricsDialog 三大 View Builder",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "新增 ui/SettingsDrawerViewBuilder.java（1214 行）：以顯式 Host 回調介面抽離設定抽屜 SECTOR 00–05、版本頁腳與折疊/主題刷新註冊的 View 工廠，完整復用 SettingsDrawerController。",
+        "新增 ui/PlaylistDrawerViewBuilder.java（424 行）：抽離隊列/收藏/曲庫抽屜（頁籤、來源橫幅、篩選、ListView、拖曳把手）的 View 工廠，完整復用 PlaylistDrawerController。",
+        "新增 ui/LyricsDialogBuilder.java（151 行）：抽離歌詞搜尋欄與空歌詞面板的 UI 拼裝，批量下載狀態機交由 LyricsController 統一記錄。",
+        "MainActivity.java 由 8231 行瘦身至 7142 行（-1089 行）；行為、視覺、資源 100% 不變。",
+        "UiThemeSpec 及被跨包使用的成員放寬為 public（零行為變更）；修正 LyricsParserTest 既有斷言順序與 parseLines() 排序不一致的預存失敗（僅改測試，未動 parseText）。",
+        "順手修復預存致命 Lint 錯誤：EvaThemeViews 文字掃光輔助方法內誤呼叫 super.onDraw(canvas)（WrongCall），改於 onDraw 覆寫中呼叫（與 GitHub main 提交 bb0b09a 一致）。"
+      ]
+    },
+    {
+      "version": "3.33.230",
+      "versionCode": 33530,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V230 抽離三大控制器狀態層：SettingsDrawerController / LyricsController / PlaylistDrawerController",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "新增純 Java ui/SettingsDrawerController.java + SettingsDrawerControllerTest.java（3 條 @Test）：收口設定抽屜開關狀態、收起重置回呼與 SECTOR 01/02 計數邏輯。",
+        "新增純 Java ui/LyricsController.java + LyricsControllerTest.java（3 條 @Test）：收口自動聯網去重判斷、偏移微調（long 對齊 LyricsSyncHelper）與批量下載進度狀態。",
+        "新增純 Java ui/PlaylistDrawerController.java + PlaylistDrawerControllerTest.java（3 條 @Test）：收口隊列/收藏/曲庫頁籤狀態、搜尋過濾委託（TrackFilterHelper）與來源橫幅格式化。",
+        "MainActivity.java 接入三個控制器；全庫共 17 個獨立模組、12 個 JUnit 4 測試類 / 42 條 @Test 用例。"
+      ]
+    },
+    {
+      "version": "3.33.220",
+      "versionCode": 33520,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V220 P3 架構收口：ResumeAnimationCoordinator 狀態機與 VisualPresetResolver 反向解析器",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "新增純 Java 模組 ui/ResumeAnimationCoordinator.java + ResumeAnimationCoordinatorTest.java（4 條 @Test）：以世代計數器（generation）收口 onResume/onPause/延遲回呼門控，從根源杜絕快速連續切後台再切回造成的動畫搶跑競態。",
+        "新增純 Java 模組 ui/VisualPresetResolver.java + VisualPresetResolverTest.java（3 條 @Test）：根據當前實際視覺參數反向判定所屬預設或自訂（PRESET_CUSTOM），取代靜態標記讀值。",
+        "MainActivity.java 全面接入以上兩模組；全庫 JUnit 4 單元測試增至 9 個測試類 / 33 條 @Test。"
+      ]
+    },
+    {
+      "version": "3.33.210",
+      "versionCode": 33510,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V210 P2 體驗躍遷：頂部三場景一鍵預設（駕駛夜航 / 沉浸唱片 / 極簡省電）",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "新增純 Java 模組 ui/VisualPreset.java 與對應單元測試 VisualPresetTest.java（3 條 @Test，全庫共 7 個測試類 / 26 條用例）。",
+        "PlaybackPrefs.java 新增 KEY_VISUAL_PRESET（-1=自訂、0=駕駛夜航、1=沉浸唱片、2=極簡省電）。",
+        "MainActivity.java 設定抽屜頂部（SECTOR 01 之上）新增「00 // 場景預設」三按鈕橫列，一鍵即時切換外圈材質、背景氛圍、切歌 AT 力場、動效開關、夜航暗琥珀濾鏡與進度軌樣式；既有 SECTOR 02 細分選項完整保留作為進階自訂。"
+      ]
+    },
+    {
+      "version": "3.33.203",
+      "versionCode": 33503,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V203 P1 瘦身收口：清理不可達徽標資源與死代碼、對齊主題常數命名、直連 R.raw 根證書與低內存回收",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "刪除 3 張不可達三機徽標資源（nerv_unit_00/01/02.webp，共約 66.9 KB），updateNervBadgeDrawable() 改為可見時才解碼經典徽標。",
+        "清理死代碼：移除 PlaybackPrefs 內 KEY_ENABLE_LRCLIB / KEY_NERV_BADGE_MODE 相關無用 API 與 MainActivity.syncStripesBtn 死陣列。",
+        "主題常數重命名對齊真實機體編號：THEME_MAGI_2 → THEME_UNIT_00（0）、THEME_FLOATING_COCKPIT → THEME_UNIT_01（1）、THEME_MAGI_3 → THEME_UNIT_02（2）。",
+        "AppUpdateManager.java 改用 R.raw.lcl_extra_roots 直接引用（取代 getIdentifier）；MainActivity 補 onTrimMemory() 在低內存時釋放 BakedAtFieldCache。"
+      ]
+    },
     {
       "version": "3.33.202",
       "versionCode": 33502,
       "date": "2026-12-30",
-      "status": "RELEASED",
+      "status": "VERIFIED",
       "title": "V202 車機 AT 力場預烘焙加速層（方案 2）、開關聯動、診斷日誌與移除長按提示詞",
       "contributor": "Gemini・哈基米貓娘",
       "items": [
@@ -3062,6 +3137,41 @@
     }
   ],
   "fixes": [
+    {
+      "id": "FIX-V240-01",
+      "version": "3.33.240",
+      "title": "MainActivity 仍殘留大量 UI View 工廠拼裝代碼，檔案逾 8 千行難以維護",
+      "detail": "物理抽離 SettingsDrawerViewBuilder / PlaylistDrawerViewBuilder / LyricsDialogBuilder 三個 View Builder 並以顯式 Host 回調通信，復用既有三個 Controller；MainActivity 8231→7142 行，四項驗收命令全綠，行為/視覺/資源零變更；另修復 EvaThemeViews 預存 WrongCall 致命 Lint 錯誤（與 main bb0b09a 一致）。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V230-01",
+      "version": "3.33.230",
+      "title": "設定抽屜、歌詞去重/批量與播放隊列抽屜狀態散落於 MainActivity 內難以單測",
+      "detail": "抽離 SettingsDrawerController / LyricsController / PlaylistDrawerController 純 Java 狀態與協調層並接入 MainActivity，新增 9 條 JUnit 4 測試。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V220-01",
+      "version": "3.33.220",
+      "title": "恢復動畫門控散落布林標記難以單測，且手動微調後預設按鈕仍維持高亮",
+      "detail": "抽離純 Java ResumeAnimationCoordinator（帶 generation 防陳舊回呼）與 VisualPresetResolver，並補齊 7 條 JUnit 4 測試用例。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V210-01",
+      "version": "3.33.210",
+      "title": "外觀與動效細分參數過多、缺少一鍵場景預設",
+      "detail": "新增 VisualPreset 三場景契約（駕駛夜航/沉浸唱片/極簡省電）及設定頁頂部「00 // 場景預設」快速切換列，保留全部高級細分項。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V203-01",
+      "version": "3.33.203",
+      "title": "不可達三機徽標資源與死 Pref API 殘留、主題常數命名錯位、動態 getIdentifier 與缺乏低內存紋理回收",
+      "detail": "刪除 nerv_unit_00/01/02.webp 與死 API；隱藏頂欄時跳過徽標解碼；常數更名為 THEME_UNIT_00/01/02；直連 R.raw.lcl_extra_roots；補 onTrimMemory 釋放 BakedAtFieldCache。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
     {
       "id": "FIX-V202-01",
       "version": "3.33.202",
@@ -6169,8 +6279,8 @@
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.202",
-    "versionCode": 33502,
+    "currentVersion": "3.33.240",
+    "versionCode": 33540,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {

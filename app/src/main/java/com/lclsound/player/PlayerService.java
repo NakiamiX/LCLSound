@@ -4,7 +4,6 @@ import com.lclsound.player.media.MediaTransportActions;
 import com.lclsound.player.player.PlaybackStateMachine;
 import com.lclsound.player.player.WakeLockController;
 
-import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -1499,7 +1498,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     }
 
     /** Isolates API-26-only types so Dalvik on Android 5.1 never resolves them. */
-    @SuppressLint("NewApi")
+    @android.annotation.SuppressLint("NewApi")
     private static final class Api26AudioFocus {
         static Object create(AudioManager.OnAudioFocusChangeListener listener, Handler handler) {
             android.media.AudioAttributes attributes = new android.media.AudioAttributes.Builder()

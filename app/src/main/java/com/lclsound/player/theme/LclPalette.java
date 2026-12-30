@@ -9,9 +9,9 @@ import android.graphics.Color;
 public final class LclPalette {
 
     // V200 aligned numeric IDs matching real EVA unit designations: 0=EVA-00, 1=EVA-01, 2=EVA-02
-    public static final int THEME_MAGI_2 = 0;            // EVA-00 蒼藍 (V200 default)
-    public static final int THEME_FLOATING_COCKPIT = 1;  // EVA-01 懸浮
-    public static final int THEME_MAGI_3 = 2;            // EVA-02 紅蓮
+    public static final int THEME_UNIT_00 = 0;            // EVA-00 蒼藍 (V200 default)
+    public static final int THEME_UNIT_01 = 1;  // EVA-01 懸浮
+    public static final int THEME_UNIT_02 = 2;            // EVA-02 紅蓮
 
     public static final int COLOR_BG_OLED = Color.rgb(4, 4, 7);
     public static final int COLOR_PANEL = Color.rgb(13, 11, 22);
