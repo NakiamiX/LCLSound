@@ -3354,7 +3354,6 @@ public final class EvaThemeViews {
         }
 
         private void drawTextWithSweep(Canvas canvas, int w, int h) {
-            super.onDraw(canvas);
             if (!sweepEnabled || sweepProgress <= 0.002f) return;
 
             Layout layout = getLayout();
@@ -3399,6 +3398,7 @@ public final class EvaThemeViews {
 
         @Override
         protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
             int w = getWidth();
             int h = getHeight();
             if (!revealing || revealProgress >= 0.995f) {
