@@ -1,3 +1,16 @@
+## 3.33.242 (33542) — 2026-12-30
+- **合併「04 // 車機輕量協議」入頂部「駕駛夜航」預設**：
+  - 將 V241 標記為 `VERIFIED` / `已驗收通過`。
+  - 移除 `SECTOR 01` 內重複的 `04 // 車機輕量協議` 開關；`carLite` 風味下點擊頂部「駕駛夜航」即聯動 `setCarLiteMode(true)`、`autoResume=true` 與關閉緊急條紋，切換至其他預設即恢復普通渲染。
+  - `SECTOR 01` 原位置獨立保留 `04 // 喚醒時自動拉回主介面`（維持 `full=3項` / `carLite=4項`），並移除 `Host` / `MainActivity` 中廢棄的 `onCarLiteModeToggled` 及冗餘 `syncBlurBtn` / `syncAtAutoBtn`。
+
+## 3.33.241 (33541) — 2026-12-30
+- **修復三檔場景預設與 `SECTOR 02` 雙向即時同步**：
+  - 將 V240 標記為 `VERIFIED` / `已驗收通過`。
+  - 修復點擊頂部 `00 // 場景預設`（駕駛夜航 / 沉浸唱片 / 極簡省電）後，`SECTOR 02` 內 6 項關聯控制項（`02` 外圈材質、`03` 背景氛圍、`05` 切歌 AT 力場、`06` 進度軌樣式、`07` 同步動效開關、`08` 夜航暗琥珀濾鏡）未即時刷新狀態的問題。
+  - `08 // 夜航暗琥珀濾鏡` 改用 `addSettingToggleRowWithSync` 接入同步回呼；手動修改任一關聯選項或切換車機輕量協議後，即時重跑 `VisualPresetResolver.match(...)` 更新頂部預設高亮。
+  - 僅改動 `SettingsDrawerViewBuilder.java`，`Host` 與 `MainActivity.java` 零變更。
+
 ## 3.33.240 (33540) — 2026-12-30
 - **UI 拼裝層物理抽離：三大 View Builder，`MainActivity.java` 8231 → 7142 行（-1089 行）**：
   - 將 V230 標記為 `VERIFIED` / `已驗收通過`。

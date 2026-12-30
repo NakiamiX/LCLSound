@@ -121,9 +121,6 @@ public final class SettingsDrawerViewBuilder {
 
         void setShowStatusBarEnabled(boolean enabled);
 
-        void onCarLiteModeToggled(boolean enabled, LinearLayout wakeFrontWrap,
-                                  BoolCallback wakeFrontBtn, BoolCallback syncAnimBtn,
-                                  BoolCallback syncBlurBtn, BoolCallback syncAtAutoBtn);
 
         void setWakeBringToFrontEnabled(boolean enabled);
 
@@ -251,11 +248,50 @@ public final class SettingsDrawerViewBuilder {
         prLp.bottomMargin = host.dp(10);
         final VisualPreset[] allPresets = VisualPreset.ALL;
         final Button[] presetBtns = new Button[allPresets.length];
+        final Button[][] ringBtnsRef = new Button[1][];
+        final Button[][] ambientBtnsRef = new Button[1][];
+        final Button[][] atBtnsRef = new Button[1][];
+        final Button[] seekBtnsRef = new Button[4];
+        final BoolCallback[] syncAnimBtn = new BoolCallback[1];
+        final BoolCallback[] syncNightBtn = new BoolCallback[1];
+        final Runnable syncPresetHighlight = () -> {
+            int matched = VisualPresetResolver.match(
+                    PlaybackPrefs.getRingStyle(ctx),
+                    PlaybackPrefs.isAmbientBlurEnabled(ctx), PlaybackPrefs.getAmbientStyle(ctx),
+                    PlaybackPrefs.isAtFieldAutoDeployEnabled(ctx), PlaybackPrefs.getAtFieldStyle(ctx),
+                    PlaybackPrefs.isAnimationsEnabled(ctx), PlaybackPrefs.isNightMode(ctx),
+                    PlaybackPrefs.getSeekBarStyle(ctx));
+            host.refreshOptionGroup(presetBtns, matched >= 0 && matched < allPresets.length ? matched : -1);
+        };
+        final Runnable syncSector2FromPrefs = () -> {
+            if (ringBtnsRef[0] != null) {
+                host.refreshOptionGroup(ringBtnsRef[0], PlaybackPrefs.getRingStyle(ctx));
+            }
+            if (ambientBtnsRef[0] != null) {
+                int ambientIdx = PlaybackPrefs.isAmbientBlurEnabled(ctx)
+                        ? (PlaybackPrefs.getAmbientStyle(ctx) + 1) : 0;
+                host.refreshOptionGroup(ambientBtnsRef[0], ambientIdx);
+            }
+            if (atBtnsRef[0] != null) {
+                int atIdx = PlaybackPrefs.isAtFieldAutoDeployEnabled(ctx)
+                        ? (PlaybackPrefs.getAtFieldStyle(ctx) + 1) : 0;
+                host.refreshOptionGroup(atBtnsRef[0], atIdx);
+            }
+            host.refreshOptionGroup(seekBtnsRef, PlaybackPrefs.getSeekBarStyle(ctx));
+            if (syncAnimBtn[0] != null) {
+                syncAnimBtn[0].onChanged(PlaybackPrefs.isAnimationsEnabled(ctx));
+            }
+            if (syncNightBtn[0] != null) {
+                syncNightBtn[0].onChanged(PlaybackPrefs.isNightMode(ctx));
+            }
+        };
         for (int i = 0; i < allPresets.length; i++) {
             final VisualPreset preset = allPresets[i];
             final int idx = i;
             presetBtns[i] = host.makeHexPillButton(ZhConverter.tr(preset.label), Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
                 host.onPresetClicked(preset, idx, presetBtns);
+                syncSector2FromPrefs.run();
+                syncPresetHighlight.run();
             });
             presetBtns[i].setTextSize(host.stText(11f));
             presetBtns[i].setSingleLine(true);
@@ -263,13 +299,7 @@ public final class SettingsDrawerViewBuilder {
             if (i > 0) lp.setMargins(host.dp(6), 0, 0, 0);
             presetRow.addView(presetBtns[i], lp);
         }
-        int initPreset = VisualPresetResolver.match(
-                PlaybackPrefs.getRingStyle(ctx),
-                PlaybackPrefs.isAmbientBlurEnabled(ctx), PlaybackPrefs.getAmbientStyle(ctx),
-                PlaybackPrefs.isAtFieldAutoDeployEnabled(ctx), PlaybackPrefs.getAtFieldStyle(ctx),
-                PlaybackPrefs.isAnimationsEnabled(ctx), PlaybackPrefs.isNightMode(ctx),
-                PlaybackPrefs.getSeekBarStyle(ctx));
-        host.refreshOptionGroup(presetBtns, initPreset >= 0 && initPreset < allPresets.length ? initPreset : -1);
+        syncPresetHighlight.run();
         body.addView(presetRow, prLp);
 
         // === SECTION I: 系統與終端行為 ===
@@ -317,25 +347,10 @@ public final class SettingsDrawerViewBuilder {
                 PlaybackPrefs.isShowStatusBar(ctx),
                 enabled -> host.setShowStatusBarEnabled(enabled));
 
-        final BoolCallback[] syncAnimBtn = new BoolCallback[1];
-        final BoolCallback[] syncBlurBtn = new BoolCallback[1];
-        final BoolCallback[] syncAtAutoBtn = new BoolCallback[1];
         if (BuildConfig.HAS_CAR_LITE_MODE) {
-            final BoolCallback[] syncWakeFrontBtn = new BoolCallback[1];
-            final LinearLayout wakeFrontWrap = new LinearLayout(ctx);
-            wakeFrontWrap.setOrientation(LinearLayout.VERTICAL);
-            wakeFrontWrap.setPadding(host.dp(16), 0, 0, 0);
-            wakeFrontWrap.setVisibility(View.VISIBLE);
-
-            addSettingToggleRow(sec1, "04 // 車機輕量協議",
-                    PlaybackPrefs.isCarLiteMode(ctx),
-                    enabled -> host.onCarLiteModeToggled(enabled, wakeFrontWrap,
-                            syncWakeFrontBtn[0], syncAnimBtn[0], syncBlurBtn[0], syncAtAutoBtn[0]));
-
-            syncWakeFrontBtn[0] = addSettingToggleRowWithSync(wakeFrontWrap, "↳ 喚醒時自動拉回主介面（熄火重啟）",
+            addSettingToggleRow(sec1, "04 // 喚醒時自動拉回主介面",
                     PlaybackPrefs.isWakeBringToFront(ctx),
                     enabled -> host.setWakeBringToFrontEnabled(enabled));
-            sec1.addView(wakeFrontWrap, new LinearLayout.LayoutParams(-1, -2));
         }
 
         // === SECTION II: 外觀與動力渲染 ===
@@ -346,7 +361,6 @@ public final class SettingsDrawerViewBuilder {
         LinearLayout themeRow = new LinearLayout(ctx);
         themeRow.setOrientation(LinearLayout.HORIZONTAL);
         final int[] themeOrder = UiThemeSpec.DISPLAY_ORDER;
-        final Button[] seekBtnsRef = new Button[4];
         final LinearLayout[] unitCards = new LinearLayout[3];
         final TextView[] unitCodes = new TextView[3];
         final TextView[] unitNames = new TextView[3];
@@ -434,10 +448,12 @@ public final class SettingsDrawerViewBuilder {
             ringStyleRow.setPadding(host.dp(2), 0, 0, host.dp(6));
             final String[] ringStyleLabels = {"經典機械", "液態玻璃", "懸浮光暈", "冷冽陶瓷"};
             final Button[] ringStyleBtns = new Button[4];
+            ringBtnsRef[0] = ringStyleBtns;
             for (int i = 0; i < 4; i++) {
                 final int idx = i;
                 ringStyleBtns[i] = host.makeHexPillButton(ZhConverter.tr(ringStyleLabels[i]), Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
                     host.onRingStyleSelected(idx, ringStyleBtns);
+                    syncPresetHighlight.run();
                 });
                 ringStyleBtns[i].setTextSize(host.stText(10f));
                 ringStyleBtns[i].setSingleLine(true);
@@ -456,10 +472,12 @@ public final class SettingsDrawerViewBuilder {
             ambientStyleRow.setOrientation(LinearLayout.HORIZONTAL);
             final String[] ambientLabels = {"關閉", "柔光", "流光", "網格"};
             final Button[] ambientBtns = new Button[4];
+            ambientBtnsRef[0] = ambientBtns;
             for (int i = 0; i < 4; i++) {
                 final int idx = i;
                 ambientBtns[i] = host.makeHexPillButton(ZhConverter.tr(ambientLabels[i]), Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
                     host.onAmbientStyleSelected(idx, ambientBtns);
+                    syncPresetHighlight.run();
                 });
                 ambientBtns[i].setTextSize(host.stText(10.5f));
                 ambientBtns[i].setSingleLine(true);
@@ -470,8 +488,6 @@ public final class SettingsDrawerViewBuilder {
             int initAmbientIdx = PlaybackPrefs.isAmbientBlurEnabled(ctx)
                     ? (PlaybackPrefs.getAmbientStyle(ctx) + 1) : 0;
             host.refreshOptionGroup(ambientBtns, initAmbientIdx);
-            syncBlurBtn[0] = enabled -> host.refreshOptionGroup(
-                    ambientBtns, enabled ? (PlaybackPrefs.getAmbientStyle(ctx) + 1) : 0);
             sec2.addView(ambientStyleRow, new LinearLayout.LayoutParams(-1, -2));
         }
 
@@ -510,10 +526,12 @@ public final class SettingsDrawerViewBuilder {
             atStyleRow.setOrientation(LinearLayout.HORIZONTAL);
             final String[] atLabels = {"關閉", "絕對屏障", "經典力場", "撕裂突破"};
             final Button[] atBtns = new Button[4];
+            atBtnsRef[0] = atBtns;
             for (int i = 0; i < 4; i++) {
                 final int idx = i;
                 atBtns[i] = host.makeHexPillButton(ZhConverter.tr(atLabels[i]), Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
                     host.onAtFieldStyleSelected(idx, atBtns);
+                    syncPresetHighlight.run();
                 });
                 atBtns[i].setTextSize(host.stText(9.5f));
                 atBtns[i].setSingleLine(true);
@@ -524,8 +542,6 @@ public final class SettingsDrawerViewBuilder {
             int initAtIdx = PlaybackPrefs.isAtFieldAutoDeployEnabled(ctx)
                     ? (PlaybackPrefs.getAtFieldStyle(ctx) + 1) : 0;
             host.refreshOptionGroup(atBtns, initAtIdx);
-            syncAtAutoBtn[0] = enabled -> host.refreshOptionGroup(
-                    atBtns, enabled ? (PlaybackPrefs.getAtFieldStyle(ctx) + 1) : 0);
             sec2.addView(atStyleRow, new LinearLayout.LayoutParams(-1, -2));
         }
 
@@ -538,6 +554,7 @@ public final class SettingsDrawerViewBuilder {
             final int idx = i;
             seekBtns[i] = host.makeHexPillButton(seekLabels[i], Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
                 host.onSeekStyleSelected(idx, seekBtns);
+                syncPresetHighlight.run();
             });
             seekBtns[i].setTextSize(host.stText(10.5f));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, host.dp(34), 1f);
@@ -549,16 +566,20 @@ public final class SettingsDrawerViewBuilder {
 
         syncAnimBtn[0] = addSettingToggleRowWithSync(sec2, "07 // LCL 同步環與歌詞動效",
                 PlaybackPrefs.isAnimationsEnabled(ctx),
-                enabled -> host.setAnimationsEnabledToggle(enabled));
+                enabled -> {
+                    host.setAnimationsEnabledToggle(enabled);
+                    syncPresetHighlight.run();
+                });
         host.setAnimationsToggleSync(syncAnimBtn[0]);
 
         if (BuildConfig.HAS_CAR_LITE_MODE) {
-            addSettingToggleRow(sec2, "08 // 夜航暗琥珀濾鏡",
+            syncNightBtn[0] = addSettingToggleRowWithSync(sec2, "08 // 夜航暗琥珀濾鏡",
                     PlaybackPrefs.isNightMode(ctx),
                     enabled -> {
                         PlaybackPrefs.setNightMode(ctx, enabled);
                         host.refreshActiveLyricStyle();
                         host.applyUiTheme();
+                        syncPresetHighlight.run();
                     });
         }
 

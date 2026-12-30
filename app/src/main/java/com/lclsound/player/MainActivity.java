@@ -3537,11 +3537,6 @@ public class MainActivity extends Activity {
                 PlaybackPrefs.setShowStatusBar(MainActivity.this, enabled);
                 applySystemBarsPreference();
             }
-            @Override public void onCarLiteModeToggled(boolean enabled, LinearLayout wakeFrontWrap,
-                    SettingsDrawerViewBuilder.BoolCallback wakeFrontBtn, SettingsDrawerViewBuilder.BoolCallback syncAnimBtn,
-                    SettingsDrawerViewBuilder.BoolCallback syncBlurBtn, SettingsDrawerViewBuilder.BoolCallback syncAtAutoBtn) {
-                MainActivity.this.onCarLiteModeToggled(enabled, wakeFrontWrap, wakeFrontBtn, syncAnimBtn, syncBlurBtn, syncAtAutoBtn);
-            }
             @Override public void setWakeBringToFrontEnabled(boolean enabled) {
                 PlaybackPrefs.setWakeBringToFront(MainActivity.this, enabled);
             }
@@ -3605,6 +3600,20 @@ public class MainActivity extends Activity {
         PlaybackPrefs.setAnimationsEnabled(this, preset.animationsEnabled);
         PlaybackPrefs.setNightMode(this, preset.nightMode);
         PlaybackPrefs.setSeekBarStyle(this, preset.seekBarStyle);
+        if (BuildConfig.HAS_CAR_LITE_MODE) {
+            boolean enableCarLite = (preset.id == com.lclsound.player.ui.VisualPreset.PRESET_NIGHT_DRIVE);
+            PlaybackPrefs.setCarLiteMode(this, enableCarLite);
+            if (hudBg != null) hudBg.setCarLiteMode(enableCarLite);
+            if (discView != null) {
+                discView.setCarLiteMode(enableCarLite);
+                if (enableCarLite) discView.resetAtField();
+            }
+            if (enableCarLite) {
+                PlaybackPrefs.setAutoResume(this, true);
+                PlaybackPrefs.setEmergencyStripes(this, false);
+            }
+            applyCombatAndEmergencyState();
+        }
         uiAnimationsEnabledCached = preset.animationsEnabled;
         uiRuntimeFlagsInitialized = true;
         if (hudBg != null) {
@@ -3643,78 +3652,6 @@ public class MainActivity extends Activity {
         ZhConverter.setEnabled(toSimp);
         refreshOptionGroup(langBtns, idx);
         applyUiLanguage();
-    }
-
-    private void onCarLiteModeToggled(boolean enabled, final LinearLayout wakeFrontWrap,
-                                      final SettingsDrawerViewBuilder.BoolCallback syncWakeFrontBtn,
-                                      final SettingsDrawerViewBuilder.BoolCallback syncAnimBtn,
-                                      final SettingsDrawerViewBuilder.BoolCallback syncBlurBtn,
-                                      final SettingsDrawerViewBuilder.BoolCallback syncAtAutoBtn) {
-        if (enabled) {
-            PlaybackPrefs.saveCarLiteSnapshot(
-                    this,
-                    PlaybackPrefs.isAnimationsEnabled(this),
-                    PlaybackPrefs.isAmbientBlurEnabled(this),
-                    PlaybackPrefs.isEmergencyStripes(this),
-                    PlaybackPrefs.isAtFieldAutoDeployEnabled(this));
-            PlaybackPrefs.setCarLiteMode(this, true);
-            if (hudBg != null) hudBg.setCarLiteMode(true);
-            if (discView != null) {
-                discView.setCarLiteMode(true);
-                discView.resetAtField();
-            }
-            PlaybackPrefs.setAutoResume(this, true);
-            PlaybackPrefs.setWakeBringToFront(this, true);
-            if (syncWakeFrontBtn != null) syncWakeFrontBtn.onChanged(true);
-            wakeFrontWrap.setVisibility(View.VISIBLE);
-            PlaybackPrefs.setEmergencyStripes(this, false);
-            PlaybackPrefs.setAnimationsEnabled(this, false);
-            PlaybackPrefs.setAmbientBlurEnabled(this, false);
-            PlaybackPrefs.setAtFieldAutoDeployEnabled(this, false);
-            uiAnimationsEnabledCached = false;
-            uiRuntimeFlagsInitialized = true;
-            if (syncAnimBtn != null) syncAnimBtn.onChanged(false);
-            if (syncBlurBtn != null) syncBlurBtn.onChanged(false);
-            if (syncAtAutoBtn != null) syncAtAutoBtn.onChanged(false);
-            if (hudBg != null) hudBg.setAmbientBlurEnabled(false);
-            applyCombatAndEmergencyState();
-            updatePlayStateUI(svcPlaying);
-            applyUiTheme();
-            Toast.makeText(this,
-                    ZhConverter.tr("車機輕量模式已開啟：已關閉重度渲染並啟用喚醒續播"),
-                    Toast.LENGTH_SHORT).show();
-        } else {
-            PlaybackPrefs.setCarLiteMode(this, false);
-            wakeFrontWrap.setVisibility(View.VISIBLE);
-            if (hudBg != null) hudBg.setCarLiteMode(false);
-            if (discView != null) discView.setCarLiteMode(false);
-            boolean[] snap = PlaybackPrefs.consumeCarLiteSnapshot(this);
-            if (snap != null) {
-                boolean prevAtAuto = snap.length > 3 && snap[3];
-                PlaybackPrefs.setAnimationsEnabled(this, snap[0]);
-                PlaybackPrefs.setAmbientBlurEnabled(this, snap[1]);
-                PlaybackPrefs.setEmergencyStripes(this, snap[2]);
-                PlaybackPrefs.setAtFieldAutoDeployEnabled(this, prevAtAuto);
-                uiAnimationsEnabledCached = snap[0];
-                uiRuntimeFlagsInitialized = true;
-                if (!snap[0] && discView != null) discView.resetAtField();
-                if (syncAnimBtn != null) syncAnimBtn.onChanged(snap[0]);
-                if (syncBlurBtn != null) syncBlurBtn.onChanged(snap[1]);
-                if (syncAtAutoBtn != null) syncAtAutoBtn.onChanged(prevAtAuto);
-                if (hudBg != null) {
-                    hudBg.setAmbientBlurEnabled(snap[1]);
-                    if (snap[1] && currentCoverBitmap != null) {
-                        hudBg.setAmbientBlurSource(currentCoverBitmap);
-                    }
-                }
-            }
-            applyCombatAndEmergencyState();
-            updatePlayStateUI(svcPlaying);
-            applyUiTheme();
-            Toast.makeText(this,
-                    ZhConverter.tr("車機輕量模式已關閉：已恢復原渲染設定"),
-                    Toast.LENGTH_SHORT).show();
-        }
     }
 
     private void onUiThemeCardClicked(final int themeId, final UiThemeSpec spec, final Runnable refreshUnitCards) {

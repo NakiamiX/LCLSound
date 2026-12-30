@@ -1,4 +1,20 @@
-## 3.33.240 (33540) · 2026-12-30 · 待本地 Gradle 驗收
+## 3.33.242 (33542) · 2026-12-30 · 待本地 Gradle 驗收
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：合併「04 // 車機輕量協議」入頂部「駕駛夜航」預設
+- 內容：
+  - 移除 `SECTOR 01` 重複的 `04 // 車機輕量協議` 開關，改由頂部「駕駛夜航」統一聯動 `carLite` 輕量渲染與 `autoResume`。
+  - `carLite` 風味下於 `SECTOR 01` 獨立保留 `04 // 喚醒時自動拉回主介面`（`full=3項` / `carLite=4項`）。
+  - 清理 `onCarLiteModeToggled` 與冗餘 `syncBlurBtn` / `syncAtAutoBtn`。
+
+## 3.33.241 (33541) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：修復三檔場景預設與 SECTOR 02 雙向即時同步
+- 內容：
+  - 於 `SettingsDrawerViewBuilder.java` 提升 `SECTOR 02` 6 項關聯控制項參照並將 `08 // 夜航暗琥珀濾鏡` 改用 `addSettingToggleRowWithSync`。
+  - 點擊 `00 // 場景預設` 後即時呼叫 `syncSector2FromPrefs` 同步所有關聯按鈕與開關；手動變更任一選項或切換車機輕量協議後即時呼叫 `syncPresetHighlight` 更新頂部預設高亮。
+  - `Host` 與 `MainActivity.java` 零改動。
+
+## 3.33.240 (33540) · 2026-12-30 · 已驗收通過
 - 貢獻者：訓練員 / Gemini・哈基米貓娘
 - 標題：UI 拼裝層物理抽離：SettingsDrawerViewBuilder / PlaylistDrawerViewBuilder / LyricsDialogBuilder
 - 內容：

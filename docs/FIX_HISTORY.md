@@ -4,7 +4,10 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
-| `FIX-V230-01` | 三大抽屜/歌詞狀態耦合在 MainActivity 內難以單測 | `3.33.230` | 抽離 SettingsDrawerController / LyricsController / PlaylistDrawerController（+9 `@Test`）並接入 MainActivity。 | 待本地 Gradle 驗收 | `v230_three_controllers` |
+| `FIX-V242-01` | `SECTOR 01`「車機輕量協議」與頂部「駕駛夜航」預設職責重複 | `3.33.242` | 保留「駕駛夜航」統一聯動 carLite 渲染與 autoResume；SECTOR 01 移除重複開關並獨立保留「04 // 喚醒時自動拉回主介面」。 | 待本地 Gradle 驗收 | `v242_merge_carlite_into_night_drive` |
+| `FIX-V241-01` | 點擊 00 // 場景預設後 SECTOR 02 內 6 項關聯控制項未即時刷新狀態 | `3.33.241` | 於 SettingsDrawerViewBuilder 補齊 syncSector2FromPrefs 與 syncPresetHighlight 雙向回呼，08 夜航暗琥珀濾鏡改用 addSettingToggleRowWithSync。 | 已驗收通過 | `v241_preset_sector2_sync` |
+| `FIX-V240-01` | MainActivity 殘留大量 UI View 工廠拼裝代碼且存在預存 WrongCall Lint 錯誤 | `3.33.240` | 抽離 SettingsDrawerViewBuilder / PlaylistDrawerViewBuilder / LyricsDialogBuilder 並修復 EvaThemeViews super.onDraw 位置。 | 已驗收通過 | `v240_view_builders` |
+| `FIX-V230-01` | 三大抽屜/歌詞狀態耦合在 MainActivity 內難以單測 | `3.33.230` | 抽離 SettingsDrawerController / LyricsController / PlaylistDrawerController（+9 `@Test`）並接入 MainActivity。 | 已驗收通過 | `v230_three_controllers` |
 | `FIX-V220-01` | 恢復動畫門控難以單測且手動微調後預設高亮未同步 | `3.33.220` | 抽離純 Java ResumeAnimationCoordinator 與 VisualPresetResolver 並接入 MainActivity（+7 `@Test`）。 | 已驗收通過 | `v220_p3_coordinators` |
 | `FIX-V210-01` | 外觀細分參數過多缺少一鍵場景預設 | `3.33.210` | 新增 VisualPreset 三場景預設列（駕駛夜航/沉浸唱片/極簡省電）並保留全部細分項。 | 已驗收通過 | `v210_p2_visual_presets` |
 | `FIX-V203-01` | 不可達資源與死代碼殘留、主題常數錯位、動態 getIdentifier 與缺低內存回收 | `3.33.203` | 刪 nerv_unit_* 與死 API；常數更名 THEME_UNIT_00/01/02；直連 R.raw.lcl_extra_roots；補 onTrimMemory。 | 已驗收通過 | `v203_p1_cleanup` |

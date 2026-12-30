@@ -2,11 +2,11 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.240",
-  "currentVersionCode": 33540,
+  "currentVersion": "3.33.242",
+  "currentVersionCode": 33542,
   "integrity": {
-    "expectedVersions": 185,
-    "expectedFixes": 267,
+    "expectedVersions": 187,
+    "expectedFixes": 269,
     "expectedTimeline": 105,
     "anchorVersions": [
       "0.3",
@@ -57,20 +57,48 @@
       "3.33.210",
       "3.33.220",
       "3.33.230",
-      "3.33.240"
+      "3.33.240",
+      "3.33.241",
+      "3.33.242"
     ],
-    "crc32": "38744FF7",
-    "versionCount": 185,
-    "fixCount": 267,
+    "crc32": "0E709F5C",
+    "versionCount": 187,
+    "fixCount": 269,
     "timelineCount": 105,
-    "canonicalBytes": 309088
+    "canonicalBytes": 311325
   },
   "versions": [
+    {
+      "version": "3.33.242",
+      "versionCode": 33542,
+      "date": "2026-12-30",
+      "status": "RELEASED",
+      "title": "V242 合併「04 // 車機輕量協議」入頂部「駕駛夜航」預設",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "移除 SECTOR 01 內重複的「04 // 車機輕量協議」開關，改由頂部「00 // 場景預設」的「駕駛夜航」統一聯動 carLite 輕量渲染、autoResume 與緊急條紋關閉；切換至其他預設時自動恢復普通渲染。",
+        "carLite 風味下於 SECTOR 01 原位置獨立保留「04 // 喚醒時自動拉回主介面」開關（維持 full=3項 / carLite=4項，既有 SettingsDrawerControllerTest 全相容）。",
+        "清理 SettingsDrawerViewBuilder.Host.onCarLiteModeToggled 與 MainActivity 內已廢棄的開關方法，以及未使用的 syncBlurBtn / syncAtAutoBtn 參照。"
+      ]
+    },
+    {
+      "version": "3.33.241",
+      "versionCode": 33541,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V241 修復三檔場景預設與 SECTOR 02 雙向即時同步",
+      "contributor": "Gemini・哈基米貓娘",
+      "items": [
+        "修復點擊頂部「00 // 場景預設」（駕駛夜航／沉浸唱片／極簡省電）後，SECTOR 02 內 6 項關聯控制項（02 外圈材質、03 背景氛圍、05 切歌 AT 力場、06 進度軌樣式、07 LCL 同步動效、08 夜航暗琥珀濾鏡）未即時刷新按鈕高亮與開關狀態的問題。",
+        "「08 // 夜航暗琥珀濾鏡」改用 addSettingToggleRowWithSync 接入同步回呼；手動變更上述任一選項或切換車機輕量協議時，即時重新呼叫 VisualPresetResolver.match(...) 同步頂部預設高亮。",
+        "僅修改 SettingsDrawerViewBuilder.java 與版本/文檔/死海文書，Host 介面與 MainActivity.java 零改動。"
+      ]
+    },
     {
       "version": "3.33.240",
       "versionCode": 33540,
       "date": "2026-12-30",
-      "status": "RELEASED",
+      "status": "VERIFIED",
       "title": "V240 UI 拼裝層物理抽離：SettingsDrawer / PlaylistDrawer / LyricsDialog 三大 View Builder",
       "contributor": "Gemini・哈基米貓娘",
       "items": [
@@ -3137,6 +3165,20 @@
     }
   ],
   "fixes": [
+    {
+      "id": "FIX-V242-01",
+      "version": "3.33.242",
+      "title": "SECTOR 01「車機輕量協議」與頂部「駕駛夜航」預設職責重複",
+      "detail": "依訓練員確認保留頂部「駕駛夜航」並將 carLite 輕量渲染切換併入 onPresetClicked；SECTOR 01 移除重複總開關並獨立保留「04 // 喚醒時自動拉回主介面」，同步移除 Host/MainActivity 廢棄回調與冗餘 ref。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V241-01",
+      "version": "3.33.241",
+      "title": "點擊 00 // 場景預設後 SECTOR 02 關聯選項未即時刷新狀態",
+      "detail": "於 SettingsDrawerViewBuilder 內提升 6 項關聯控制項參照並將 08 // 夜航暗琥珀濾鏡改用 addSettingToggleRowWithSync，新增 syncSector2FromPrefs 與 syncPresetHighlight 雙向即時同步回呼；不改動 Host 或 MainActivity。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
     {
       "id": "FIX-V240-01",
       "version": "3.33.240",
@@ -6279,8 +6321,8 @@
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.240",
-    "versionCode": 33540,
+    "currentVersion": "3.33.242",
+    "versionCode": 33542,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {
