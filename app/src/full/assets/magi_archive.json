@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.262",
-  "currentVersionCode": 33562,
+  "currentVersion": "3.33.263",
+  "currentVersionCode": 33563,
   "integrity": {
     "expectedVersions": 192,
     "expectedFixes": 274,
@@ -66,18 +66,32 @@
       "3.33.253",
       "3.33.254"
     ],
-    "crc32": "9B54105C",
-    "versionCount": 200,
-    "fixCount": 283,
+    "crc32": "7D4651ED",
+    "versionCount": 201,
+    "fixCount": 284,
     "timelineCount": 114,
-    "canonicalBytes": 329256
+    "canonicalBytes": 330597
   },
   "versions": [
+    {
+      "version": "3.33.263",
+      "versionCode": 33563,
+      "date": "2026-12-31",
+      "status": "RELEASED",
+      "title": "V263 API 22 下載端點 TLSv1.2 相容包裝、失敗域名診斷與車機更新彈窗防裁切",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "AppUpdateManager.java：API < 26 新增 Tls12CompatSocketFactory 包裝並改用 SSLContext.getInstance(\"TLSv1.2\")，顯式啟用 TLSv1.2/1.1/1.0 且完整保留 SNI 與主機名校驗（不關閉憑證驗證）。",
+        "startDownload 與 checkForUpdates 加上 Connection: close 與 setUseCaches(false)，下載逾時調高為 30s/45s，遇暫態 SSLHandshakeException / SocketTimeoutException 自動重試該 hop 一次。",
+        "下載錯誤訊息附加 [host #hop]（SSL/Trust 錯誤再附 [CA:狀態]），便於精準區分 github.com 與 release-assets/objects.githubusercontent.com 異常。",
+        "MainActivity.java 更新彈窗橫屏說明區高度調整為 0.21h 並補 6dp 底部內邊距，避免 1024×600 末行裁切；進度/錯誤文字改 11sp、maxLines=2 以容納診斷後綴。"
+      ]
+    },
     {
       "version": "3.33.262",
       "versionCode": 33562,
       "date": "2026-12-31",
-      "status": "RELEASED",
+      "status": "VERIFIED",
       "title": "V262 橫屏雙端比例統一：車機封面留白舒展＋手機寬屏封面歌詞居中聚攏",
       "contributor": "訓練員／Gemini・哈基米貓娘",
       "items": [
@@ -3341,6 +3355,13 @@
     }
   ],
   "fixes": [
+    {
+      "id": "FIX-V263-01",
+      "version": "3.33.263",
+      "title": "車機 API 22 檢測更新成功但下載反覆 SSL handshake timed out，且錯誤未顯示失敗域名",
+      "detail": "對 API < 26 增加 Tls12CompatSocketFactory 顯式啟用 TLSv1.2，調整逾時為 30s/45s、關閉 keep-alive/快取、同 hop 自動重試一次，錯誤訊息附加 [host #hop] 與 [CA:狀態]；同步修正 1024×600 更新彈窗說明區末行裁切。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
     {
       "id": "FIX-V262-01",
       "version": "3.33.262",
@@ -6667,8 +6688,8 @@
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.262",
-    "versionCode": 33562,
+    "currentVersion": "3.33.263",
+    "versionCode": 33563,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {

@@ -6404,12 +6404,13 @@ public class MainActivity extends Activity {
             nvLp.topMargin = dp(10);
             bodyContent.addView(bodyView, nvLp);
         }
+        bodyContent.setPadding(0, 0, 0, dp(6));
         final ScrollView bodyScroll = new ScrollView(this);
         bodyScroll.setVerticalScrollBarEnabled(true);
         bodyScroll.addView(bodyContent, new ScrollView.LayoutParams(-1, -2));
         boolean isLandDlg = getResources().getDisplayMetrics().widthPixels > getResources().getDisplayMetrics().heightPixels;
         int maxBodyH = isLandDlg
-                ? Math.max(dp(72), Math.round(getResources().getDisplayMetrics().heightPixels * 0.24f))
+                ? Math.max(dp(64), Math.round(getResources().getDisplayMetrics().heightPixels * 0.21f))
                 : Math.min(dp(280), Math.round(getResources().getDisplayMetrics().heightPixels * 0.34f));
         LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(-1, maxBodyH);
         bLp.setMargins(0, 0, 0, dp(10));
@@ -6422,7 +6423,8 @@ public class MainActivity extends Activity {
         final TextView progText = new TextView(this);
         progText.setTextColor(EvaThemeViews.COLOR_GREEN);
         progText.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        progText.setTextSize(12f);
+        progText.setTextSize(11f);
+        progText.setMaxLines(2);
         progText.setGravity(Gravity.CENTER);
         progText.setPadding(0, 0, 0, dp(6));
         progWrap.addView(progText, new LinearLayout.LayoutParams(-1, -2));

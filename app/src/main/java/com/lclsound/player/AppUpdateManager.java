@@ -157,10 +157,10 @@ public final class AppUpdateManager {
                     return out;
                 }
             };
-            SSLContext sc = SSLContext.getInstance("TLS");
+            SSLContext sc = SSLContext.getInstance("TLSv1.2");
             sc.init(null, new TrustManager[]{composite}, null);
-            cachedCompatSslFactory = sc.getSocketFactory();
-            compatSslStatus = "ok:" + idx + (failedBlocks > 0 ? ",fail=" + failedBlocks : "");
+            cachedCompatSslFactory = new Tls12CompatSocketFactory(sc.getSocketFactory());
+            compatSslStatus = "ok:" + idx + ",tls12" + (failedBlocks > 0 ? ",fail=" + failedBlocks : "");
         } catch (Throwable sslErr) {
             cachedCompatSslFactory = null;
             compatSslStatus = "err:" + sslErr.getClass().getSimpleName()
@@ -175,6 +175,57 @@ public final class AppUpdateManager {
             if (tm instanceof X509TrustManager) return (X509TrustManager) tm;
         }
         return null;
+    }
+
+    /**
+     * Ensures TLSv1.2 is explicitly enabled on sockets created by Android 5.1.1 (API 22)
+     * Conscrypt while delegating SNI and hostname verification directly to the platform factory.
+     */
+    private static final class Tls12CompatSocketFactory extends SSLSocketFactory {
+        private final SSLSocketFactory delegate;
+
+        Tls12CompatSocketFactory(SSLSocketFactory delegate) {
+            this.delegate = delegate;
+        }
+
+        private java.net.Socket patch(java.net.Socket s) {
+            if (s instanceof javax.net.ssl.SSLSocket) {
+                try {
+                    javax.net.ssl.SSLSocket ssl = (javax.net.ssl.SSLSocket) s;
+                    String[] supported = ssl.getSupportedProtocols();
+                    if (supported != null) {
+                        java.util.List<String> enabled = new java.util.ArrayList<String>();
+                        for (String proto : supported) {
+                            if ("TLSv1.2".equals(proto) || "TLSv1.1".equals(proto) || "TLSv1".equals(proto)) {
+                                enabled.add(proto);
+                            }
+                        }
+                        if (!enabled.isEmpty()) {
+                            ssl.setEnabledProtocols(enabled.toArray(new String[0]));
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }
+            return s;
+        }
+
+        @Override public String[] getDefaultCipherSuites() { return delegate.getDefaultCipherSuites(); }
+        @Override public String[] getSupportedCipherSuites() { return delegate.getSupportedCipherSuites(); }
+        @Override public java.net.Socket createSocket(java.net.Socket s, String host, int port, boolean autoClose) throws java.io.IOException {
+            return patch(delegate.createSocket(s, host, port, autoClose));
+        }
+        @Override public java.net.Socket createSocket(String host, int port) throws java.io.IOException {
+            return patch(delegate.createSocket(host, port));
+        }
+        @Override public java.net.Socket createSocket(String host, int port, java.net.InetAddress localHost, int localPort) throws java.io.IOException {
+            return patch(delegate.createSocket(host, port, localHost, localPort));
+        }
+        @Override public java.net.Socket createSocket(java.net.InetAddress host, int port) throws java.io.IOException {
+            return patch(delegate.createSocket(host, port));
+        }
+        @Override public java.net.Socket createSocket(java.net.InetAddress address, int port, java.net.InetAddress localAddress, int localPort) throws java.io.IOException {
+            return patch(delegate.createSocket(address, port, localAddress, localPort));
+        }
     }
 
     public static final class UpdateInfo {
@@ -272,8 +323,10 @@ public final class AppUpdateManager {
                 conn = (HttpURLConnection) url.openConnection();
                 applyCompatSsl(conn, appCtx);
                 conn.setRequestMethod("GET");
-                conn.setConnectTimeout(10000);
-                conn.setReadTimeout(12000);
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(15000);
+                conn.setUseCaches(false);
+                conn.setRequestProperty("Connection", "close");
                 conn.setRequestProperty("Accept", "application/vnd.github+json");
                 conn.setRequestProperty("User-Agent", USER_AGENT);
                 int code = conn.getResponseCode();
@@ -387,26 +440,55 @@ public final class AppUpdateManager {
 
                 URL currentUrl = new URL(info.apkUrl);
                 int code = -1;
-                for (int hop = 0; hop < 6; hop++) {
-                    if (!"https".equalsIgnoreCase(currentUrl.getProtocol())) {
-                        throw new SecurityException("Blocked non-HTTPS update URL: " + currentUrl.getHost());
+                int hopIdx = 0;
+                try {
+                    for (int hop = 0; hop < 6; hop++) {
+                        hopIdx = hop;
+                        if (!"https".equalsIgnoreCase(currentUrl.getProtocol())) {
+                            throw new SecurityException("Blocked non-HTTPS update URL: " + currentUrl.getHost());
+                        }
+                        int maxAttempts = 2;
+                        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+                            if (conn != null) { conn.disconnect(); conn = null; }
+                            conn = (HttpURLConnection) currentUrl.openConnection();
+                            applyCompatSsl(conn, appCtx);
+                            conn.setInstanceFollowRedirects(false);
+                            conn.setUseCaches(false);
+                            conn.setConnectTimeout(30000);
+                            conn.setReadTimeout(45000);
+                            conn.setRequestProperty("Connection", "close");
+                            conn.setRequestProperty("User-Agent", USER_AGENT);
+                            conn.setRequestProperty("Accept", "application/octet-stream, */*");
+                            try {
+                                code = conn.getResponseCode();
+                                break;
+                            } catch (java.io.IOException ioEx) {
+                                String ioMsg = ioEx.getMessage() != null ? ioEx.getMessage() : "";
+                                boolean transientSslOrTimeout = (ioEx instanceof javax.net.ssl.SSLHandshakeException)
+                                        || (ioEx instanceof java.net.SocketTimeoutException)
+                                        || ioMsg.toLowerCase(Locale.US).contains("timed out");
+                                if (attempt < maxAttempts && transientSslOrTimeout && !cancelRequested) {
+                                    continue;
+                                }
+                                throw ioEx;
+                            }
+                        }
+                        if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                            String loc = conn.getHeaderField("Location");
+                            if (loc == null || loc.trim().isEmpty()) break;
+                            currentUrl = new URL(currentUrl, loc.trim());
+                            continue;
+                        }
+                        break;
                     }
-                    if (conn != null) conn.disconnect();
-                    conn = (HttpURLConnection) currentUrl.openConnection();
-                    applyCompatSsl(conn, appCtx);
-                    conn.setInstanceFollowRedirects(false);
-                    conn.setConnectTimeout(15000);
-                    conn.setReadTimeout(25000);
-                    conn.setRequestProperty("User-Agent", USER_AGENT);
-                    conn.setRequestProperty("Accept", "application/octet-stream, */*");
-                    code = conn.getResponseCode();
-                    if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
-                        String loc = conn.getHeaderField("Location");
-                        if (loc == null || loc.trim().isEmpty()) break;
-                        currentUrl = new URL(currentUrl, loc.trim());
-                        continue;
+                } catch (Throwable hopErr) {
+                    String host = currentUrl != null ? currentUrl.getHost() : "?";
+                    String rawMsg = hopErr.getMessage() != null ? hopErr.getMessage() : hopErr.getClass().getSimpleName();
+                    String suffix = " [" + host + " #" + hopIdx + "]";
+                    if (Build.VERSION.SDK_INT < 26 && (rawMsg.contains("Trust anchor") || rawMsg.toLowerCase(Locale.US).contains("ssl"))) {
+                        suffix = suffix + " [CA:" + compatSslStatus + "]";
                     }
-                    break;
+                    throw new java.io.IOException(rawMsg + suffix, hopErr);
                 }
                 if (code < 200 || code >= 300) {
                     throw new RuntimeException("HTTP " + code + " (" + currentUrl.getHost() + ")");
