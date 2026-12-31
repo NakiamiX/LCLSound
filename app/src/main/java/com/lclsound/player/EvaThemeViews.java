@@ -29,6 +29,7 @@ import android.graphics.Shader;
 import android.graphics.SweepGradient;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.text.Layout;
 import android.text.TextPaint;
 import android.view.View;
@@ -1389,14 +1390,20 @@ public final class EvaThemeViews {
                 }
             }
 
-            // Subtle floating hairline divider separating track header & lyrics
+            // V258 Scheme A: centered feathered gradient hairline separating track header & lyrics
             if (!portrait && !hideMidDivider) {
+                float divY = h * 0.402f;
+                float divLeft = w * 0.50f;
+                float divRight = w * 0.86f;
+                int dr = isUnit02 ? 255 : (isUnit00 ? 120 : 210);
+                int dg = isUnit02 ? 120 : (isUnit00 ? 205 : 225);
+                int db = isUnit02 ? 115 : (isUnit00 ? 250 : 255);
                 linePaint.setStrokeWidth(1.0f * dp);
-                linePaint.setColor(isUnit02 ? Color.argb(110, 255, 59, 48)
-                        : (isUnit00 ? Color.argb(105, 56, 189, 248) : Color.argb(95, 124, 82, 214)));
-                canvas.drawLine(w * 0.415f, h * 0.402f, w * 0.945f, h * 0.402f, linePaint);
-                fillPaint.setColor(accent);
-                canvas.drawRect(w * 0.415f, h * 0.402f - 1.0f * dp, w * 0.485f, h * 0.402f + 1.0f * dp, fillPaint);
+                linePaint.setShader(new LinearGradient(divLeft, divY, divRight, divY,
+                        new int[]{Color.argb(0, dr, dg, db), Color.argb(90, dr, dg, db), Color.argb(0, dr, dg, db)},
+                        new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                canvas.drawLine(divLeft, divY, divRight, divY, linePaint);
+                linePaint.setShader(null);
             }
 
             // 3. V180: Open bottom control region over OLED scrim (removed cramped box-in-a-box frame)
@@ -1805,6 +1812,9 @@ public final class EvaThemeViews {
         }
 
         public void setBitmap(Bitmap bmp) {
+            if (this.bitmap == bmp && (bmp == null || !bmp.isRecycled())) {
+                return;
+            }
             this.bitmap = bmp;
             if (bmp != null && !bmp.isRecycled()) {
                 coverPaint.setShader(new BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
@@ -1815,7 +1825,8 @@ public final class EvaThemeViews {
         }
 
         public void setCarLiteMode(boolean enabled) {
-            this.minFrameIntervalMs = enabled ? 30L : 15L;
+            boolean legacyCar = BuildConfig.HAS_CAR_LITE_MODE || Build.VERSION.SDK_INT <= 22;
+            this.minFrameIntervalMs = enabled ? 30L : (legacyCar ? 28L : 15L);
         }
 
         public void setDiscRotation(float deg) {
@@ -1828,10 +1839,7 @@ public final class EvaThemeViews {
             float wrapped = ((deg % 360f) + 360f) % 360f;
             if (freshFrame) {
                 lastRawRotation = wrapped;
-                if (Math.abs(wrapped - this.discRotation) > 0.01f) {
-                    this.discRotation = wrapped;
-                    invalidate();
-                }
+                this.discRotation = wrapped;
                 return;
             }
             float delta = wrapped - lastRawRotation;
@@ -1839,8 +1847,8 @@ public final class EvaThemeViews {
             else if (delta > 180f) delta -= 360f;
             if (Math.abs(delta) < 0.001f) return;
             // Clamp resume/unlock time-warp spikes so ring arcs never jump multiple degrees in one frame
-            if (delta > 4.5f) delta = 4.5f;
-            else if (delta < -4.5f) delta = -4.5f;
+            if (delta > 2.5f) delta = 2.5f;
+            else if (delta < -2.5f) delta = -2.5f;
             lastRawRotation = wrapped;
             this.discRotation = wrapped;
             this.outerArcAngle = ((outerArcAngle - delta * 0.25f) % 360f + 360f) % 360f;
@@ -3735,9 +3743,8 @@ public final class EvaThemeViews {
             float w = b.width();
             float h = b.height();
             if (w <= 0 || h <= 0) return;
-            float sl = Math.min(6f * dp, h * 0.20f);
-            float barW = 2.6f * dp;
 
+            // V258 Scheme A: symmetric soft glow rounded pill unified for landscape & portrait
             if (shaderDirty || cachedW != b.width() || cachedH != b.height()
                     || cachedAccent != accentColor || cachedSecondary != secondaryBarColor) {
                 cachedW = b.width();
@@ -3746,35 +3753,20 @@ public final class EvaThemeViews {
                 cachedSecondary = secondaryBarColor;
                 shaderDirty = false;
                 int r = Color.red(accentColor), g = Color.green(accentColor), bl = Color.blue(accentColor);
-                fillPaint.setShader(new LinearGradient(b.left, 0, b.right, 0,
-                        new int[]{Color.argb(30, r, g, bl), Color.argb(10, 16, 18, 28), Color.argb(0, 10, 10, 16)},
-                        new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
-                if (secondaryBarColor != 0) {
-                    barPaint.setShader(new LinearGradient(b.left, b.top, b.left, b.bottom,
-                            secondaryBarColor, accentColor, Shader.TileMode.CLAMP));
-                } else {
-                    barPaint.setShader(null);
-                    barPaint.setColor(accentColor);
-                }
+                fillPaint.setShader(null);
+                fillPaint.setStyle(Paint.Style.FILL);
+                fillPaint.setColor(Color.argb(26, 255, 255, 255));
+                barPaint.setShader(null);
+                barPaint.setStyle(Paint.Style.STROKE);
+                barPaint.setStrokeWidth(1.0f * dp);
+                barPaint.setColor(Color.argb(46, r, g, bl));
             }
 
-            bgPath.reset();
-            bgPath.moveTo(b.left + sl, b.top);
-            bgPath.lineTo(b.right, b.top);
-            bgPath.lineTo(b.right, b.bottom);
-            bgPath.lineTo(b.left, b.bottom);
-            bgPath.close();
-            canvas.drawPath(bgPath, fillPaint);
-
-            if (showLeftBar) {
-                barPath.reset();
-                barPath.moveTo(b.left + sl, b.top);
-                barPath.lineTo(b.left + sl + barW, b.top);
-                barPath.lineTo(b.left + barW, b.bottom);
-                barPath.lineTo(b.left, b.bottom);
-                barPath.close();
-                canvas.drawPath(barPath, barPaint);
-            }
+            float radius = Math.min(8f * dp, h * 0.28f);
+            float inset = 0.5f * dp;
+            RectF rf = new RectF(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset);
+            canvas.drawRoundRect(rf, radius, radius, fillPaint);
+            canvas.drawRoundRect(rf, radius, radius, barPaint);
         }
 
         @Override public void setAlpha(int alpha) { fillPaint.setAlpha(alpha); barPaint.setAlpha(alpha); }

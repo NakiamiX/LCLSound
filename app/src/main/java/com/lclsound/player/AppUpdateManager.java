@@ -64,6 +64,7 @@ public final class AppUpdateManager {
     private static volatile boolean cancelRequested = false;
     private static volatile SSLSocketFactory cachedCompatSslFactory = null;
     private static volatile boolean compatSslAttempted = false;
+    private static volatile String compatSslStatus = "uninitialized";
 
     /**
      * On legacy Android 5.1.1 (API 22) devices missing newer public CA roots,
@@ -93,15 +94,40 @@ public final class AppUpdateManager {
             extraKs.load(null, null);
             int idx = 0;
             InputStream is = appCtx.getResources().openRawResource(rawId);
+            StringBuilder pemBuf = new StringBuilder();
             try {
-                Collection<? extends Certificate> certs = cf.generateCertificates(is);
-                for (Certificate c : certs) {
-                    extraKs.setCertificateEntry("lcl_root_" + (idx++), c);
+                BufferedReader pemReader = new BufferedReader(new InputStreamReader(is, "UTF-8"));
+                String pemLine;
+                while ((pemLine = pemReader.readLine()) != null) {
+                    pemBuf.append(pemLine).append('\n');
                 }
             } finally {
                 try { is.close(); } catch (Exception ignored) {}
             }
-            if (idx == 0) return null;
+            // Parse each PEM block independently so API 22 Conscrypt never drops subsequent roots.
+            final String beginMark = "-----BEGIN CERTIFICATE-----";
+            final String endMark = "-----END CERTIFICATE-----";
+            String pemAll = pemBuf.toString();
+            int searchPos = 0;
+            int failedBlocks = 0;
+            while (true) {
+                int start = pemAll.indexOf(beginMark, searchPos);
+                if (start < 0) break;
+                int end = pemAll.indexOf(endMark, start);
+                if (end < 0) break;
+                String block = pemAll.substring(start, end + endMark.length()) + "\n";
+                searchPos = end + endMark.length();
+                try {
+                    Certificate c = cf.generateCertificate(new java.io.ByteArrayInputStream(block.getBytes("UTF-8")));
+                    extraKs.setCertificateEntry("lcl_root_" + (idx++), c);
+                } catch (Throwable blockErr) {
+                    failedBlocks++;
+                }
+            }
+            if (idx == 0) {
+                compatSslStatus = "empty(failed=" + failedBlocks + ")";
+                return null;
+            }
             TrustManagerFactory extraTmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
             extraTmf.init(extraKs);
             final X509TrustManager extraTm = findX509TrustManager(extraTmf.getTrustManagers());
@@ -134,8 +160,11 @@ public final class AppUpdateManager {
             SSLContext sc = SSLContext.getInstance("TLS");
             sc.init(null, new TrustManager[]{composite}, null);
             cachedCompatSslFactory = sc.getSocketFactory();
-        } catch (Throwable ignored) {
+            compatSslStatus = "ok:" + idx + (failedBlocks > 0 ? ",fail=" + failedBlocks : "");
+        } catch (Throwable sslErr) {
             cachedCompatSslFactory = null;
+            compatSslStatus = "err:" + sslErr.getClass().getSimpleName()
+                    + (sslErr.getMessage() != null ? ":" + sslErr.getMessage() : "");
         }
         return cachedCompatSslFactory;
     }
@@ -302,7 +331,11 @@ public final class AppUpdateManager {
                 if (cb != null) MAIN.post(() -> cb.onUpdateAvailable(info));
             } catch (Throwable e) {
                 if (cb != null) {
-                    final String msg = e.getMessage() != null ? e.getMessage() : "Network error";
+                    String baseMsg = e.getMessage() != null ? e.getMessage() : "Network error";
+                    if (Build.VERSION.SDK_INT < 26 && baseMsg.contains("Trust anchor")) {
+                        baseMsg = baseMsg + " [CA:" + compatSslStatus + "]";
+                    }
+                    final String msg = baseMsg;
                     MAIN.post(() -> cb.onError(msg));
                 }
             } finally {

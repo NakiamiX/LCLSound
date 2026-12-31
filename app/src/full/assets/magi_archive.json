@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.242",
-  "currentVersionCode": 33542,
+  "currentVersion": "3.33.261",
+  "currentVersionCode": 33561,
   "integrity": {
-    "expectedVersions": 187,
-    "expectedFixes": 269,
-    "expectedTimeline": 105,
+    "expectedVersions": 192,
+    "expectedFixes": 274,
+    "expectedTimeline": 114,
     "anchorVersions": [
       "0.3",
       "0.4 Lyrics",
@@ -59,20 +59,183 @@
       "3.33.230",
       "3.33.240",
       "3.33.241",
-      "3.33.242"
+      "3.33.242",
+      "3.33.250",
+      "3.33.251",
+      "3.33.252",
+      "3.33.253",
+      "3.33.254"
     ],
-    "crc32": "0E709F5C",
-    "versionCount": 187,
-    "fixCount": 269,
-    "timelineCount": 105,
-    "canonicalBytes": 311325
+    "crc32": "0EFDEFA3",
+    "versionCount": 199,
+    "fixCount": 282,
+    "timelineCount": 114,
+    "canonicalBytes": 328312
   },
   "versions": [
+    {
+      "version": "3.33.261",
+      "versionCode": 33561,
+      "date": "2026-12-30",
+      "status": "RELEASED",
+      "title": "V261 接入逐字歌詞（YRC / Enhanced LRC）＋非常事態警告框新增「重配覆蓋」按鈕",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "LyricLine 與 LyricsParser 新增逐字時間軸支援（支援 Enhanced LRC <mm:ss.xx> 與網易雲 YRC [start,dur](wStart,wDur,0)word），零第三方依賴且向下相容舊 .lrc。",
+        "OnlineLyricsHelper.tryNetEase 請求 &yv=-1 並優先將 YRC 轉存為 Enhanced LRC（.lrc）；MainActivity 卡拉 OK 掃光遇逐字時間軸改為真實字級驅動。",
+        "全域補全非常事態警告框（BATCH_LRC）新增琥珀色「重配覆蓋」按鈕：可一鍵重新跨源匹配（含逐字歌詞）並覆寫既有錯誤 .lrc，原「僅補缺詞」保持安全跳過；新增 WordByWordLyricTest（3 條 @Test）。"
+      ]
+    },
+    {
+      "version": "3.33.260",
+      "versionCode": 33560,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V260 歌詞跨源自動擇優與版本防錯配（支援手動重搜覆寫舊 .lrc）",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "OnlineLyricsHelper 改為跨源自動評分擇優（不再命中網易雲即早退），僅在取得高分＋同步軸＋時長誤差 <=1.5s 的精確命中時提前返回。",
+        "scoreCandidate() 新增版本關鍵詞懲罰（live/remix/dj/acoustic/cover/翻唱/伴奏/現場等不一致扣 60 分），並收緊精確時長加分檔位（<=1.5s: +70）。",
+        "新增 searchAndSave(..., overwriteExisting) 多載：手動重搜時允許直接覆寫既有錯誤 .lrc，背景自動檢索與批量補齊維持不覆寫以保護手改歌詞。"
+      ]
+    },
+    {
+      "version": "3.33.259",
+      "versionCode": 33559,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V259 消除返回前台唱片凍結卡頓（現代手機零延遲續轉＋減少跨進程佇列序列化）",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "依實拍錄屏 1000212149.mp4 定位：現代手機（API>=23 且非 carLite）在 onResume() 主動 pause 並延遲 64ms 才 resume 唱片動畫，造成每次切回 App 先定格一瞬再突兀起轉的視覺卡頓。",
+        "改為現代手機在 onResume() 立即續轉唱片與背景動效（零延遲），舊款 API<=22 / carLite 延遲亦由 180ms 收斂至 96ms。",
+        "onResume() 僅在 svcQueue 為空時才呼叫 requestPlayerState(true)，避免每次回前台都跨 :playback 進程序列化整份數百首播放佇列。"
+      ]
+    },
+    {
+      "version": "3.33.258",
+      "versionCode": 33558,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V258 修復自動切歌重複播放開頭＋方案 A 居中羽化分隔線與統一柔光歌詞膠囊",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "修復 PlayerService 自動切歌重複播放兩遍開頭幾秒：crossfadeActive 期間若原曲 OnCompletion 先於淡入進度 t>=1.0 觸發，改為直接 promoteNextPlayer(false) 接管已開播的 nextPlayer，不再誤落入 next() 重頭播第二遍。",
+        "依方案 A 移除橫屏標題／歌詞間左起實色亮綠短截，改為居中收窄（0.50w..0.86w）的 1dp 兩端羽化漸變細線。",
+        "橫豎屏 SlantedLyricBarDrawable 統一為對稱圓角柔光膠囊（半透明白底＋極淡主題色描邊），並保留 EvaThemeViews 的 import android.os.Build;（含 V257_fix1 編譯修復）。"
+      ]
+    },
+    {
+      "version": "3.33.257",
+      "versionCode": 33557,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V257 修復反覆開啟 App 封面卡頓（去重重繪／AT 力場同曲不重播／API 22 穩幀）",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "EvaThemeViews.setBitmap() 與 MainActivity.setCoverBitmap() 跳過同一張封面 Bitmap 的重複 BitmapShader 建置、模糊背景重算與全頁 applyUiTheme() 刷新。",
+        "MainActivity 新增 lastAutoDeployedTrackPath 守衛：反覆開啟 App 停留在同一首曲目時不再重複觸發 665ms 的 AT 力場自動展開動畫（僅切歌時觸發）。",
+        "API <= 22 或 carLite 包將 onResume 動畫延遲由 64ms 調至 180ms，並將最小幀間隔下限設為 28ms（約 35fps 穩幀）；freshFrame 移除額外 invalidate() 並收緊恢復單幀角度上限（4.5°→2.5°）。"
+      ]
+    },
+    {
+      "version": "3.33.256",
+      "versionCode": 33556,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V256 補齊 ECC 根證書（Sectigo E46 等 4 張）並強化 API 22 逐塊 PEM 解析",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "查明 api.github.com 改用 ECC 中間證書（Sectigo Public Server Authentication CA DV E36 → Root E46），而舊版 lcl_extra_roots.pem 僅收錄 5 張 RSA 根證書，導致 API 22 車機持續報 Trust anchor for certification path not found。",
+        "res/raw/lcl_extra_roots.pem 移除全部 # 註解行並補齊 4 張標準公開 ECC 根證書（Sectigo E46、USERTrust ECC、DigiCert G3、ISRG Root X2），合計 9 張純 PEM 根證書（11,947 bytes），不關閉 TLS 校驗。",
+        "AppUpdateManager.java 改為逐塊解析 BEGIN/END CERTIFICATE 避免 API 22 Conscrypt 遇註解/多證書流靜默失敗，並於發生 Trust anchor 錯誤時附加 [CA:狀態] 供車機端直觀排查。"
+      ]
+    },
+    {
+      "version": "3.33.255",
+      "versionCode": 33555,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V255 補回車機預設音樂 Intent DEFAULT 類別（恢復桌面音樂圖示綁定）",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "於 app/src/main/AndroidManifest.xml 的 .MainActivity MAIN/LAUNCHER 與 MAIN/APP_MUSIC 兩組 intent-filter 補回 <category android:name=\"android.intent.category.DEFAULT\" />，恢復車機原廠桌面（com.android.launcher4）預設音樂圖示解析與「始終」綁定能力。",
+        "溯源確認：該設定僅曾套用在本機 V170_car_default 修正包，未回寫至 V170 原始基準包，導致 V171–V254 全線漏失；經全量 diff 比對（V170→V254、V230→V240），其餘關鍵守護與方法均完整無遺失。",
+        "保留 V254 橫屏右側欄置中與暗行對比度提升，以及 V253 peekNextIndex() 去重修復。"
+      ]
+    },
+    {
+      "version": "3.33.254",
+      "versionCode": 33554,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V254 車機橫屏右側視覺平衡：標題與歌詞統一置中並提升暗行對比度",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "依車機實拍 1000212142.jpg 修復橫屏右側大片留白問題：將右側欄內曲名、副標、LRC 狀態列與滾動歌詞全部改為水平置中對齊（active 高亮條隨文字收緊居中）。",
+        "微調非當前行歌詞透明度（0.78/0.52/0.30 → 0.84/0.62/0.36），改善暖色/偏亮封面模糊底圖下的閱讀對比度。",
+        "豎屏與經典模式視覺保持不變；並包含 V253 已確認的 peekNextIndex() 重複定義清理。"
+      ]
+    },
+    {
+      "version": "3.33.253",
+      "versionCode": 33553,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V253 設定頁最終排序：SECTOR 05 聽感引擎 / SECTOR 06 死海文書收尾",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "依訓練員偏好調整為最和諧的收尾順序：SECTOR 01 系統、02 外觀、03 歌詞、04 休眠、05 聽感引擎、06 死海文書（carLite 為運行記錄）。",
+        "死海文書固定壓軸於設定頁最底部版本區上方，01–06 連續編號完全連貫；功能邏輯零變更。"
+      ]
+    },
+    {
+      "version": "3.33.252",
+      "versionCode": 33552,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V252 設定頁排版對齊：聽感引擎移至末尾並統一命名為 SECTOR 06",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "依實拍截圖 1000212133.jpg 修正設定頁摺疊列排序：將原本夾在 SECTOR 02 與 SECTOR 03 之間的「AUDIO // 聽感引擎」移至 SECTOR 05 之後。",
+        "統一編號命名為「SECTOR 06 // 聽感引擎」，恢復 SECTOR 01–06 連續視覺秩序並將低頻音效設定置於末尾。",
+        "僅改動 SettingsDrawerViewBuilder.java 與版本/文檔/死海文書，功能邏輯零變更。"
+      ]
+    },
+    {
+      "version": "3.33.251",
+      "versionCode": 33551,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V251 聽感引擎 1.1：5 檔場景均衡器（EQ）＋ ISO 226:2023 小音量等響度補償",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "新增純 Java audio/EqPresetCurve.java（+5 @Test）：提供 5 檔場景 EQ（原聲／駕駛抗噪／人聲清晰／低音澎湃／夜間溫潤）、BassBoost 推薦強度與 ISO 226:2023 啟發的低音量高低頻等響度補償，支援任意裝置頻段數線性插值與範圍鉗制。",
+        "PlayerService 接入 Android 原生 Equalizer 與 BassBoost（零第三方庫、API 9+、異常隔離），並新增 ACTION_REFRESH_AUDIO_FX 讓設定切換即時生效於當前曲目。",
+        "AUDIO // 聽感引擎卡片擴展為 4 項：補齊「03 // 場景均衡器（EQ）」與「04 // 夜間小音量等響度補償（ISO 226）」，並聯動響度歸一化開關即時刷新。",
+        "全庫單測達 15 個測試類 / 57 條 @Test；零第三方運行時依賴且相容 API 22。"
+      ]
+    },
+    {
+      "version": "3.33.250",
+      "versionCode": 33550,
+      "date": "2026-12-30",
+      "status": "VERIFIED",
+      "title": "V250 聽感引擎 1.0：ReplayGain/R128 響度歸一化＋Gapless 無縫切歌＋余弦交叉淡入淡出",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "新增純 Java audio/ReplayGainParser.java（+5 @Test）：支援 ReplayGain dB 與 RFC 7845 R128 Q7.8 解析，依 -1.0 dBTP 真峰值上限計算 MediaPlayer 線性衰減與 LoudnessEnhancer 增益（上限 +8 dB）。",
+        "新增零依賴檔案頭解析器 audio/ReplayGainTagReader.java：僅讀受限檔頭區塊（MP3 ID3v2 TXXX、FLAC Vorbis Comment、OGG Vorbis/Opus Comment），不引入任何第三方庫。",
+        "新增純 Java audio/TransitionEnvelope.java（+5 @Test）：參考 DJ AI (Audio Mostly 2025) 採用余弦等功率包絡 cos/sin(t·π/2)，消除線性淡入淡出中段能量凹陷。",
+        "PlayerService 接入 128 項 LRU 響度快取、LoudnessEnhancer（API 19+ 安全釋放）、原生 setNextMediaPlayer() Gapless 預備與 64ms 余弦 Crossfade 狀態機。",
+        "PlaybackPrefs 新增跨進程安全設定鍵（響度歸一化預設開、無縫切歌預設開、交叉淡入淡出預設 0s）；SettingsDrawerViewBuilder 新增預設收起的「AUDIO // 聽感引擎」卡片。"
+      ]
+    },
     {
       "version": "3.33.242",
       "versionCode": 33542,
       "date": "2026-12-30",
-      "status": "RELEASED",
+      "status": "VERIFIED",
       "title": "V242 合併「04 // 車機輕量協議」入頂部「駕駛夜航」預設",
       "contributor": "Gemini・哈基米貓娘",
       "items": [
@@ -100,7 +263,7 @@
       "date": "2026-12-30",
       "status": "VERIFIED",
       "title": "V240 UI 拼裝層物理抽離：SettingsDrawer / PlaylistDrawer / LyricsDialog 三大 View Builder",
-      "contributor": "Gemini・哈基米貓娘",
+      "contributor": "訓練員／DeepSeek・鯨魚娘／Gemini・哈基米貓娘",
       "items": [
         "新增 ui/SettingsDrawerViewBuilder.java（1214 行）：以顯式 Host 回調介面抽離設定抽屜 SECTOR 00–05、版本頁腳與折疊/主題刷新註冊的 View 工廠，完整復用 SettingsDrawerController。",
         "新增 ui/PlaylistDrawerViewBuilder.java（424 行）：抽離隊列/收藏/曲庫抽屜（頁籤、來源橫幅、篩選、ListView、拖曳把手）的 View 工廠，完整復用 PlaylistDrawerController。",
@@ -3165,6 +3328,97 @@
     }
   ],
   "fixes": [
+    {
+      "id": "FIX-V261-01",
+      "version": "3.33.261",
+      "title": "缺少逐字時間軸與全庫一鍵重配覆蓋入口",
+      "detail": "接入 YRC / Enhanced LRC 逐字解析與真實字級掃光；非常事態警告框新增「重配覆蓋」按鈕直通 overwriteExisting=true。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V260-01",
+      "version": "3.33.260",
+      "title": "自動下載歌詞容易錯配到 Live/Remix/異時長版本且手動重搜無法覆寫舊 .lrc",
+      "detail": "OnlineLyricsHelper 改為跨源自動擇優並對版本詞差異扣分（-60）；新增 overwriteExisting 多載，手動重搜時安全覆寫舊 .lrc。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V259-01",
+      "version": "3.33.259",
+      "title": "手機端反覆切換開啟 App 時唱片先定格再突然轉動",
+      "detail": "MainActivity.onResume() 僅在 API<=22/carLite 保留 96ms 緩衝；現代手機立即續轉唱片與 hudBg 並改為按需拉取 queue（svcQueue 空時才傳 true）。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V258-02",
+      "version": "3.33.258",
+      "title": "橫屏左偏亮綠分隔線與斜切豎條破壞居中平衡",
+      "detail": "EvaThemeViews 橫屏分隔線改為居中羽化漸變細線（0.50w..0.86w），SlantedLyricBarDrawable 統一為橫豎屏對稱圓角柔光膠囊。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V258-01",
+      "version": "3.33.258",
+      "title": "自動切歌時部分曲目會重複播放兩遍開頭幾秒",
+      "detail": "PlayerService 兩處 OnCompletionListener 新增 crossfadeActive && nextPlayer != null 分支，直接呼叫 promoteNextPlayer(false) 接管已開播音軌，避免誤走 next() 從 0:00 重播。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V257-01",
+      "version": "3.33.257",
+      "title": "反覆開啟 App 時車機封面出現明顯卡頓與跳幀",
+      "detail": "對同一張 Bitmap 跳過重複 Shader/主題刷新；同一曲目重開不重播 AT 力場展開動畫；API 22/carLite onResume 延遲改為 180ms、幀間隔下限 28ms、單幀角度鉗位收緊至 2.5°。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V256-01",
+      "version": "3.33.256",
+      "title": "API 22 車機檢查更新仍報 Trust anchor for certification path not found",
+      "detail": "補齊 Sectigo Root E46 / USERTrust ECC / DigiCert G3 / ISRG X2 四張公開 ECC 根證書並去除註解行（共 9 張純 PEM），AppUpdateManager 改為逐塊解析並記錄 compatSslStatus。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V255-01",
+      "version": "3.33.255",
+      "title": "車機桌面音樂圖示隱式 Intent 缺少 DEFAULT 類別導致誤選桌面「始終」後失效",
+      "detail": "因 V170_car_default 修正未合入後續基準包，MainActivity 的 MAIN/LAUNCHER 與 MAIN/APP_MUSIC 缺少 category.DEFAULT；本次補齊並保留 android:exported=\"true\"。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V254-01",
+      "version": "3.33.254",
+      "title": "橫屏車機右側欄全部靠左導致右半側顯得空蕩失衡",
+      "detail": "於 MainActivity 將橫屏右側欄曲名、副標、LRC 狀態列、空歌詞與滾動歌詞統一改為水平置中（當前行高亮條 wrap_content 居中），並微調暗行歌詞透明度至 0.84/0.62/0.36。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V253-01",
+      "version": "3.33.253",
+      "title": "聽感引擎置於死海文書之後導致卷宗歸檔不在最末位",
+      "detail": "調整 SettingsDrawerViewBuilder 排序與編號：SECTOR 05 // 聽感引擎，SECTOR 06 // 死海文書（carLite：運行記錄）壓軸。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V252-01",
+      "version": "3.33.252",
+      "title": "AUDIO // 聽感引擎夾在 SECTOR 02 與 03 之間破壞連續編號排版",
+      "detail": "依 1000212133.jpg 截圖將該摺疊卡片移至 SECTOR 05 之後，並統一命名為 SECTOR 06 // 聽感引擎。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V251-01",
+      "version": "3.33.251",
+      "title": "缺少不依賴標籤即可立竿見影的頻響調節與小音量等響度補償",
+      "detail": "新增純 Java EqPresetCurve（+5 @Test），於 PlayerService 接入原生 Equalizer 與 BassBoost 並支援 ACTION_REFRESH_AUDIO_FX 即時套用；設定頁 AUDIO // 聽感引擎擴為 4 項，不依賴 ReplayGain 標籤即對所有曲目生效。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V250-01",
+      "version": "3.33.250",
+      "title": "播放層僅使用裸 MediaPlayer，缺少響度齊平、無縫連播與平滑切歌過渡",
+      "detail": "落地聽感引擎 1.0：ReplayGain/R128 響度歸一化（含 -1 dBTP 真峰值保護與 128 項 LRU）、原生 setNextMediaPlayer() 無縫切歌與雙實例余弦等功率 Crossfade（全庫單測 14 類 / 52 條 @Test），零第三方運行時依賴且相容 API 22。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
     {
       "id": "FIX-V242-01",
       "version": "3.33.242",
@@ -6318,11 +6572,83 @@
       "decision": "零第三方依賴；carLite 自動降級；AT Field 與 13 篇敘事零改動。",
       "source": "v178_magi2_visual_spec_p0_p5",
       "evidenceLevel": "A"
+    },
+    {
+      "era": "V180–V184 OLED 減法降噪、安全加固與 CI 自動化門禁",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "收斂高亮度指示條與模糊底圖層次、修復三機卡片編號並加入 cross-process userPaused/focusPaused 廣播、manual_covers 48MB LRU 與 ci-static-check.py／Workflow SHA 鎖定。",
+      "decision": "零新增第三方依賴；build-and-verify 與 publish-release 權限分離；AT Field 與 13 篇敘事零改動。",
+      "source": "v180_v184_polish_and_ci_hardening",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V185–V188 藍寶石玻璃外圈、轉盤合批加速與多材質切換",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "落地 60 格極細刻度與藍寶石玻璃高光環、將 EVA-02 120 次 drawLine 合批為快取 Path、改用獨立 mod-360 累加防一圈回跳，並新增 4 套外圈與底欄按鍵材質自由切換。",
+      "decision": "保留經典機械材質與 API 22 零卡頓底線；AT Field 與 13 篇敘事零改動。",
+      "source": "v185_v188_sapphire_and_multi_materials",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V193–V194 橫屏光學居中、唱片外圈有機貼合與暴走頂欄修復",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "釋放非經典橫屏模式的隱形頂欄 maxR 鉗制以實現左側光學居中，有機收緊 ringStyle 1/2/3 半徑比例，並修復暴走狀態頂欄重疊與播放核緊急紅聯動。",
+      "decision": "經典模式與 carLite 既有佈局零改動；AT Field 與 13 篇敘事零改動。",
+      "source": "v193_v194_organic_disc_fusion",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V195–V199 架構重構 Stage 0–3B：測試護網與純 Java 模組分層",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "引入 JUnit 4.13.2 單元測試護網，抽離 PlaybackStateMachine、WakeLockController、LclPalette、RingMaterialDrawableFactory、PlayerFormatters、MediaTransportActions、LyricsSyncHelper、UpdateFlavorGuard 與 TrackFilterHelper 並實質接線。",
+      "decision": "僅新增 testImplementation junit；運行時零第三方依賴；維持雙 flavor 行為 100% 不變。",
+      "source": "v195_v199_refactor_stages_0_3b",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V200–V202 預設值升級、車機全材質對齊、CA 根證書與 AT 預烘焙加速",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "對齊三機編號 0/1/2 與預設流光/液態玻璃；方案 B 開放 carLite 全套外圈材質並補齊 API 22 公開 CA 根證書；新增 BakedAtFieldCache 預烘焙加速層與 AT 樣式動效聯動。",
+      "decision": "維持 carLite 32×32 模糊上限與 res/raw/keep.xml 防誤刪；補齊 Api26AudioFocus SuppressLint。",
+      "source": "v200_v202_parity_tls_and_baked_at",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V203–V220 P1 瘦身收口、P2 三場景預設與 P3 協調狀態機",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "清理不可達 nerv_unit 徽標與死 API、常數更名 THEME_UNIT_00/01/02 並補 onTrimMemory()；新增 VisualPreset 三檔預設（駕駛夜航／沉浸唱片／極簡省電）、ResumeAnimationCoordinator 與 VisualPresetResolver。",
+      "decision": "預設值與細分項共存，手動微調可精準反解自訂狀態；純 Java 模組均配 JVM 單測。",
+      "source": "v203_v220_p1_p2_p3",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V230–V240 三大控制器與三大 View Builder 物理抽離（MainActivity -1089 行）",
+      "actor": "訓練員／DeepSeek・鯨魚娘／Gemini・哈基米貓娘",
+      "summary": "先抽離 SettingsDrawer／Lyrics／PlaylistDrawer 三個純 Java 控制器，再由 DeepSeek・鯨魚娘完成三大 View Builder 物理抽離（MainActivity 8231→7142 行），並修正 LyricsParserTest 斷言順序與 EvaThemeViews WrongCall 致命 Lint 錯誤（本地 42 單測與雙風味構建全綠）。",
+      "decision": "批量下載核心狀態機與 lyricScroll 觸摸邏輯留在 MainActivity 確保行為 100% 不變。",
+      "source": "v230_v240_controllers_and_view_builders",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V241–V242 預設雙向即時同步與合併重複「車機輕量協議」",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "修復點擊 00 // 場景預設後 SECTOR 02 六項控制項未即時刷新與手動微調未同步預設高亮問題；並將重複的 SECTOR 01「04 // 車機輕量協議」併入「駕駛夜航」，獨立保留「04 // 喚醒時自動拉回主介面」。",
+      "decision": "full=3項 / carLite=4項維持 SettingsDrawerControllerTest 相容，清理廢棄 onCarLiteModeToggled 回調。",
+      "source": "v241_v242_preset_sync_and_merge",
+      "evidenceLevel": "A"
+    },
+    {
+      "era": "V250 聽感引擎 1.0：從架構重構轉向核心聽感躍遷",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "停止純重構，依據 ITU-R BS.1770-5 / EBU R128 與 DJ AI (Audio Mostly 2025) 落地響度歸一化、原生 Gapless 無縫切歌與余弦等功率 Crossfade，並補齊 10 條 JVM 單測與設定頁「AUDIO // 聽感引擎」卡片。",
+      "decision": "零第三方運行時依賴；API 22 與低內存車機安全；下一步可視實測推進 P1 車內路噪掩蔽自適應 EQ。",
+      "source": "v250_audio_engine_1_0",
+      "evidenceLevel": "A"
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.242",
-    "versionCode": 33542,
+    "currentVersion": "3.33.261",
+    "versionCode": 33561,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {

@@ -4,7 +4,20 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
-| `FIX-V242-01` | `SECTOR 01`「車機輕量協議」與頂部「駕駛夜航」預設職責重複 | `3.33.242` | 保留「駕駛夜航」統一聯動 carLite 渲染與 autoResume；SECTOR 01 移除重複開關並獨立保留「04 // 喚醒時自動拉回主介面」。 | 待本地 Gradle 驗收 | `v242_merge_carlite_into_night_drive` |
+| `FIX-V261-01` | 缺少逐字時間軸與全庫一鍵重配覆蓋入口 | `3.33.261` | 接入 YRC / Enhanced LRC 逐字解析與字級掃光（`+3 @Test`）；警告框新增「重配覆蓋」按鈕。 | 待本地 Gradle 驗收 | `user_feedback_v260` |
+| `FIX-V260-01` | 自動下載歌詞容易錯配到異版本且手動重搜無法覆寫舊 `.lrc` | `3.33.260` | 跨源自動評分擇優＋版本詞差異扣分（`-60`）；手動重搜支援 `overwriteExisting=true` 覆寫舊檔。 | 已驗收通過 | `user_feedback_v259` |
+| `FIX-V259-01` | 手機端反覆切換開啟 App 時唱片先定格再突然轉動 | `3.33.259` | 現代手機 `onResume` 立即續轉（取消 64ms pause），API 22/carLite 收斂為 96ms；僅 `svcQueue` 空時拉取完整佇列。 | 已驗收通過 | `1000212149.mp4` |
+| `FIX-V258-02` | 橫屏左偏亮綠分隔線與斜切豎條破壞居中平衡 | `3.33.258` | 橫屏改為居中羽化細線（`0.50w..0.86w`）；`SlantedLyricBarDrawable` 統一為對稱圓角柔光膠囊。 | 已驗收通過 | `1000212146.jpg` |
+| `FIX-V258-01` | 自動切歌時部分曲目會重複播放兩遍開頭幾秒 | `3.33.258` | `OnCompletionListener` 於 `crossfadeActive && nextPlayer != null` 時直接 `promoteNextPlayer(false)` 接管已開播音軌。 | 已驗收通過 | `user_car_test_v257` |
+| `FIX-V257-01` | 反覆開啟 App 時車機封面出現明顯卡頓與跳幀 | `3.33.257` | 同封面跳過重複 Shader/主題刷新；同曲重開不重播 AT 力場；API 22/carLite `onResume` 180ms、最小幀間隔 28ms、鉗位 2.5°。 | 已驗收通過 | `user_car_test_v256` |
+| `FIX-V256-01` | API 22 車機檢查更新仍報 `Trust anchor for certification path not found` | `3.33.256` | `lcl_extra_roots.pem` 去註解並補齊 4 張 ECC 根證書（共 9 張）；`AppUpdateManager` 逐塊解析並附加 `[CA:狀態]`。 | 已驗收通過 | `1000212144.jpg` |
+| `FIX-V255-01` | 車機桌面音樂圖示隱式 Intent 缺 `category.DEFAULT` 導致誤選桌面「始終」後失效 | `3.33.255` | `.MainActivity` 的 `MAIN`/`LAUNCHER` 與 `MAIN`/`APP_MUSIC` 補回 `category.DEFAULT`（保留 `exported="true"`）。 | 已驗收通過 | `user_car_test_v254` |
+| `FIX-V254-01` | 橫屏車機右側欄全部靠左導致右半側顯得空蕩失衡 | `3.33.254` | 右側欄曲名/副標/狀態列/歌詞統一水平置中並提升暗行對比度（`0.84/0.62/0.36`）。 | 已驗收通過 | `1000212142.jpg` |
+| `FIX-V253-01` | 聽感引擎置於死海文書之後導致卷宗歸檔不在最末位 | `3.33.253` | 調整為 `SECTOR 05 // 聽感引擎`、`SECTOR 06 // 死海文書`（carLite：運行記錄）壓軸。 | 已驗收通過 | `user_feedback_sector_order` |
+| `FIX-V252-01` | `AUDIO // 聽感引擎` 夾在 SECTOR 02/03 之間破壞連續編號排版 | `3.33.252` | 移至 SECTOR 05 之後並統一命名為 `SECTOR 06 // 聽感引擎`。 | 已驗收通過 | `1000212133.jpg` |
+| `FIX-V251-01` | 缺少不依賴標籤即可即時聽出的頻響調節與小音量等響度補償 | `3.33.251` | 新增 EqPresetCurve（+5 `@Test`）、原生 Equalizer/BassBoost 與 ACTION_REFRESH_AUDIO_FX 即時刷新。 | 已驗收通過 | `v251_audio_engine_1_1` |
+| `FIX-V250-01` | 播放層僅使用裸 MediaPlayer，缺少響度齊平、無縫連播與平滑過渡 | `3.33.250` | 落地聽感引擎 1.0：ReplayGain/R128 響度歸一化、原生 setNextMediaPlayer Gapless 與余弦等功率 Crossfade（+10 `@Test`）。 | 已驗收通過 | `v250_audio_engine_1_0` |
+| `FIX-V242-01` | `SECTOR 01`「車機輕量協議」與頂部「駕駛夜航」預設職責重複 | `3.33.242` | 保留「駕駛夜航」統一聯動 carLite 渲染與 autoResume；SECTOR 01 移除重複開關並獨立保留「04 // 喚醒時自動拉回主介面」。 | 已驗收通過 | `v242_merge_carlite_into_night_drive` |
 | `FIX-V241-01` | 點擊 00 // 場景預設後 SECTOR 02 內 6 項關聯控制項未即時刷新狀態 | `3.33.241` | 於 SettingsDrawerViewBuilder 補齊 syncSector2FromPrefs 與 syncPresetHighlight 雙向回呼，08 夜航暗琥珀濾鏡改用 addSettingToggleRowWithSync。 | 已驗收通過 | `v241_preset_sector2_sync` |
 | `FIX-V240-01` | MainActivity 殘留大量 UI View 工廠拼裝代碼且存在預存 WrongCall Lint 錯誤 | `3.33.240` | 抽離 SettingsDrawerViewBuilder / PlaylistDrawerViewBuilder / LyricsDialogBuilder 並修復 EvaThemeViews super.onDraw 位置。 | 已驗收通過 | `v240_view_builders` |
 | `FIX-V230-01` | 三大抽屜/歌詞狀態耦合在 MainActivity 內難以單測 | `3.33.230` | 抽離 SettingsDrawerController / LyricsController / PlaylistDrawerController（+9 `@Test`）並接入 MainActivity。 | 已驗收通過 | `v230_three_controllers` |

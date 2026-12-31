@@ -326,6 +326,7 @@ public class MainActivity extends Activity {
     private boolean uiCombatModeCached = false;
     private boolean uiAnimationsEnabledCached = true;
     private Runnable pendingAtAutoDeployRunnable;
+    private String lastAutoDeployedTrackPath = "";
     private Runnable pendingResumeSpinRunnable;
     private final com.lclsound.player.ui.ResumeAnimationCoordinator animCoordinator = new com.lclsound.player.ui.ResumeAnimationCoordinator();
     private final com.lclsound.player.ui.SettingsDrawerController settingsController = new com.lclsound.player.ui.SettingsDrawerController();
@@ -1459,7 +1460,7 @@ public class MainActivity extends Activity {
         lyricRows = new LinearLayout(this);
         lyricRows.setTag(ZhConverter.TAG_NO_CONVERT);
         lyricRows.setOrientation(LinearLayout.VERTICAL);
-        lyricRowsGravity = Gravity.TOP | Gravity.LEFT;
+        lyricRowsGravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         lyricRows.setGravity(lyricRowsGravity);
         lyricRows.setPadding(dp(8), dp(28), dp(6), dp(28));
         lyricScroll.addView(lyricRows);
@@ -2039,7 +2040,7 @@ public class MainActivity extends Activity {
         int innerH = lyricScroll.getHeight() - lyricScroll.getPaddingTop() - lyricScroll.getPaddingBottom();
         if (innerH <= 0) return;
         boolean empty = currentLyrics.isEmpty();
-        int targetGrav = empty ? (isPortraitUi ? Gravity.CENTER : (Gravity.CENTER_VERTICAL | Gravity.LEFT)) : (Gravity.TOP | Gravity.LEFT);
+        int targetGrav = empty ? Gravity.CENTER : (Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         if (lyricRowsGravity != targetGrav) {
             lyricRowsGravity = targetGrav;
             lyricRows.setGravity(targetGrav);
@@ -2891,23 +2892,21 @@ public class MainActivity extends Activity {
             specInlineView.setVisibility(View.GONE);
         }
         if (trackTitleView != null) {
+            trackTitleView.setGravity(Gravity.CENTER);
             if (!isPortraitUi) {
-                trackTitleView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-                trackTitleView.setTextSize(isCompactSplitUi ? 16.5f : (isPortraitUi ? 21 : 24));
-                trackTitleView.setPadding(dp(2), dp(2), dp(6), dp(2));
+                trackTitleView.setTextSize(isCompactSplitUi ? 16.5f : 24);
+                trackTitleView.setPadding(dp(6), dp(2), dp(6), dp(2));
             } else {
-                trackTitleView.setGravity(Gravity.CENTER);
-                trackTitleView.setTextSize(isCompactSplitUi ? 17f : (isPortraitUi ? 22 : 20));
+                trackTitleView.setTextSize(isCompactSplitUi ? 17f : 22);
                 trackTitleView.setPadding(dp(6), dp(2), dp(6), dp(2));
             }
         }
         if (trackSubView != null) {
+            trackSubView.setGravity(Gravity.CENTER);
             if (!isPortraitUi) {
-                trackSubView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-                trackSubView.setTextSize(isCompactSplitUi ? 11f : (isPortraitUi ? 13 : 14));
-                trackSubView.setPadding(dp(2), dp(4), dp(6), dp(4));
+                trackSubView.setTextSize(isCompactSplitUi ? 11f : 14);
+                trackSubView.setPadding(dp(6), dp(4), dp(6), dp(4));
             } else {
-                trackSubView.setGravity(Gravity.CENTER);
                 trackSubView.setTextSize(isCompactSplitUi ? 11f : hudText(12));
                 trackSubView.setPadding(dp(6), dp(4), dp(6), dp(6));
             }
@@ -2916,12 +2915,11 @@ public class MainActivity extends Activity {
             boolean showStatus = !combat && PlaybackPrefs.isShowLyricStatus(this);
             lyricStatusView.setVisibility(showStatus ? View.VISIBLE : View.GONE);
             if (mainFavBtn != null) mainFavBtn.setVisibility(View.VISIBLE);
-            boolean floatLeft = !isPortraitUi;
-            lyricStatusView.setGravity(floatLeft ? (Gravity.LEFT | Gravity.CENTER_VERTICAL) : Gravity.CENTER);
+            lyricStatusView.setGravity(Gravity.CENTER);
             if (lyricStatusRow != null) {
-                lyricStatusRow.setGravity(floatLeft ? (Gravity.LEFT | Gravity.CENTER_VERTICAL) : Gravity.CENTER);
+                lyricStatusRow.setGravity(Gravity.CENTER);
             }
-            lyricStatusView.setPadding(floatLeft ? dp(2) : 0, 0, 0, 0);
+            lyricStatusView.setPadding(0, 0, 0, 0);
         }
         boolean expandCombatLyrics = combat && !isPortraitUi;
         boolean expandPortraitCombat = combat && isPortraitUi;
@@ -3762,9 +3760,11 @@ public class MainActivity extends Activity {
         showEvaEmergencyConfirmDialog(
                 "BATCH_LRC",
                 "批量同調下載確認",
-                "確認對「出擊序列」全部 " + snapshot.size() + " 首曲目執行缺詞檢索與落盤？\n（自動跳過已有本地 LRC 與已封鎖曲目 · 建議於 Wi-Fi 下執行）",
-                "立即執行",
-                () -> startBatchLyricDownload(snapshot));
+                "對「出擊序列」全部 " + snapshot.size() + " 首曲目執行跨源自動擇優檢索（優先逐字歌詞）？\n· 僅補缺詞：跳過已有本地 .lrc\n· 重配覆蓋：重新比對並覆寫現有 .lrc",
+                "僅補缺詞",
+                () -> startBatchLyricDownload(snapshot, false),
+                "重配覆蓋",
+                () -> startBatchLyricDownload(snapshot, true));
     }
 
     private void onClearLogButtonClicked() {
@@ -5275,7 +5275,9 @@ public class MainActivity extends Activity {
                         boolean shownOk = discView.isShown() && discView.getWindowVisibility() == View.VISIBLE;
                         boolean animOk = uiAnimationsEnabledCached;
                         boolean autoOk = PlaybackPrefs.isAtFieldAutoDeployEnabled(MainActivity.this);
-                        if (pathOk && shownOk && animOk && autoOk) {
+                        boolean sameTrack = targetPath.equals(lastAutoDeployedTrackPath);
+                        if (pathOk && shownOk && animOk && autoOk && !sameTrack) {
+                            lastAutoDeployedTrackPath = targetPath;
                             PlaybackPrefs.appendLifecycleLog(MainActivity.this, "ATField",
                                     "auto_deploy_start style=" + atStyleLog + " baked=" + lite + " staggerMs=" + staggerMs);
                             discView.triggerAtTrackSwitchDeploy();
@@ -5320,8 +5322,9 @@ public class MainActivity extends Activity {
 
         final boolean useLrcLib = true;
         if (!networkExecutor.isShutdown()) networkExecutor.execute(() -> {
+            final boolean overwriteExisting = (customQuery != null && !customQuery.trim().isEmpty());
             final OnlineLyricsHelper.SearchResult res = OnlineLyricsHelper.searchAndSave(
-                    targetPath, targetMeta.title, targetMeta.artist, targetMeta.durationMs, customQuery, useLrcLib);
+                    targetPath, targetMeta.title, targetMeta.artist, targetMeta.durationMs, customQuery, useLrcLib, overwriteExisting);
             runOnUiThread(() -> {
                 if (activityDestroyed) return;
                 if (!res.success && targetPath.equals(loadedTrackPath) && lyricStatusView != null) lyricStatusView.setText(res.message != null && !res.message.isEmpty() ? res.message : "NO-LRC 信號遺失");
@@ -5349,14 +5352,21 @@ public class MainActivity extends Activity {
     }
 
     private void setCoverBitmap(Bitmap bmp) {
+        boolean sameCover = (bmp != null && bmp == currentCoverBitmap && !bmp.isRecycled());
         currentCoverBitmap = bmp;
-        discView.setBitmap(bmp);
+        if (!sameCover) {
+            discView.setBitmap(bmp);
+        }
         if (hudBg != null) {
             hudBg.setAmbientStyle(PlaybackPrefs.getAmbientStyle(this));
             hudBg.setAmbientBlurEnabled(PlaybackPrefs.isAmbientBlurEnabled(this));
-            hudBg.setAmbientBlurSource(bmp, loadedTrackPath);
+            if (!sameCover) {
+                hudBg.setAmbientBlurSource(bmp, loadedTrackPath);
+            }
         }
-        applyUiTheme();
+        if (!sameCover) {
+            applyUiTheme();
+        }
     }
 
     private String formatOffsetLabel() {
@@ -5643,13 +5653,10 @@ public class MainActivity extends Activity {
         tv.setTextColor(highlight ? EvaThemeViews.COLOR_GREEN : EvaThemeViews.COLOR_TEXT_MUTED);
         tv.setTextSize(getLyricFontSize(highlight));
         tv.setTypeface(Typeface.SERIF, highlight ? Typeface.BOLD : Typeface.NORMAL);
-        boolean combatNow = PlaybackPrefs.isCombatMode(this);
-        boolean floatLeftNow = !isPortraitUi;
-        boolean centerRow = combatNow || (!floatLeftNow && isPortraitUi);
-        tv.setGravity(centerRow ? Gravity.CENTER : (floatLeftNow ? (Gravity.LEFT | Gravity.CENTER_VERTICAL) : Gravity.LEFT));
-        tv.setPadding(dp(centerRow ? 16 : 6), dp(5), dp(centerRow ? 14 : 4), dp(5));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(centerRow ? -2 : -1, -2);
-        lp.gravity = centerRow ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT;
+        tv.setGravity(Gravity.CENTER);
+        tv.setPadding(dp(16), dp(5), dp(14), dp(5));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
         lyricRows.addView(tv, lp);
     }
 
@@ -5709,16 +5716,22 @@ public class MainActivity extends Activity {
                 if (curView instanceof EvaThemeViews.EvaLyricTextView) {
                     if (curView.getAlpha() < 0.99f && !animOn) curView.setAlpha(1f);
                     EvaThemeViews.EvaLyricTextView ev = (EvaThemeViews.EvaLyricTextView) curView;
-                    long lineStart = currentLyrics.get(active).timeMs;
-                    long lineEnd = (active + 1 < currentLyrics.size())
-                            ? currentLyrics.get(active + 1).timeMs
-                            : Math.max(lineStart + 4000L, (long) dur);
-                    long lineDur = Math.max(600L, lineEnd - lineStart);
-                    float frac = Math.max(0f, Math.min(1f, (lyricPos - lineStart) / (float) lineDur));
-                    if (!svcPlaying) {
-                        ev.setSweepProgress(frac);
-                    } else if (animOn && !ev.isSweepAnimating() && frac < 0.995f) {
-                        ev.startSweep(frac, Math.max(0L, lineEnd - lyricPos), getUnitLyricSweepColor(combatCard), true);
+                    LyricLine activeLine = currentLyrics.get(active);
+                    if (activeLine.hasWordTimings()) {
+                        float wFrac = activeLine.wordFractionAt(lyricPos);
+                        ev.setSweepProgress(wFrac);
+                    } else {
+                        long lineStart = activeLine.timeMs;
+                        long lineEnd = (active + 1 < currentLyrics.size())
+                                ? currentLyrics.get(active + 1).timeMs
+                                : Math.max(lineStart + 4000L, (long) dur);
+                        long lineDur = Math.max(600L, lineEnd - lineStart);
+                        float frac = Math.max(0f, Math.min(1f, (lyricPos - lineStart) / (float) lineDur));
+                        if (!svcPlaying) {
+                            ev.setSweepProgress(frac);
+                        } else if (animOn && !ev.isSweepAnimating() && frac < 0.995f) {
+                            ev.startSweep(frac, Math.max(0L, lineEnd - lyricPos), getUnitLyricSweepColor(combatCard), true);
+                        }
                     }
                 }
             }
@@ -5826,8 +5839,8 @@ public class MainActivity extends Activity {
     private void applyLyricRowStyle(int i, View child, int effActive, boolean isUnit02, boolean isUnit00, boolean combatCard) {
             if (child instanceof LinearLayout && "empty_lyrics_wrap".equals(child.getTag())) {
                 LinearLayout wrap = (LinearLayout) child;
-                int targetGrav = (combatCard || isPortraitUi) ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT;
-                int targetTextGrav = (combatCard || isPortraitUi) ? Gravity.CENTER : Gravity.LEFT;
+                int targetGrav = Gravity.CENTER_HORIZONTAL;
+                int targetTextGrav = Gravity.CENTER;
                 wrap.setGravity(targetGrav);
                 for (int j = 0; j < wrap.getChildCount(); j++) {
                     View sub = wrap.getChildAt(j);
@@ -5847,7 +5860,7 @@ public class MainActivity extends Activity {
             if (child instanceof Button) {
                 if ("inline_search_btn".equals(child.getTag()) && child.getLayoutParams() instanceof LinearLayout.LayoutParams) {
                     LinearLayout.LayoutParams blp = (LinearLayout.LayoutParams) child.getLayoutParams();
-                    int targetGrav = (combatCard || isPortraitUi) ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT;
+                    int targetGrav = Gravity.CENTER_HORIZONTAL;
                     if (blp.gravity != targetGrav) {
                         blp.gravity = targetGrav;
                         child.setLayoutParams(blp);
@@ -5900,13 +5913,13 @@ public class MainActivity extends Activity {
                     ev.cancelDecodeReveal();
                     if (!sel) ev.clearSweep();
                 }
-                tv.setGravity(isPortraitUi ? Gravity.CENTER : (Gravity.LEFT | Gravity.CENTER_VERTICAL));
+                tv.setGravity(Gravity.CENTER);
                 tv.setLetterSpacing(0f);
-                tv.setPadding(dp(16), dp(7), dp(12), dp(7));
+                tv.setPadding(dp(18), dp(7), dp(18), dp(7));
                 if (tv.getLayoutParams() instanceof LinearLayout.LayoutParams) {
                     LinearLayout.LayoutParams wlp = (LinearLayout.LayoutParams) tv.getLayoutParams();
-                    int wantW = (sel && isPortraitUi) ? -2 : -1;
-                    int wantG = isPortraitUi ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT;
+                    int wantW = sel ? -2 : -1;
+                    int wantG = Gravity.CENTER_HORIZONTAL;
                     if (wlp.width != wantW || wlp.gravity != wantG) {
                         wlp.width = wantW;
                         wlp.gravity = wantG;
@@ -5940,7 +5953,7 @@ public class MainActivity extends Activity {
                     tv.setCompoundDrawables(null, null, null, null);
                     tv.setBackgroundColor(Color.TRANSPARENT);
                     tv.setTextColor(Color.rgb(214, 210, 232));
-                    float depthAlpha = dist == 1 ? 0.78f : (dist == 2 ? 0.52f : 0.30f);
+                    float depthAlpha = dist == 1 ? 0.84f : (dist == 2 ? 0.62f : 0.36f);
                     float depthScale = dist == 1 ? 0.96f : (dist == 2 ? 0.93f : 0.91f);
                     tv.setAlpha(depthAlpha);
                     tv.setScaleX(depthScale);
@@ -6086,6 +6099,10 @@ public class MainActivity extends Activity {
     }
 
     private void startBatchLyricDownload(final ArrayList<String> queuePaths) {
+        startBatchLyricDownload(queuePaths, false);
+    }
+
+    private void startBatchLyricDownload(final ArrayList<String> queuePaths, final boolean overwriteExisting) {
         if (batchLyricRunning || queuePaths == null || queuePaths.isEmpty()) return;
         batchLyricRunning = true;
         batchLyricCancel.set(false);
@@ -6123,7 +6140,7 @@ public class MainActivity extends Activity {
                     });
                     continue;
                 }
-                if (LyricsParser.findLyrics(audioFile) != null) {
+                if (!overwriteExisting && LyricsParser.findLyrics(audioFile) != null) {
                     skipped++;
                     final int fAdded = added, fSkipped = skipped, fFailed = failed;
                     runOnUiThread(() -> {
@@ -6138,7 +6155,7 @@ public class MainActivity extends Activity {
 
                 MetadataHelper.LyricsLookupMeta meta = MetadataHelper.loadLyricsLookupMeta(MainActivity.this, audioPath);
                 OnlineLyricsHelper.SearchResult res = OnlineLyricsHelper.searchAndSave(
-                        audioPath, meta.title, meta.artist, meta.durationMs, null, enableLrclib);
+                        audioPath, meta.title, meta.artist, meta.durationMs, null, enableLrclib, overwriteExisting);
                 if (res != null && res.success) {
                     added++;
                     lyricsController.recordBatchStep(true);
@@ -6554,6 +6571,12 @@ public class MainActivity extends Activity {
 
     private void showEvaEmergencyConfirmDialog(String codeLine, String targetTitle, String message,
                                                String confirmLabel, final Runnable onConfirm) {
+        showEvaEmergencyConfirmDialog(codeLine, targetTitle, message, confirmLabel, onConfirm, null, null);
+    }
+
+    private void showEvaEmergencyConfirmDialog(String codeLine, String targetTitle, String message,
+                                               String confirmLabel, final Runnable onConfirm,
+                                               String secondaryLabel, final Runnable onSecondary) {
         if (rootFrame == null) return;
         // Prevent duplicate stacked overlays on rapid taps
         dismissEmergencyOverlay();
@@ -6640,7 +6663,26 @@ public class MainActivity extends Activity {
             dismissEmergencyOverlay();
             if (onConfirm != null) onConfirm.run();
         });
-        btnRow.addView(btnExec, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        LinearLayout.LayoutParams execLp = new LinearLayout.LayoutParams(0, dp(40), 1f);
+        if (secondaryLabel != null && !secondaryLabel.isEmpty() && onSecondary != null) {
+            execLp.setMargins(0, 0, dp(8), 0);
+        }
+        btnRow.addView(btnExec, execLp);
+        if (secondaryLabel != null && !secondaryLabel.isEmpty() && onSecondary != null) {
+            Button btnAlt = new Button(this);
+            btnAlt.setText(secondaryLabel);
+            btnAlt.setTextColor(Color.WHITE);
+            btnAlt.setTextSize(12.5f);
+            btnAlt.setTypeface(null, Typeface.BOLD);
+            btnAlt.setSingleLine(true);
+            btnAlt.setBackground(new EvaThemeViews.ChamferButtonDrawable(
+                    Color.argb(230, 148, 86, 12), EvaThemeViews.COLOR_AMBER, dp(6), Math.max(1.5f, 1.5f * getResources().getDisplayMetrics().density)));
+            btnAlt.setOnClickListener(v -> {
+                dismissEmergencyOverlay();
+                onSecondary.run();
+            });
+            btnRow.addView(btnAlt, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        }
         card.addView(btnRow, new LinearLayout.LayoutParams(-1, -2));
 
         final FrameLayout.LayoutParams cLp = new FrameLayout.LayoutParams(dp(320), -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -6980,13 +7022,15 @@ public class MainActivity extends Activity {
             uiHandler.removeCallbacks(pendingResumeSpinRunnable);
             pendingResumeSpinRunnable = null;
         }
-        if (discAnimator != null && Build.VERSION.SDK_INT >= 19 && discAnimator.isRunning()) {
+        final boolean legacyCarResume = BuildConfig.HAS_CAR_LITE_MODE || Build.VERSION.SDK_INT <= 22;
+        if (legacyCarResume && discAnimator != null && Build.VERSION.SDK_INT >= 19 && discAnimator.isRunning()) {
             discAnimator.pause();
         }
         if (discView != null) {
             discView.resetRotationClock();
         }
-        requestPlayerState(true);
+        // Only serialize the full queue across Binder IPC if we don't have it loaded yet.
+        requestPlayerState(svcQueue == null || svcQueue.isEmpty());
         uiHandler.removeCallbacks(uiTicker);
         uiHandler.removeCallbacks(lyricDeleteHoldTask);
         pendingResumeSpinRunnable = () -> {
@@ -7005,7 +7049,12 @@ public class MainActivity extends Activity {
             }
             uiHandler.post(uiTicker);
         };
-        uiHandler.postDelayed(pendingResumeSpinRunnable, 64L);
+        if (legacyCarResume) {
+            uiHandler.postDelayed(pendingResumeSpinRunnable, 96L);
+        } else {
+            // Modern phones: resume rotation on the first visible frame with zero pause/snap stutter.
+            pendingResumeSpinRunnable.run();
+        }
     }
 
     @Override protected void onPause() {

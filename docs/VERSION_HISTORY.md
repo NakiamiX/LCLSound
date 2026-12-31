@@ -1,4 +1,80 @@
-## 3.33.242 (33542) · 2026-12-30 · 待本地 Gradle 驗收
+## 3.33.261 (33561) · 2026-12-30 · 待本地 Gradle 驗收
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：接入逐字歌詞（YRC / Enhanced LRC）＋非常事態警告框新增「重配覆蓋」按鈕
+- 內容：
+  - 新增 Enhanced LRC / YRC 逐字解析與字級卡拉 OK 掃光（`+3 @Test`）；非常事態警告框新增「重配覆蓋」按鈕支援全庫重配覆寫 `.lrc`。
+
+## 3.33.260 (33560) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：歌詞跨源自動擇優與版本防錯配（支援手動重搜覆寫舊 .lrc）
+- 內容：
+  - `OnlineLyricsHelper` 跨源自動擇優＋版本詞懲罰（`-60`）＋精確時長加分；手動重搜支援直接覆寫舊錯誤 `.lrc`。
+
+## 3.33.259 (33559) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：消除返回前台唱片凍結卡頓（現代手機零延遲續轉＋減少跨進程佇列序列化）
+- 內容：
+  - `MainActivity.onResume()` 現代手機首幀立即續轉（移除 64ms 延遲），API ≤ 22 / `carLite` 收斂至 96ms；僅在 `svcQueue` 為空時拉取完整佇列。
+
+## 3.33.258 (33558) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：修復自動切歌重複播放開頭＋方案 A 居中羽化分隔線與統一柔光歌詞膠囊
+- 內容：
+  - `PlayerService` crossfade 中途完成直接接管 `nextPlayer` 防止開頭重播；`EvaThemeViews` 採用方案 A 居中羽化細線並統一橫豎屏柔光歌詞膠囊（保留 `import android.os.Build;`）。
+
+## 3.33.257 (33557) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：修復反覆開啟 App 封面卡頓（去重重繪／AT 力場同曲不重播／API 22 穩幀）
+- 內容：
+  - 同封面去重重繪、同曲重開不重播 AT 力場、`onResume` 延遲 `180ms`、API 22 / `carLite` 幀間隔下限 `28ms` 與 `2.5°` 單幀鉗位。
+
+## 3.33.256 (33556) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：補齊 ECC 根證書（Sectigo E46 等 4 張）並強化 API 22 逐塊 PEM 解析
+- 內容：
+  - 補齊 `Sectigo Root E46`、`USERTrust ECC`、`DigiCert G3`、`ISRG Root X2` 四張 ECC 根證書並移除註解行；`AppUpdateManager` 改為逐塊解析並在 Trust anchor 錯誤時附加 `[CA:狀態]`。
+
+## 3.33.255 (33555) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：補回車機預設音樂 Intent DEFAULT 類別（恢復桌面音樂圖示綁定）
+- 內容：
+  - 於 `AndroidManifest.xml` `.MainActivity` 的 `MAIN`/`LAUNCHER` 與 `MAIN`/`APP_MUSIC` 補回 `<category android:name="android.intent.category.DEFAULT" />`，並完成 `V170→V254` 與 `V230→V240` 全量遺失檢查。
+
+## 3.33.254 (33554) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：車機橫屏右側視覺平衡：標題與歌詞統一置中並提升暗行對比度
+- 內容：
+  - 依 `1000212142.jpg` 將橫屏右側欄曲名、副標、狀態列與歌詞統一置中對齊，並提升暗行透明度至 `0.84/0.62/0.36`。
+
+## 3.33.253 (33553) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：設定頁最終排序：SECTOR 05 聽感引擎 / SECTOR 06 死海文書壓軸
+- 內容：
+  - 調整為 `SECTOR 01` 系統、`02` 外觀、`03` 歌詞、`04` 休眠、`05` 聽感引擎、`06` 死海文書（`carLite`：運行記錄）。
+
+## 3.33.252 (33552) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：設定頁排版對齊：聽感引擎移至末尾並統一命名為 SECTOR 06
+- 內容：
+  - 依截圖 `1000212133.jpg` 將 `AUDIO // 聽感引擎` 移至 `SECTOR 05` 之後，並統一命名為 `SECTOR 06 // 聽感引擎`。
+
+## 3.33.251 (33551) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：聽感引擎 1.1：5 檔場景均衡器（EQ）＋ ISO 226 小音量等響度補償
+- 內容：
+  - 新增 `audio/EqPresetCurve.java`（+5 `@Test`），全庫單測達 **15 個測試類 / 57 條 `@Test`**。
+  - `PlayerService` 接入原生 `Equalizer` + `BassBoost` 與 `ACTION_REFRESH_AUDIO_FX` 即時生效。
+  - `AUDIO // 聽感引擎` 擴為 4 項（新增 `03 // 場景均衡器` 與 `04 // 夜間小音量等響度補償`）。
+
+## 3.33.250 (33550) · 2026-12-30 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：聽感引擎 1.0：ReplayGain/R128 響度歸一化＋Gapless 無縫切歌＋余弦交叉淡入淡出
+- 內容：
+  - 新增 `audio/ReplayGainParser.java`（+5 `@Test`）、`audio/ReplayGainTagReader.java`、`audio/TransitionEnvelope.java`（+5 `@Test`）；全庫單測達 **14 個測試類 / 52 條 `@Test`**。
+  - `PlayerService` 接入 ReplayGain/R128 響度歸一化（含 `LoudnessEnhancer` 與 128 項 LRU）、原生 `setNextMediaPlayer()` 無縫切歌與雙實例余弦等功率 Crossfade。
+  - 設定頁新增預設收起的 `AUDIO // 聽感引擎` 卡片（`01 // 響度歸一化`、`02 // 無縫切歌與交叉淡入淡出`：`關閉 / 無縫 / 3s / 5s`）。
+
+## 3.33.242 (33542) · 2026-12-30 · 已驗收通過
 - 貢獻者：訓練員 / Gemini・哈基米貓娘
 - 標題：合併「04 // 車機輕量協議」入頂部「駕駛夜航」預設
 - 內容：
@@ -15,7 +91,7 @@
   - `Host` 與 `MainActivity.java` 零改動。
 
 ## 3.33.240 (33540) · 2026-12-30 · 已驗收通過
-- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 貢獻者：訓練員 / DeepSeek・鯨魚娘 / Gemini・哈基米貓娘
 - 標題：UI 拼裝層物理抽離：SettingsDrawerViewBuilder / PlaylistDrawerViewBuilder / LyricsDialogBuilder
 - 內容：
   - 新增 `ui/SettingsDrawerViewBuilder.java`（1214 行）、`ui/PlaylistDrawerViewBuilder.java`（424 行）、`ui/LyricsDialogBuilder.java`（151 行），均以顯式 `Host` 回調與 `MainActivity` 通信，並復用既有三個控制器。

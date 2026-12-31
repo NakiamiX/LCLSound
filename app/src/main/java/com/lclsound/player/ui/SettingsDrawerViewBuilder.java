@@ -16,6 +16,10 @@ import android.widget.TextView;
 import com.lclsound.player.BuildConfig;
 import com.lclsound.player.EvaThemeViews;
 import com.lclsound.player.PlaybackPrefs;
+import android.content.Intent;
+import com.lclsound.player.PlayerService;
+import com.lclsound.player.audio.EqPresetCurve;
+import com.lclsound.player.audio.TransitionEnvelope;
 import com.lclsound.player.PlayerService;
 import com.lclsound.player.UiThemeSpec;
 import com.lclsound.player.ZhConverter;
@@ -862,7 +866,78 @@ public final class SettingsDrawerViewBuilder {
         body.addView(sleepSubGroup, new LinearLayout.LayoutParams(-1, -2));
         host.updateSleepTimerUI();
 
-        // SECTOR 05 // 机密档案记录 — 死海文书 (default collapsed)
+        // === V253 SECTOR 05 // 聽感引擎 (before SECTOR 06 死海文書, default collapsed) ===
+        LinearLayout secAudio = addCollapsibleSector(body, "SECTOR 05 // 聽感引擎", "4項", false, Color.rgb(184, 168, 240));
+        final Runnable notifyAudioFx = () -> {
+            try {
+                Intent fxIntent = new Intent(ctx, PlayerService.class);
+                fxIntent.setAction(PlayerService.ACTION_REFRESH_AUDIO_FX);
+                ctx.startService(fxIntent);
+            } catch (Throwable ignored) {}
+        };
+        addSettingToggleRow(secAudio, "01 // 響度歸一化（ReplayGain / R128）",
+                PlaybackPrefs.isLoudnessNormEnabled(ctx),
+                enabled -> {
+                    PlaybackPrefs.setLoudnessNormEnabled(ctx, enabled);
+                    notifyAudioFx.run();
+                });
+
+        addSettingLabel(secAudio, "02 // 無縫切歌與交叉淡入淡出");
+        LinearLayout transitionRow = new LinearLayout(ctx);
+        transitionRow.setOrientation(LinearLayout.HORIZONTAL);
+        final String[] transitionLabels = {"關閉", "無縫", "3s", "5s"};
+        final Button[] transitionBtns = new Button[4];
+        for (int i = 0; i < 4; i++) {
+            final int idx = i;
+            transitionBtns[i] = host.makeHexPillButton(ZhConverter.tr(transitionLabels[i]),
+                    Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
+                        boolean gapless = (idx >= 1);
+                        int cfSec = TransitionEnvelope.pillToCrossfadeSeconds(idx);
+                        PlaybackPrefs.setGaplessEnabled(ctx, gapless);
+                        PlaybackPrefs.setCrossfadeSeconds(ctx, cfSec);
+                        host.refreshOptionGroup(transitionBtns, idx);
+                    });
+            transitionBtns[i].setTextSize(host.stText(10.5f));
+            transitionBtns[i].setSingleLine(true);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, host.dp(34), 1f);
+            if (i > 0) lp.setMargins(host.dp(5), 0, 0, 0);
+            transitionRow.addView(transitionBtns[i], lp);
+        }
+        host.refreshOptionGroup(transitionBtns, TransitionEnvelope.stateToPill(
+                PlaybackPrefs.isGaplessEnabled(ctx), PlaybackPrefs.getCrossfadeSeconds(ctx)));
+        secAudio.addView(transitionRow, new LinearLayout.LayoutParams(-1, -2));
+
+        addSettingLabel(secAudio, "03 // 場景均衡器（EQ）");
+        LinearLayout eqRow = new LinearLayout(ctx);
+        eqRow.setOrientation(LinearLayout.HORIZONTAL);
+        final String[] eqLabels = EqPresetCurve.PRESET_LABELS;
+        final Button[] eqBtns = new Button[eqLabels.length];
+        for (int i = 0; i < eqLabels.length; i++) {
+            final int idx = i;
+            eqBtns[i] = host.makeHexPillButton(ZhConverter.tr(eqLabels[i]),
+                    Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
+                        PlaybackPrefs.setEqPreset(ctx, idx);
+                        host.refreshOptionGroup(eqBtns, idx);
+                        notifyAudioFx.run();
+                    });
+            eqBtns[i].setTextSize(host.stText(9.5f));
+            eqBtns[i].setSingleLine(true);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, host.dp(34), 1f);
+            if (i > 0) lp.setMargins(host.dp(4), 0, 0, 0);
+            eqRow.addView(eqBtns[i], lp);
+        }
+        host.refreshOptionGroup(eqBtns, PlaybackPrefs.getEqPreset(ctx));
+        secAudio.addView(eqRow, new LinearLayout.LayoutParams(-1, -2));
+
+        addSettingToggleRow(secAudio, "04 // 夜間小音量等響度補償（ISO 226）",
+                PlaybackPrefs.isIso226LoudnessEnabled(ctx),
+                enabled -> {
+                    PlaybackPrefs.setIso226LoudnessEnabled(ctx, enabled);
+                    notifyAudioFx.run();
+                });
+
+
+        // SECTOR 06 // 机密档案记录 — 死海文书 (default collapsed)
         final boolean[] logExpanded = {false};
         final LinearLayout logHead = new LinearLayout(ctx);
         logHead.setOrientation(LinearLayout.HORIZONTAL);
@@ -872,7 +947,7 @@ public final class SettingsDrawerViewBuilder {
                 Color.argb(95, 0, 0, 0), host.getUnitNeutralStrokeColor(), host.dp(6), host.dp(1.05f)));
 
         final TextView logHeadTitle = new TextView(ctx);
-        ZhConverter.setText(logHeadTitle, BuildConfig.HAS_ARCHIVE ? "▸ SECTOR 05 // 死海文書" : "▸ SECTOR 05 // 運行記錄");
+        ZhConverter.setText(logHeadTitle, BuildConfig.HAS_ARCHIVE ? "▸ SECTOR 06 // 死海文書" : "▸ SECTOR 06 // 運行記錄");
         logHeadTitle.setTextColor(EvaThemeViews.COLOR_AMBER);
         logHeadTitle.setTextSize(host.stText(11.5f));
         logHeadTitle.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
@@ -952,7 +1027,7 @@ public final class SettingsDrawerViewBuilder {
 
         final Runnable applyLogCollapseUi = () -> {
             logSubGroup.setVisibility(logExpanded[0] ? View.VISIBLE : View.GONE);
-            ZhConverter.setText(logHeadTitle, (logExpanded[0] ? "▾ " : "▸ ") + (BuildConfig.HAS_ARCHIVE ? "SECTOR 05 // 死海文書" : "SECTOR 05 // 運行記錄"));
+            ZhConverter.setText(logHeadTitle, (logExpanded[0] ? "▾ " : "▸ ") + (BuildConfig.HAS_ARCHIVE ? "SECTOR 06 // 死海文書" : "SECTOR 06 // 運行記錄"));
             ZhConverter.setText(logHeadSummary, (BuildConfig.HAS_ARCHIVE ? "卷宗" : "日誌") + (logExpanded[0] ? " · 收起 ▴" : " · 展開 ▾"));
             logHeadSummary.setTextColor(logExpanded[0] ? Color.rgb(142, 238, 152) : Color.rgb(154, 148, 184));
             if (logExpanded[0]) {
@@ -980,6 +1055,7 @@ public final class SettingsDrawerViewBuilder {
         body.addView(logSubGroup, new LinearLayout.LayoutParams(-1, -2));
 
         // Bottom Centered Version Footer (reads versionName dynamically from build.gradle)
+
         LinearLayout verFooter = new LinearLayout(ctx);
         verFooter.setOrientation(LinearLayout.VERTICAL);
         verFooter.setGravity(Gravity.CENTER_HORIZONTAL);

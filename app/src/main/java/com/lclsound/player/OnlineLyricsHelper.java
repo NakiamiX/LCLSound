@@ -53,13 +53,26 @@ public final class OnlineLyricsHelper {
         final String content;
         final String title;
         final String source;
+        final int matchScore;
+        final boolean synced;
 
         LyricCandidate(String content, String title, String source) {
+            this(content, title, source, 0, false);
+        }
+
+        LyricCandidate(String content, String title, String source, int matchScore, boolean synced) {
             this.content = content;
             this.title = title;
             this.source = source;
+            this.matchScore = matchScore;
+            this.synced = synced;
         }
     }
+
+    private static final String[] VERSION_KEYWORDS = {
+            "live", "remix", "dj", "acoustic", "cover", "翻唱", "伴奏", "instrumental",
+            "tvsize", "karaoke", "ktv", "demo", "现场", "現場", "纯音乐", "純音樂", "电音", "電音", "慢摇", "慢搖"
+    };
 
     private OnlineLyricsHelper() {}
 
@@ -93,6 +106,12 @@ public final class OnlineLyricsHelper {
 
     public static SearchResult searchAndSave(String audioPath, String title, String artist,
                                              int durationMs, String customQuery, boolean enableLrcLib) {
+        return searchAndSave(audioPath, title, artist, durationMs, customQuery, enableLrcLib, false);
+    }
+
+    public static SearchResult searchAndSave(String audioPath, String title, String artist,
+                                             int durationMs, String customQuery, boolean enableLrcLib,
+                                             boolean overwriteExisting) {
         String cleanedTitle = cleanTitle(title);
         String cleanedArtist = cleanArtist(artist);
         boolean hasCustom = customQuery != null && !customQuery.trim().isEmpty();
@@ -149,7 +168,7 @@ public final class OnlineLyricsHelper {
         }
 
         String matchedName = (hit.title == null || hit.title.trim().isEmpty()) ? effectiveTitle : hit.title.trim();
-        boolean saved = saveLrcNextToAudio(audioPath, hit.content);
+        boolean saved = saveLrcNextToAudio(audioPath, hit.content, overwriteExisting);
         String msg = saved
                 ? "已匹配 [" + hit.source + "]：" + matchedName + ".lrc"
                 : "已匹配 [" + hit.source + "]：" + matchedName + "（已保留本地 .lrc／扇區唯讀 · 僅本次同調）";
@@ -214,21 +233,34 @@ public final class OnlineLyricsHelper {
         return sb != null ? sb.toString() : t;
     }
 
+    private static LyricCandidate pickBetterCandidate(LyricCandidate current, LyricCandidate next) {
+        if (next == null || next.content == null || next.content.trim().isEmpty()) return current;
+        if (current == null) return next;
+        if (next.synced != current.synced) return next.synced ? next : current;
+        return next.matchScore > current.matchScore ? next : current;
+    }
+
+    private static boolean isStrongSyncedMatch(LyricCandidate c, int durationMs) {
+        if (c == null || !c.synced) return false;
+        // High score means synced + exact title + matching artist + duration within ~1.5s
+        return durationMs > 0 ? c.matchScore >= 260 : c.matchScore >= 195;
+    }
+
     private static LyricCandidate searchAcrossTiers(String query, String targetTitle, String cleanedArtist,
                                                     int durationMs, int maxDurationDiffMs,
                                                     boolean requireArtistMatch,
                                                     boolean enableLrcLib, boolean hasCustom) {
-        LyricCandidate hit = tryNetEase(query, targetTitle, cleanedArtist, durationMs, maxDurationDiffMs, requireArtistMatch);
-        if (hit == null) {
-            hit = tryKugou(query, targetTitle, cleanedArtist, durationMs, maxDurationDiffMs, requireArtistMatch);
+        LyricCandidate best = null;
+        best = pickBetterCandidate(best, tryNetEase(query, targetTitle, cleanedArtist, durationMs, maxDurationDiffMs, requireArtistMatch));
+        if (isStrongSyncedMatch(best, durationMs)) return best;
+        best = pickBetterCandidate(best, tryKugou(query, targetTitle, cleanedArtist, durationMs, maxDurationDiffMs, requireArtistMatch));
+        if (isStrongSyncedMatch(best, durationMs)) return best;
+        best = pickBetterCandidate(best, tryQQMusic(query, targetTitle, cleanedArtist, durationMs, maxDurationDiffMs, requireArtistMatch));
+        if (isStrongSyncedMatch(best, durationMs)) return best;
+        if (enableLrcLib) {
+            best = pickBetterCandidate(best, tryLrcLib(targetTitle, cleanedArtist, durationMs, query, hasCustom, maxDurationDiffMs, requireArtistMatch));
         }
-        if (hit == null) {
-            hit = tryQQMusic(query, targetTitle, cleanedArtist, durationMs, maxDurationDiffMs, requireArtistMatch);
-        }
-        if (hit == null && enableLrcLib) {
-            hit = tryLrcLib(targetTitle, cleanedArtist, durationMs, query, hasCustom, maxDurationDiffMs, requireArtistMatch);
-        }
-        return hit;
+        return best;
     }
 
     public static String buildSearchQuery(String rawTitle, String rawArtist) {
@@ -316,11 +348,23 @@ public final class OnlineLyricsHelper {
                 score -= 30;
             }
         }
+        // Penalize mismatched version tags (Live/Remix/DJ/伴奏/翻唱) so studio originals win.
+        String rawT = targetTitle == null ? "" : targetTitle.toLowerCase();
+        String rawC = candTitle == null ? "" : candTitle.toLowerCase();
+        for (String kw : VERSION_KEYWORDS) {
+            boolean inTarget = rawT.contains(kw);
+            boolean inCand = rawC.contains(kw);
+            if (inTarget != inCand) {
+                score -= 60;
+                break;
+            }
+        }
         if (targetDurationMs > 0 && candDurationMs > 0) {
             long diff = Math.abs(targetDurationMs - candDurationMs);
-            if (diff <= 3000) score += 50;
-            else if (diff <= 8000) score += 30;
-            else if (diff <= MAX_DURATION_DIFF_MS) score += 10;
+            if (diff <= 1500) score += 70;
+            else if (diff <= 3000) score += 50;
+            else if (diff <= 8000) score += 25;
+            else if (diff <= MAX_DURATION_DIFF_MS) score += 5;
             else if (diff <= maxDurationDiffMs) score += 0;
             else return -1;
         }
@@ -366,15 +410,24 @@ public final class OnlineLyricsHelper {
             Collections.sort(refs);
             for (int i = 0; i < Math.min(refs.size(), MAX_CANDIDATE_FETCHES); i++) {
                 ScoredRef ref = refs.get(i);
-                String lrcUrl = "https://music.163.com/api/song/lyric?os=pc&id=" + ref.id + "&lv=-1&kv=-1&tv=-1";
+                String lrcUrl = "https://music.163.com/api/song/lyric?os=pc&id=" + ref.id + "&lv=-1&kv=-1&tv=-1&yv=-1";
                 String lrcBody = httpGet(lrcUrl, "https://music.163.com/");
                 if (lrcBody == null) continue;
                 JSONObject lrcRoot = new JSONObject(lrcBody);
+                // Prefer word-by-word YRC converted to Enhanced LRC (<mm:ss.xx>word) when available.
+                JSONObject yrcObj = lrcRoot.optJSONObject("yrc");
+                if (yrcObj != null) {
+                    String yrcRaw = yrcObj.optString("lyric", "");
+                    String enhanced = LyricsParser.convertYrcToEnhancedLrc(yrcRaw);
+                    if (isValidText(enhanced)) {
+                        return new LyricCandidate(enhanced, ref.name, "NetEase·逐字", ref.score + 15, true);
+                    }
+                }
                 JSONObject lrcObj = lrcRoot.optJSONObject("lrc");
                 if (lrcObj == null) continue;
                 String lyric = lrcObj.optString("lyric", "");
                 if (!isValidText(lyric)) continue;
-                return new LyricCandidate(lyric.trim(), ref.name, "NetEase");
+                return new LyricCandidate(lyric.trim(), ref.name, "NetEase", ref.score, lyric.contains("["));
             }
             return null;
         } catch (Exception ignored) {
@@ -428,7 +481,7 @@ public final class OnlineLyricsHelper {
                 byte[] decoded = Base64.decode(b64, Base64.DEFAULT);
                 String content = new String(decoded, Charset.forName("UTF-8")).trim();
                 if (content.isEmpty()) continue;
-                return new LyricCandidate(content, ref.name.isEmpty() ? targetTitle : ref.name, "Kugou");
+                return new LyricCandidate(content, ref.name.isEmpty() ? targetTitle : ref.name, "Kugou", ref.score, content.contains("["));
             }
             return null;
         } catch (Exception ignored) {
@@ -483,7 +536,7 @@ public final class OnlineLyricsHelper {
                     lrc = android.text.Html.fromHtml(lrc).toString();
                 }
                 if (!isValidText(lrc)) continue;
-                return new LyricCandidate(lrc, ref.name, "QQ音樂");
+                return new LyricCandidate(lrc, ref.name, "QQ音樂", ref.score, lrc.contains("["));
             }
             return null;
         } catch (Throwable ignored) {
@@ -567,11 +620,11 @@ public final class OnlineLyricsHelper {
     private static LyricCandidate extractLrcLibCandidate(JSONObject obj, String fallbackTitle) {
         String synced = obj.optString("syncedLyrics", "");
         if (isValidText(synced)) {
-            return new LyricCandidate(synced.trim(), obj.optString("trackName", fallbackTitle), "LRCLIB");
+            return new LyricCandidate(synced.trim(), obj.optString("trackName", fallbackTitle), "LRCLIB", 210, true);
         }
         String plain = obj.optString("plainLyrics", "");
         if (isValidText(plain)) {
-            return new LyricCandidate(plain.trim(), obj.optString("trackName", fallbackTitle), "LRCLIB");
+            return new LyricCandidate(plain.trim(), obj.optString("trackName", fallbackTitle), "LRCLIB", 60, false);
         }
         return null;
     }
@@ -614,14 +667,14 @@ public final class OnlineLyricsHelper {
         }
     }
 
-    private static boolean saveLrcNextToAudio(String audioPath, String content) {
+    private static boolean saveLrcNextToAudio(String audioPath, String content, boolean overwriteExisting) {
         if (audioPath == null || audioPath.isEmpty()) return false;
         try {
             int dot = audioPath.lastIndexOf('.');
             int slash = audioPath.lastIndexOf(File.separatorChar);
             String base = dot > slash ? audioPath.substring(0, dot) : audioPath;
             File out = new File(base + ".lrc");
-            if (out.exists() && out.length() > 0L) return false;
+            if (!overwriteExisting && out.exists() && out.length() > 0L) return false;
             FileOutputStream fos = new FileOutputStream(out, false);
             fos.write(content.getBytes(Charset.forName("UTF-8")));
             fos.flush();

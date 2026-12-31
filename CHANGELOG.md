@@ -1,3 +1,76 @@
+## 3.33.261 (33561) — 2026-12-30
+- **接入逐字歌詞（YRC / Enhanced LRC）＋非常事態警告框新增「重配覆蓋」按鈕**：
+  - 將 V260 標記為 `VERIFIED` / `已驗收通過`。
+  - `LyricLine` / `LyricsParser` 支援 Enhanced LRC `<mm:ss.xx>` 與網易雲 YRC 逐字時間軸（含 `WordByWordLyricTest` 3 條 `@Test`），`OnlineLyricsHelper` 優先拉取並轉存逐字 `.lrc`。
+  - 全域補全非常事態警告框（`BATCH_LRC`）新增「重配覆蓋」按鈕，一鍵重新跨源匹配並覆寫現有 `.lrc`；「僅補缺詞」維持跳過已有 `.lrc`。
+
+## 3.33.260 (33560) — 2026-12-30
+- **歌詞跨源自動擇優與版本防錯配（支援手動重搜覆寫舊 `.lrc`）**：
+  - 將 V259 標記為 `VERIFIED` / `已驗收通過`。
+  - `OnlineLyricsHelper.java` 改為跨源自動評分擇優，加入版本詞差異懲罰（`-60`）與 `<=1.5s` 精確時長加分（`+70`）。
+  - 新增 `overwriteExisting` 多載：手動重搜直接覆寫舊錯誤 `.lrc`，後台自動搜與批量補齊維持不覆寫。
+
+## 3.33.259 (33559) — 2026-12-30
+- **消除返回前台唱片凍結卡頓**：
+  - 將 V258 標記為 `VERIFIED` / `已驗收通過`。
+  - 依錄屏 `1000212149.mp4` 修復 `MainActivity.onResume()`：現代手機（API ≥ 23 且非 `carLite`）不再 pause + 延遲 64ms，改為首幀立即續轉；舊車機 API ≤ 22 / `carLite` 延遲由 180ms 收斂至 96ms。
+  - `onResume()` 改為 `requestPlayerState(svcQueue == null || svcQueue.isEmpty())`，避免每次回前台跨進程序列化整份播放佇列。
+
+## 3.33.258 (33558) — 2026-12-30
+- **修復自動切歌重複播放開頭＋方案 A 居中羽化分隔線與統一柔光歌詞膠囊**：
+  - 將 V257 標記為 `VERIFIED` / `已驗收通過`（含 `EvaThemeViews.java` `import android.os.Build;` 修復）。
+  - `PlayerService.java` 兩處 `OnCompletionListener` 於 `crossfadeActive && nextPlayer != null` 時直接 `promoteNextPlayer(false)`，避免誤走 `next()` 從 `0:00` 重播開頭。
+  - `EvaThemeViews.java` 橫屏分隔線改為 `0.50w..0.86w` 居中羽化漸變細線；`SlantedLyricBarDrawable` 統一為橫豎屏對稱圓角柔光膠囊。
+
+## 3.33.257 (33557) — 2026-12-30
+- **修復反覆開啟 App 封面卡頓**：
+  - 將 V256 標記為 `VERIFIED` / `已驗收通過`。
+  - 同一封面 Bitmap 跳過重複 `BitmapShader` 建立、`setAmbientBlurSource` 與 `applyUiTheme()`；同曲重開不再重複觸發 AT 力場展開動畫。
+  - API ≤ 22 / `carLite` 的 `onResume` 延遲改為 `180ms`，幀間隔下限 `28ms`（約 35fps 穩幀），恢復單幀角度上限收緊為 `2.5°`。
+
+## 3.33.256 (33556) — 2026-12-30
+- **補齊 ECC 根證書（Sectigo E46 等 4 張）並強化 API 22 逐塊 PEM 解析**：
+  - 將 V255 標記為 `VERIFIED` / `已驗收通過`。
+  - `res/raw/lcl_extra_roots.pem` 去除 `#` 註解行並補齊 `Sectigo Root E46`、`USERTrust ECC`、`DigiCert G3`、`ISRG Root X2`（共 9 張純 PEM，11,947 bytes）。
+  - `AppUpdateManager.java` 改為逐塊解析 PEM 並記錄 `compatSslStatus`，避免 API 22 Conscrypt 靜默回退。
+
+## 3.33.255 (33555) — 2026-12-30
+- **補回車機預設音樂 Intent `DEFAULT` 類別（恢復桌面音樂圖示綁定）**：
+  - 將 V254 標記為 `VERIFIED` / `已驗收通過`。
+  - 於 `app/src/main/AndroidManifest.xml` 的 `.MainActivity` `MAIN`/`LAUNCHER` 與 `MAIN`/`APP_MUSIC` 兩組 `<intent-filter>` 補回 `<category android:name="android.intent.category.DEFAULT" />`。
+  - 溯源確認該設定僅曾套用在本機 `V170_car_default` 修正包，未回寫至 `V170` 原始基準包；全量 diff（`V170→V254`、`V230→V240`）確認其餘關鍵守護與方法均完整無遺失。
+
+## 3.33.254 (33554) — 2026-12-30
+- **車機橫屏右側視覺平衡：標題與歌詞統一置中並提升暗行對比度**：
+  - 將 V253 標記為 `VERIFIED` / `已驗收通過`。
+  - 依車機實拍 `1000212142.jpg` 將橫屏右側欄內曲名、副標、`LRC` 狀態列與滾動歌詞統一水平置中（消除右半側空曠感），當前行高亮條隨文字收緊居中。
+  - 提升非當前行歌詞透明度（`0.78/0.52/0.30` → `0.84/0.62/0.36`）增強暖色亮底可讀性。
+
+## 3.33.253 (33553) — 2026-12-30
+- **設定頁最終排序：`SECTOR 05 // 聽感引擎`、`SECTOR 06 // 死海文書` 壓軸**：
+  - 將 V252 標記為 `VERIFIED` / `已驗收通過`。
+  - 依確認調整為連續編號 `01–06` 且 `死海文書`（`carLite` 為 `運行記錄`）固定放最後。
+
+## 3.33.252 (33552) — 2026-12-30
+- **設定頁排版對齊：聽感引擎移至末尾並統一命名為 `SECTOR 06`**：
+  - 將 V251 標記為 `VERIFIED` / `已驗收通過`。
+  - 依實拍截圖 `1000212133.jpg` 將 `AUDIO // 聽感引擎` 從 `SECTOR 02` 與 `SECTOR 03` 之間移至 `SECTOR 05` 之後，統一命名為 `SECTOR 06 // 聽感引擎`，恢復 `SECTOR 01–06` 連續編號排版。
+
+## 3.33.251 (33551) — 2026-12-30
+- **聽感引擎 1.1：5 檔場景均衡器（EQ）＋ ISO 226:2023 小音量等響度補償**：
+  - 將 V250 標記為 `VERIFIED` / `已驗收通過`。
+  - 新增純 Java `audio/EqPresetCurve.java`（+5 `@Test`）：5 檔場景 EQ（原聲 / 駕駛抗噪 / 人聲清晰 / 低音澎湃 / 夜間溫潤）、`BassBoost` 強度聯動與 ISO 226 小音量高低頻補償曲線，自動線性插值至任意裝置頻段數。
+  - `PlayerService.java` 接入原生 `Equalizer` / `BassBoost`（零第三方庫、異常隔離）並新增 `ACTION_REFRESH_AUDIO_FX` 即時套用。
+  - `SettingsDrawerViewBuilder.java` 的 `AUDIO // 聽感引擎` 擴為 4 項，切換立即生效且不依賴歌曲標籤。
+
+## 3.33.250 (33550) — 2026-12-30
+- **聽感引擎 1.0：ReplayGain/R128 響度歸一化＋Gapless 無縫切歌＋余弦交叉淡入淡出**：
+  - 將 V242 標記為 `VERIFIED` / `已驗收通過`。
+  - 新增 `audio/ReplayGainParser.java`（+5 `@Test`）與零依賴檔頭讀取器 `audio/ReplayGainTagReader.java`（MP3 ID3v2 `TXXX`、FLAC/OGG/Opus Vorbis Comment），依 `-1.0 dBTP` 真峰值上限輸出安全線性音量與 `LoudnessEnhancer` 增益（上限 `+8 dB`）。
+  - 新增 `audio/TransitionEnvelope.java`（+5 `@Test`），實現余弦等功率交叉淡入淡出包絡（`cos/sin(t·π/2)`）與 Gapless 決策邏輯。
+  - `PlayerService.java` 接入 128 項響度 LRU、原生 `setNextMediaPlayer()` 無縫切歌與 `64ms` 余弦 Crossfade 預備/接管機制，切歌/暫停/釋放時安全清理 `nextPlayer` 與 `LoudnessEnhancer`。
+  - `PlaybackPrefs.java` 新增跨進程安全設定鍵（響度歸一化預設開、無縫切歌預設開、Crossfade 預設 `0s`）；`SettingsDrawerViewBuilder.java` 新增預設收起的 `AUDIO // 聽感引擎` 卡片。
+
 ## 3.33.242 (33542) — 2026-12-30
 - **合併「04 // 車機輕量協議」入頂部「駕駛夜航」預設**：
   - 將 V241 標記為 `VERIFIED` / `已驗收通過`。

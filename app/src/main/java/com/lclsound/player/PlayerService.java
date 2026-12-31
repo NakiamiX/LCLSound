@@ -18,6 +18,13 @@ import android.graphics.Bitmap;
 import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.MediaPlayer;
+import android.media.audiofx.BassBoost;
+import android.media.audiofx.Equalizer;
+import android.media.audiofx.LoudnessEnhancer;
+import com.lclsound.player.audio.EqPresetCurve;
+import com.lclsound.player.audio.ReplayGainParser;
+import com.lclsound.player.audio.ReplayGainTagReader;
+import com.lclsound.player.audio.TransitionEnvelope;
 import android.media.RemoteControlClient;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
@@ -64,6 +71,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     public static final String ACTION_CLEAR_FAVS = MediaTransportActions.ACTION_CLEAR_FAVS;
     public static final String ACTION_STOP_EXIT = MediaTransportActions.ACTION_STOP_EXIT;
     public static final String ACTION_REQUEST_STATE = MediaTransportActions.ACTION_REQUEST_STATE;
+    public static final String ACTION_REFRESH_AUDIO_FX = "com.lclsound.player.ACTION_REFRESH_AUDIO_FX";
     public static final String ACTION_SET_SLEEP_TIMER = MediaTransportActions.ACTION_SET_SLEEP_TIMER;
     public static final String ACTION_SET_COVER_OVERRIDE = MediaTransportActions.ACTION_SET_COVER_OVERRIDE;
     public static final String EXTRA_COVER_PATH = "cover_path";
@@ -148,6 +156,82 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     };
 
     private MediaPlayer player;
+    private MediaPlayer nextPlayer;
+    private boolean nextPrepared = false;
+    private int nextIndex = -1;
+    private String nextPath = "";
+    private float currentTrackVolume = 1.0f;
+    private float nextTrackVolume = 1.0f;
+    private boolean crossfadeActive = false;
+    private long crossfadeStartElapsedMs = 0L;
+    private int crossfadeDurationMs = 0;
+    private LoudnessEnhancer loudnessEnhancer;
+    private Equalizer eqEffect;
+    private BassBoost bassBoostEffect;
+    private int audioFxSessionId = -1;
+    private final java.util.LinkedHashMap<String, ReplayGainParser.GainResult> replayGainCache =
+            new java.util.LinkedHashMap<String, ReplayGainParser.GainResult>(64, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, ReplayGainParser.GainResult> eldest) {
+                    return size() > 128;
+                }
+            };
+    private final Runnable transitionMonitorRunnable = new Runnable() {
+        @Override public void run() {
+            if (player == null || !prepared) return;
+            try {
+                if (!player.isPlaying()) return;
+            } catch (IllegalStateException ignored) {
+                return;
+            }
+            int cfSec = PlaybackPrefs.getCrossfadeSeconds(PlayerService.this);
+            boolean gapless = PlaybackPrefs.isGaplessEnabled(PlayerService.this);
+            if (!gapless || cfSec <= 0 || playMode == MODE_REPEAT_ONE || sleepMode == SLEEP_END_OF_TRACK) {
+                if (crossfadeActive) cancelNextPlayer();
+                return;
+            }
+            int dur = 0;
+            int pos = 0;
+            try {
+                dur = player.getDuration();
+                pos = player.getCurrentPosition();
+            } catch (IllegalStateException ignored) {
+                return;
+            }
+            int cfMs = cfSec * 1000;
+            if (dur > cfMs + 1500) {
+                int remaining = dur - pos;
+                if (remaining <= cfMs + 2500 && nextPlayer == null) {
+                    prepareNextPlayerIfNeeded();
+                }
+                if (nextPrepared && nextPlayer != null && remaining <= cfMs) {
+                    if (!crossfadeActive) {
+                        crossfadeActive = true;
+                        crossfadeDurationMs = Math.max(1000, remaining);
+                        crossfadeStartElapsedMs = android.os.SystemClock.elapsedRealtime();
+                        try {
+                            nextPlayer.setVolume(0f, 0f);
+                            nextPlayer.start();
+                        } catch (IllegalStateException e) {
+                            logEvent("crossfade start err=" + e.getMessage());
+                            cancelNextPlayer();
+                            return;
+                        }
+                    }
+                    long elapsed = android.os.SystemClock.elapsedRealtime() - crossfadeStartElapsedMs;
+                    float t = TransitionEnvelope.clampProgress(elapsed / (float) crossfadeDurationMs);
+                    float outVol = TransitionEnvelope.outgoingVolume(t, currentTrackVolume);
+                    float inVol = TransitionEnvelope.incomingVolume(t, nextTrackVolume);
+                    try { player.setVolume(outVol, outVol); } catch (Exception ignored) {}
+                    try { nextPlayer.setVolume(inVol, inVol); } catch (Exception ignored) {}
+                    if (t >= 1.0f) {
+                        promoteNextPlayer(false);
+                        return;
+                    }
+                }
+            }
+            saveHandler.postDelayed(this, 64L);
+        }
+    };
     private ArrayList<String> paths = new ArrayList<>();
     private String lastStartedPath = "";
     private int trackRepeatCount = 0;
@@ -268,12 +352,17 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         playbackTickersActive = true;
         saveHandler.postDelayed(progressSaver, 3000L);
         saveHandler.postDelayed(listenTrackerRunnable, 2000L);
+        saveHandler.removeCallbacks(transitionMonitorRunnable);
+        if (PlaybackPrefs.isGaplessEnabled(this) && PlaybackPrefs.getCrossfadeSeconds(this) > 0) {
+            saveHandler.postDelayed(transitionMonitorRunnable, 250L);
+        }
     }
 
     /** Stops playback-only periodic work and resets the listen timer baseline. */
     private void stopPlaybackTickers() {
         saveHandler.removeCallbacks(progressSaver);
         saveHandler.removeCallbacks(listenTrackerRunnable);
+        saveHandler.removeCallbacks(transitionMonitorRunnable);
         playbackTickersActive = false;
         listenLastTickElapsedMs = android.os.SystemClock.elapsedRealtime();
     }
@@ -551,6 +640,12 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             } else if (ACTION_SET_SLEEP_TIMER.equals(action)) {
                 int mode = intent.getIntExtra("mode", SLEEP_OFF);
                 setSleepTimerMode(mode);
+            } else if (ACTION_REFRESH_AUDIO_FX.equals(action)) {
+                if (player != null && prepared) {
+                    applyTrackLoudness(player, currentPath, true);
+                    try { player.setVolume(currentTrackVolume, currentTrackVolume); } catch (Throwable ignored) {}
+                    curVolume = currentTrackVolume;
+                }
             } else if (ACTION_REQUEST_STATE.equals(action)) {
                 boolean wantQueue = intent.getBooleanExtra("includeQueue", false);
                 sendState(wantQueue);
@@ -1361,11 +1456,14 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                     PlaybackPrefs.setUserPaused(PlayerService.this, false);
                     acquireWakeLock();
                     try {
-                        mp.setVolume(1.0f, 1.0f);
+                        applyTrackLoudness(mp, currentPath, true);
+                        mp.setVolume(currentTrackVolume, currentTrackVolume);
+                        curVolume = currentTrackVolume;
                         mp.start();
                         mpState = MP_STARTED;
                         pendingPlay = false;
                         startPlaybackTickers();
+                        prepareNextPlayerIfNeeded();
                         update("同調輸出中");
                     } catch (IllegalStateException e) {
                         pendingPlay = false;
@@ -1411,6 +1509,13 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                         logEvent("repeatOne restart err=" + e.getMessage() + " fallback=playAt");
                         playAt(index, 0, true);
                     }
+                } else if (crossfadeActive && nextPlayer != null) {
+                    // Outgoing track finished before crossfade ramp hit 1.0: adopt already-playing nextPlayer instead of restarting from 0:00.
+                    promoteNextPlayer(false);
+                } else if (nextPrepared && nextPlayer != null && !crossfadeActive
+                        && PlaybackPrefs.isGaplessEnabled(PlayerService.this)
+                        && PlaybackPrefs.getCrossfadeSeconds(PlayerService.this) <= 0) {
+                    promoteNextPlayer(true);
                 } else {
                     next();
                 }
@@ -1569,6 +1674,277 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         }
     }
 
+    private ReplayGainParser.GainResult getOrReadGain(String trackPath) {
+        if (trackPath == null || trackPath.isEmpty()) return ReplayGainParser.GainResult.identity();
+        if (!PlaybackPrefs.isLoudnessNormEnabled(this)) return ReplayGainParser.GainResult.identity();
+        synchronized (replayGainCache) {
+            ReplayGainParser.GainResult cached = replayGainCache.get(trackPath);
+            if (cached != null) return cached;
+        }
+        ReplayGainParser.GainResult parsed = ReplayGainTagReader.readTrackGain(trackPath);
+        synchronized (replayGainCache) {
+            replayGainCache.put(trackPath, parsed);
+        }
+        return parsed;
+    }
+
+    private void applyTrackLoudness(MediaPlayer mp, String trackPath, boolean isCurrent) {
+        ReplayGainParser.GainResult g = getOrReadGain(trackPath);
+        if (isCurrent) {
+            currentTrackVolume = g.linearVolume;
+            releaseLoudnessEnhancer();
+            if (mp != null && g.boostMillibels > 0) {
+                try {
+                    loudnessEnhancer = new LoudnessEnhancer(mp.getAudioSessionId());
+                    loudnessEnhancer.setTargetGain(g.boostMillibels);
+                    loudnessEnhancer.setEnabled(true);
+                } catch (Throwable t) {
+                    releaseLoudnessEnhancer();
+                }
+            }
+            applyAudioEffects(mp);
+        } else {
+            nextTrackVolume = g.linearVolume;
+        }
+    }
+
+    private void applyAudioEffects(MediaPlayer mp) {
+        if (mp == null) return;
+        int preset = PlaybackPrefs.getEqPreset(this);
+        boolean iso226 = PlaybackPrefs.isIso226LoudnessEnabled(this);
+        if (!EqPresetCurve.needsEffect(preset, iso226)) {
+            releaseEqEffects();
+            return;
+        }
+        int sid;
+        try {
+            sid = mp.getAudioSessionId();
+        } catch (Throwable t) {
+            return;
+        }
+        if (sid <= 0) return;
+        if (audioFxSessionId != sid) {
+            releaseEqEffects();
+            audioFxSessionId = sid;
+        }
+        try {
+            if (eqEffect == null) {
+                eqEffect = new Equalizer(0, sid);
+            }
+            short numBands = eqEffect.getNumberOfBands();
+            short[] range = eqEffect.getBandLevelRange();
+            short[] levels = EqPresetCurve.computeDeviceBands(preset, iso226, numBands, range[0], range[1]);
+            for (short b = 0; b < levels.length; b++) {
+                eqEffect.setBandLevel(b, levels[b]);
+            }
+            eqEffect.setEnabled(true);
+        } catch (Throwable t) {
+            logEvent("eq init err=" + t.getClass().getSimpleName());
+            Equalizer oldEq = eqEffect;
+            eqEffect = null;
+            if (oldEq != null) try { oldEq.release(); } catch (Throwable ignored) {}
+        }
+        try {
+            short strength = EqPresetCurve.bassBoostStrength(preset, iso226);
+            if (strength > 0) {
+                if (bassBoostEffect == null) {
+                    bassBoostEffect = new BassBoost(0, sid);
+                }
+                if (bassBoostEffect.getStrengthSupported()) {
+                    bassBoostEffect.setStrength(strength);
+                }
+                bassBoostEffect.setEnabled(true);
+            } else if (bassBoostEffect != null) {
+                bassBoostEffect.setEnabled(false);
+            }
+        } catch (Throwable t) {
+            logEvent("bassBoost init err=" + t.getClass().getSimpleName());
+            BassBoost oldBb = bassBoostEffect;
+            bassBoostEffect = null;
+            if (oldBb != null) try { oldBb.release(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private void releaseEqEffects() {
+        audioFxSessionId = -1;
+        Equalizer eq = eqEffect;
+        eqEffect = null;
+        if (eq != null) {
+            try { eq.release(); } catch (Throwable ignored) {}
+        }
+        BassBoost bb = bassBoostEffect;
+        bassBoostEffect = null;
+        if (bb != null) {
+            try { bb.release(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private void releaseLoudnessEnhancer() {
+        LoudnessEnhancer le = loudnessEnhancer;
+        loudnessEnhancer = null;
+        if (le != null) {
+            try { le.release(); } catch (Throwable ignored) {}
+        }
+        releaseEqEffects();
+    }
+
+    private void cancelNextPlayer() {
+        crossfadeActive = false;
+        crossfadeDurationMs = 0;
+        nextPrepared = false;
+        nextIndex = -1;
+        nextPath = "";
+        saveHandler.removeCallbacks(transitionMonitorRunnable);
+        MediaPlayer cur = player;
+        if (cur != null) {
+            try { cur.setNextMediaPlayer(null); } catch (Throwable ignored) {}
+        }
+        MediaPlayer np = nextPlayer;
+        nextPlayer = null;
+        if (np != null) {
+            try { np.reset(); } catch (Throwable ignored) {}
+            try { np.release(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private void prepareNextPlayerIfNeeded() {
+        boolean gapless = PlaybackPrefs.isGaplessEnabled(this);
+        int cfMs = PlaybackPrefs.getCrossfadeSeconds(this) * 1000;
+        if (!gapless || sleepMode == SLEEP_END_OF_TRACK || playMode == MODE_REPEAT_ONE) return;
+        final int candidateIdx = peekNextIndex();
+        if (candidateIdx < 0 || candidateIdx == index || candidateIdx >= paths.size()) return;
+        final String candidatePath = paths.get(candidateIdx);
+        File f = new File(candidatePath);
+        if (!f.isFile() || !f.canRead()) return;
+        if (nextPlayer != null && candidateIdx == nextIndex && candidatePath.equals(nextPath)) return;
+
+        cancelNextPlayer();
+        final int gen = playerGeneration;
+        try {
+            final MediaPlayer np = new MediaPlayer();
+            nextPlayer = np;
+            nextIndex = candidateIdx;
+            nextPath = candidatePath;
+            nextPrepared = false;
+            np.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
+            np.setAudioStreamType(AudioManager.STREAM_MUSIC);
+            np.setDataSource(candidatePath);
+            np.setOnPreparedListener(mp -> {
+                if (gen != playerGeneration || mp != nextPlayer) {
+                    try { mp.release(); } catch (Throwable ignored) {}
+                    return;
+                }
+                nextPrepared = true;
+                applyTrackLoudness(mp, candidatePath, false);
+                mp.setVolume(cfMs > 0 ? 0f : nextTrackVolume, cfMs > 0 ? 0f : nextTrackVolume);
+                if (player != null && TransitionEnvelope.shouldArmGapless(
+                        gapless, cfMs, playMode == MODE_REPEAT_ONE, sleepMode == SLEEP_END_OF_TRACK, index, candidateIdx)) {
+                    try {
+                        player.setNextMediaPlayer(mp);
+                    } catch (Throwable t) {
+                        logEvent("setNextMediaPlayer err=" + t.getMessage());
+                    }
+                }
+            });
+            np.setOnErrorListener((mp, what, extra) -> {
+                if (mp == nextPlayer) cancelNextPlayer();
+                return true;
+            });
+            np.prepareAsync();
+        } catch (Throwable t) {
+            logEvent("prepareNext err=" + t.getMessage());
+            cancelNextPlayer();
+        }
+    }
+
+    private void promoteNextPlayer(boolean fromGaplessCompletion) {
+        MediaPlayer old = player;
+        MediaPlayer incoming = nextPlayer;
+        int promotedIdx = nextIndex;
+        String promotedPath = nextPath;
+        float promotedVol = nextTrackVolume;
+
+        if (incoming == null || promotedIdx < 0 || promotedIdx >= paths.size()) {
+            cancelNextPlayer();
+            next();
+            return;
+        }
+        nextPlayer = null;
+        nextPrepared = false;
+        nextIndex = -1;
+        nextPath = "";
+        crossfadeActive = false;
+        saveHandler.removeCallbacks(transitionMonitorRunnable);
+
+        if (old != null) {
+            try { old.setNextMediaPlayer(null); } catch (Throwable ignored) {}
+            try { old.reset(); } catch (Throwable ignored) {}
+            try { old.release(); } catch (Throwable ignored) {}
+        }
+
+        if (playMode == MODE_SHUFFLE && !shuffleOrder.isEmpty() && shuffleCursor + 1 < shuffleOrder.size()
+                && shuffleOrder.get(shuffleCursor + 1) == promotedIdx) {
+            shuffleCursor++;
+        }
+        if (promotedIdx != index) pushPlayHistory(index);
+        index = promotedIdx;
+        currentPath = promotedPath;
+        currentTitle = new File(promotedPath).getName();
+        trackRepeatCount = 0;
+        player = incoming;
+        final int gen = ++playerGeneration;
+        prepared = true;
+        mpState = MP_STARTED;
+        currentTrackVolume = promotedVol;
+        curVolume = promotedVol;
+        applyTrackLoudness(incoming, promotedPath, true);
+        try { incoming.setVolume(currentTrackVolume, currentTrackVolume); } catch (Throwable ignored) {}
+        if (!playingTempList) PlaybackPrefs.saveQueue(this, paths, index);
+
+        incoming.setOnCompletionListener(mp -> {
+            if (gen != playerGeneration || mp != player || !prepared) return;
+            if (sleepMode == SLEEP_END_OF_TRACK) {
+                executeSleepShutdown();
+                return;
+            }
+            if (playMode == MODE_REPEAT_ONE) {
+                try {
+                    trackRepeatCount++;
+                    mp.seekTo(0);
+                    mp.start();
+                    mpState = MP_STARTED;
+                    PlaybackPrefs.savePlayback(PlayerService.this, currentPath, 0);
+                    startPlaybackTickers();
+                    sendState();
+                } catch (IllegalStateException e) {
+                    playAt(index, 0, true);
+                }
+            } else if (crossfadeActive && nextPlayer != null) {
+                // Outgoing track finished mid-crossfade: promote already-playing nextPlayer to avoid replaying its intro.
+                promoteNextPlayer(false);
+            } else if (nextPrepared && nextPlayer != null && !crossfadeActive
+                    && PlaybackPrefs.isGaplessEnabled(PlayerService.this)
+                    && PlaybackPrefs.getCrossfadeSeconds(PlayerService.this) <= 0) {
+                promoteNextPlayer(true);
+            } else {
+                next();
+            }
+        });
+        incoming.setOnErrorListener((mp, what, extra) -> {
+            if (gen != playerGeneration || mp != player) return true;
+            cancelNextPlayer();
+            next();
+            return true;
+        });
+
+        PlaybackPrefs.savePlayback(this, currentPath, 0);
+        startPlaybackTickers();
+        prepareNextPlayerIfNeeded();
+        logEvent("promoteNext " + (fromGaplessCompletion ? "gapless" : "crossfade") + " idx=" + index);
+        update("同調輸出中");
+        sendState();
+    }
+
     private void logEvent(String msg) {
         PlaybackPrefs.appendLifecycleLog(this, TAG, msg);
     }
@@ -1577,6 +1953,8 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         stopPlaybackTickers();
         playerGeneration++;
         cancelFade();
+        cancelNextPlayer();
+        releaseLoudnessEnhancer();
         if (errorSkipRunnable != null) {
             saveHandler.removeCallbacks(errorSkipRunnable);
             errorSkipRunnable = null;

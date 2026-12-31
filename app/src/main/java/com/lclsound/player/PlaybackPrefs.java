@@ -794,4 +794,53 @@ public final class PlaybackPrefs {
         CoverRollStore store = CoverRollStore.getInstance(ctx);
         if (store != null) store.setCoverDisplayMode(safe);
     }
+
+    // === V250 Audio Engine 1.0 (cross-process safe via shared SQLite config) ===
+    private static final String KEY_LOUDNESS_NORM_ENABLED = "audio_loudness_norm_enabled";
+    private static final String KEY_GAPLESS_ENABLED = "audio_gapless_enabled";
+    private static final String KEY_CROSSFADE_SECONDS = "audio_crossfade_seconds";
+
+    public static boolean isLoudnessNormEnabled(Context ctx) {
+        return getSharedConfigBool(ctx, KEY_LOUDNESS_NORM_ENABLED, true);
+    }
+
+    public static void setLoudnessNormEnabled(Context ctx, boolean enabled) {
+        setSharedConfigBool(ctx, KEY_LOUDNESS_NORM_ENABLED, enabled);
+    }
+
+    public static boolean isGaplessEnabled(Context ctx) {
+        return getSharedConfigBool(ctx, KEY_GAPLESS_ENABLED, true);
+    }
+
+    public static void setGaplessEnabled(Context ctx, boolean enabled) {
+        setSharedConfigBool(ctx, KEY_GAPLESS_ENABLED, enabled);
+    }
+
+    public static int getCrossfadeSeconds(Context ctx) {
+        return getSharedConfigInt(ctx, KEY_CROSSFADE_SECONDS, 0, 0, 10);
+    }
+
+    public static void setCrossfadeSeconds(Context ctx, int seconds) {
+        setSharedConfigInt(ctx, KEY_CROSSFADE_SECONDS, seconds, 0, 10);
+    }
+
+    // === V251 Audio Engine 1.1: Native 5-band EQ & ISO 226:2023 Loudness Compensation ===
+    private static final String KEY_EQ_PRESET = "audio_eq_preset";
+    private static final String KEY_ISO226_LOUDNESS = "audio_iso226_loudness_enabled";
+
+    public static int getEqPreset(Context ctx) {
+        return getSharedConfigInt(ctx, KEY_EQ_PRESET, 0, 0, 4);
+    }
+
+    public static void setEqPreset(Context ctx, int preset) {
+        setSharedConfigInt(ctx, KEY_EQ_PRESET, preset, 0, 4);
+    }
+
+    public static boolean isIso226LoudnessEnabled(Context ctx) {
+        return getSharedConfigBool(ctx, KEY_ISO226_LOUDNESS, false);
+    }
+
+    public static void setIso226LoudnessEnabled(Context ctx, boolean enabled) {
+        setSharedConfigBool(ctx, KEY_ISO226_LOUDNESS, enabled);
+    }
 }
