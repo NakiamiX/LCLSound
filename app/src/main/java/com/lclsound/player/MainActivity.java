@@ -1020,13 +1020,15 @@ public class MainActivity extends Activity {
                                 Math.round(w * 0.94f), mBotP);
                     }
                 } else if (isFloat && !ultraShortSplit) {
-                    int mRight = Math.min(Math.round(w * 0.955f), w - pR - Math.round(14f * dpLocal));
+                    boolean wideLand = (w >= h * 1.9f);
+                    int mLeft = Math.round(w * (wideLand ? 0.44f : 0.415f));
+                    int mRight = Math.min(Math.round(w * (wideLand ? 0.90f : 0.935f)), w - pR - Math.round(14f * dpLocal));
                     int mTop = foldTriLand
                             ? Math.max(Math.round(h * 0.195f), pT + Math.round(14f * dpLocal))
                             : Math.max(Math.round(h * 0.155f), pT + Math.round(10f * dpLocal));
                     int mBot = Math.round(h * (foldTriLand ? 0.405f : 0.395f));
                     computedMidBot = mBot;
-                    layoutExact(midPanel, Math.round(w * 0.415f), mTop, mRight, mBot);
+                    layoutExact(midPanel, mLeft, mTop, mRight, mBot);
                 } else {
                     computedMidBot = Math.round(h * 0.730f);
                     midPanel.layout(Math.round(w * 0.345f), Math.round(h * 0.220f),
@@ -1055,15 +1057,17 @@ public class MainActivity extends Activity {
                             Math.round(w * 0.970f), Math.round(h * 0.735f));
                 } else if (isFloat) {
                     if (rightPanel.getVisibility() != View.VISIBLE) rightPanel.setVisibility(View.VISIBLE);
-                    int rRight = Math.min(Math.round(w * 0.955f), w - pR - Math.round(14f * dpLocal));
+                    boolean wideLand = (w >= h * 1.9f);
+                    int rLeft = Math.round(w * (wideLand ? 0.44f : 0.415f));
+                    int rRight = Math.min(Math.round(w * (wideLand ? 0.90f : 0.935f)), w - pR - Math.round(14f * dpLocal));
                     if (ultraShortSplit) {
                         int rTopL = Math.max(Math.round(h * 0.180f), pT + Math.round(44f * dpLocal));
                         int rBotL = Math.max(rTopL + Math.round(40f * dpLocal), pDockTop - Math.round(8f * dpLocal));
-                        layoutExact(rightPanel, Math.round(w * 0.415f), rTopL, rRight, rBotL);
+                        layoutExact(rightPanel, rLeft, rTopL, rRight, rBotL);
                     } else {
                         int rBotL = narrowDock ? Math.min(Math.round(h * 0.675f), pDockTop - Math.round(6f * dpLocal)) : Math.round(h * 0.735f);
                         int rTopL = Math.min(rBotL, Math.max(Math.round(h * 0.414f), computedMidBot + Math.round(4f * dpLocal)));
-                        layoutExact(rightPanel, Math.round(w * 0.415f), rTopL, rRight, rBotL);
+                        layoutExact(rightPanel, rLeft, rTopL, rRight, rBotL);
                     }
                 } else {
                     rightPanel.layout(Math.round(w * 0.665f), Math.round(h * 0.27f),

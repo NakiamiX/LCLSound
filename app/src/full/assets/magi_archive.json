@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.261",
-  "currentVersionCode": 33561,
+  "currentVersion": "3.33.262",
+  "currentVersionCode": 33562,
   "integrity": {
     "expectedVersions": 192,
     "expectedFixes": 274,
@@ -66,18 +66,31 @@
       "3.33.253",
       "3.33.254"
     ],
-    "crc32": "0EFDEFA3",
-    "versionCount": 199,
-    "fixCount": 282,
+    "crc32": "9B54105C",
+    "versionCount": 200,
+    "fixCount": 283,
     "timelineCount": 114,
-    "canonicalBytes": 328312
+    "canonicalBytes": 329256
   },
   "versions": [
+    {
+      "version": "3.33.262",
+      "versionCode": 33562,
+      "date": "2026-12-31",
+      "status": "RELEASED",
+      "title": "V262 橫屏雙端比例統一：車機封面留白舒展＋手機寬屏封面歌詞居中聚攏",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "依雙端實拍（1000212168.jpg 手機 / 1000212160.jpg 車機）調整 EvaThemeViews：altLandNoTopBar 下 landScale 0.335f→0.295f、bracketPad 6dp→14dp、leftZoneStart 10dp→24dp，消除車機左上貼邊局促感。",
+        "寬屏橫屏（w/h >= 1.9）封面中心適度右移至 0.25w，MainActivity 右側 midPanel/rightPanel 收攏至 0.44w..0.90w（車機維持 0.415w..0.935w），讓封面與歌詞成為緊湊平衡的整體。",
+        "中間羽化分隔線同步跟隨右欄中軸居中對齊。"
+      ]
+    },
     {
       "version": "3.33.261",
       "versionCode": 33561,
       "date": "2026-12-30",
-      "status": "RELEASED",
+      "status": "VERIFIED",
       "title": "V261 接入逐字歌詞（YRC / Enhanced LRC）＋非常事態警告框新增「重配覆蓋」按鈕",
       "contributor": "訓練員／Gemini・哈基米貓娘",
       "items": [
@@ -3328,6 +3341,13 @@
     }
   ],
   "fixes": [
+    {
+      "id": "FIX-V262-01",
+      "version": "3.33.262",
+      "title": "車機橫屏封面左上貼邊，手機超寬屏封面與歌詞相距過遠",
+      "detail": "調整 altLandNoTopBar 封面縮放與邊距（0.295f / 14dp / 24dp），並對 w/h>=1.9 寬屏將封面右移與右欄收攏至 0.44w..0.90w，羽化分隔線同步居中。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
     {
       "id": "FIX-V261-01",
       "version": "3.33.261",
@@ -6647,8 +6667,8 @@
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.261",
-    "versionCode": 33561,
+    "currentVersion": "3.33.262",
+    "versionCode": 33562,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {

@@ -1,3 +1,9 @@
+## 3.33.262 (33562) — 2026-12-31
+- **橫屏雙端比例統一（車機封面留白舒展＋手機寬屏封面歌詞居中聚攏）**：
+  - 將 V261 標記為 `VERIFIED` / `已驗收通過`。
+  - `EvaThemeViews.java`：`altLandNoTopBar` 下 `landScale` `0.335f→0.295f`、`bracketPad` `6dp→14dp`、`leftZoneStart` `10dp→24dp`；寬屏（`w/h >= 1.9`）封面中心適度右移。
+  - `MainActivity.java` 與羽化分隔線同步依 `w/h >= 1.9` 收攏至 `0.44w..0.90w`（車機 `0.415w..0.935w`）。
+
 ## 3.33.261 (33561) — 2026-12-30
 - **接入逐字歌詞（YRC / Enhanced LRC）＋非常事態警告框新增「重配覆蓋」按鈕**：
   - 將 V260 標記為 `VERIFIED` / `已驗收通過`。

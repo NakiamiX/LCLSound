@@ -1390,11 +1390,16 @@ public final class EvaThemeViews {
                 }
             }
 
-            // V258 Scheme A: centered feathered gradient hairline separating track header & lyrics
+            // V258 Scheme A + V262 adaptive centering matching midPanel/rightPanel bounds
             if (!portrait && !hideMidDivider) {
+                boolean wideLand = (w >= h * 1.9f);
+                float rpLeft = w * (wideLand ? 0.44f : 0.415f);
+                float rpRight = w * (wideLand ? 0.90f : 0.935f);
+                float rpMid = (rpLeft + rpRight) * 0.5f;
+                float halfDiv = Math.min((rpRight - rpLeft) * 0.34f, w * 0.18f);
                 float divY = h * 0.402f;
-                float divLeft = w * 0.50f;
-                float divRight = w * 0.86f;
+                float divLeft = rpMid - halfDiv;
+                float divRight = rpMid + halfDiv;
                 int dr = isUnit02 ? 255 : (isUnit00 ? 120 : 210);
                 int dg = isUnit02 ? 120 : (isUnit00 ? 205 : 225);
                 int db = isUnit02 ? 115 : (isUnit00 ? 250 : 255);
@@ -2214,10 +2219,11 @@ public final class EvaThemeViews {
                         ? (h * 0.790f - 6f * dp)
                         : (h * ((narrowDock && !ultraShortSplit) ? 0.635f : (ultraShortSplit ? 0.680f : 0.768f)) - 8f * dp);
             float availH = Math.max(64f * dp, bottomLimit - topLimit);
-            float bracketPad = (ultraShortSplit || compactPortraitSplit || altLandNoTopBar) ? 6f * dp : 10f * dp;
+            boolean wideLandDisc = !portrait && (w >= h * 1.9f);
+            float bracketPad = altLandNoTopBar ? 14f * dp : ((ultraShortSplit || compactPortraitSplit) ? 6f * dp : 10f * dp);
             float maxR = Math.max(32f * dp, availH * 0.5f - bracketPad);
-            float leftZoneStart = safeLeft + 10f * dp;
-            float leftZoneEnd = w * 0.415f - 18f * dp;
+            float leftZoneStart = safeLeft + (altLandNoTopBar ? 24f * dp : 10f * dp);
+            float leftZoneEnd = w * (wideLandDisc ? 0.43f : 0.415f) - 18f * dp;
             if (altLandNoTopBar) {
                 float maxRByWidth = Math.max(32f * dp, (leftZoneEnd - leftZoneStart) * 0.5f);
                 maxR = Math.min(maxR, maxRByWidth);
@@ -2225,7 +2231,7 @@ public final class EvaThemeViews {
             boolean widePortraitFold = portrait && ((float) w / h) >= 0.65f;
             float pHF = compactPortraitSplit ? 0.158f : (widePortraitFold ? 0.178f : 0.176f);
             float pWF = compactPortraitSplit ? 0.280f : (widePortraitFold ? 0.285f : 0.345f);
-            float landScale = altLandNoTopBar ? 0.335f : 0.276f;
+            float landScale = altLandNoTopBar ? 0.295f : 0.276f;
             float baseR = portrait ? Math.min(w * pWF, h * pHF) : h * ((narrowDock && ultraShortSplit) ? 0.215f : (ultraShortSplit ? 0.245f : landScale));
             float outerR = Math.min(baseR, maxR);
             float brSafe = outerR + bracketPad;
@@ -2237,10 +2243,13 @@ public final class EvaThemeViews {
             float cy = (minCy <= maxCy)
                     ? Math.max(minCy, Math.min(maxCy, targetCy))
                     : (topLimit + bottomLimit) * 0.5f;
+            float targetLandCx = wideLandDisc
+                    ? Math.min(leftZoneEnd - brSafe, Math.max((leftZoneStart + leftZoneEnd) * 0.5f, w * 0.25f))
+                    : (leftZoneStart + leftZoneEnd) * 0.5f;
             float cx = portrait
                     ? w * 0.50f
                     : (altLandNoTopBar
-                        ? Math.max(safeLeft + brSafe + 8f * dp, (leftZoneStart + leftZoneEnd) * 0.5f)
+                        ? Math.max(safeLeft + brSafe + 12f * dp, targetLandCx)
                         : Math.max(safeLeft + brSafe + 12f * dp, w * 0.205f));
             float dirtyPad = brSafe + 24f * dp;
             lastDiscLeft = Math.max(0, (int) Math.floor(cx - dirtyPad));
