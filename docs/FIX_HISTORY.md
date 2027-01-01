@@ -4,7 +4,13 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
-| `FIX-V266-01` | 搶佔殘留、劃卡未重置前景標記、跨重啟髒值、`MP_PREPARING` 誤寫暫停、缺斷連暫停 | `3.33.266` | 5 項邊界 Bug 一次收口，含 `clearUiForegroundSnapshot` 與 `ACTION_AUDIO_BECOMING_NOISY`。 | 待本地 Gradle 驗收 | `code_audit_v265` |
+| `FIX-V272-01` | 探針僅取首個前景進程易漏判且未過濾 `:playback` 進程 | `3.33.272` | 遍歷全部 `IMPORTANCE_FOREGROUND`，排除 `com.syu.ms` 與 `:playback`，補充首 tick 日誌。 | 待本地 Gradle 驗收 | `code_audit_v271` |
+| `FIX-V271-01` | `carLite` 焦點恢復探針改用實機驗證 FYT 包名並提速 | `3.33.271` | 顯式匹配 `com.syu.bt`、`com.syu.us`、`com.android.launcher4`，間隔 `1.5s`。 | 已驗收通過 | `adb_probe_fyt_v268` |
+| `FIX-V270-01` | 車機退出藍牙回桌面後不補發 `AUDIOFOCUS_GAIN` 無法自動續播 | `3.33.270` | `carLite`（API<=22）暫掛期間每 `2.5s` 檢測前台進程與 `isMusicActive()`，退回桌面即主動 `requestFocusAndStart()`。 | 已驗收通過 | `user_request_carlite_bt_auto_resume` |
+| `FIX-V269-01` | 藍牙暫掛 `change=-2` 後不補發 `GAIN`，切回 LCL 因 `hasPlayer=true` 跳過續播 | `3.33.269` | `ACTION_AUTO_RESUME` 與 `ACTION_REQUEST_STATE(fg)` 對焦點暫掛播放器主動 `requestFocusAndStart()`。 | 已驗收通過 | `1000212189.jpg`, `1000212191.jpg` |
+| `FIX-V268-01` | 切開車機藍牙板塊再切回 LCL 無聲、方向盤按鍵失效 | `3.33.268` | 前台切回且在播時重申焦點、重奪方向盤控制權並恢復音量；`AUDIOFOCUS_GAIN` 同步重奪按鍵。 | 已驗收通過 | `user_report_bt_switch_silent` |
+| `FIX-V267-01` | 車機 API 22 下載完成後自動安裝彈出「解析失敗」 | `3.33.267` | API `< 24` 優先寫入 `externalCacheDir/updates` 並對 APK 與父目錄設為可讀可執行；API `>= 24` 維持不變。 | 已驗收通過 | `user_report_api22_parse_error` |
+| `FIX-V266-01` | 搶佔殘留、劃卡未重置前景標記、跨重啟髒值、`MP_PREPARING` 誤寫暫停、缺斷連暫停 | `3.33.266` | 5 項邊界 Bug 一次收口，含 `clearUiForegroundSnapshot` 與 `ACTION_AUDIO_BECOMING_NOISY`。 | 已驗收通過 | `code_audit_v265` |
 | `FIX-V265-01` | 車機倒車後視鏡暫停後不續播且切回桌面 | `3.33.265` | 記錄 `wasUiRecentlyForeground` 與 180 秒 `AUDIOFOCUS_LOSS` 恢復視窗；`AUDIOFOCUS_GAIN` 自動續播並按原狀態拉回前台。 | 已驗收通過 | `user_report_reverse_camera` |
 | `FIX-V264-01` | 車機 `AUDIOFOCUS_LOSS` 誤寫 `userPaused`、點火未區分前背景、切回丟首包閃字 | `3.33.264` | 搶佔不寫 `userPaused`；新增 `ui_in_foreground`＋`USER_PRESENT`；先註冊 `stateReceiver` 並移除閃字；附加 GPS 對時提示。 | 已驗收通過 | `code_audit_v263` |
 | `FIX-V263-01` | 車機 API 22 檢測更新成功但下載反覆 `SSL handshake timed out` | `3.33.263` | 新增 `Tls12CompatSocketFactory`、逾時 `30s/45s`、`Connection: close`、同 hop 重試與 `[host #hop]` 診斷，彈窗說明區防裁切。 | 已驗收通過 | `1000212169.jpg` |

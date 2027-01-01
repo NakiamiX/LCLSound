@@ -404,9 +404,14 @@ public class MainActivity extends Activity {
     }
 
     private void requestPlayerState(boolean includeQueue) {
+        requestPlayerState(includeQueue, false);
+    }
+
+    private void requestPlayerState(boolean includeQueue, boolean fromForeground) {
         Intent i = new Intent(this, PlayerService.class);
         i.setAction(PlayerService.ACTION_REQUEST_STATE);
         i.putExtra("includeQueue", includeQueue);
+        if (fromForeground) i.putExtra("fromForeground", true);
         sendPlayerCmd(i);
     }
 
@@ -7039,7 +7044,7 @@ public class MainActivity extends Activity {
             discView.resetRotationClock();
         }
         // Only serialize the full queue across Binder IPC if we don't have it loaded yet.
-        requestPlayerState(svcQueue == null || svcQueue.isEmpty());
+        requestPlayerState(svcQueue == null || svcQueue.isEmpty(), true);
         uiHandler.removeCallbacks(uiTicker);
         uiHandler.removeCallbacks(lyricDeleteHoldTask);
         pendingResumeSpinRunnable = () -> {

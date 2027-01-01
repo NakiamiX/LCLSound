@@ -288,9 +288,14 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     private static final long BRING_FRONT_COOLDOWN_MS = 5000L;
     private static final long BRING_FRONT_DELAY_MS = 1500L;
     private static final long FOCUS_LOSS_AUTO_RESUME_WINDOW_MS = 180_000L;
+    private static final long CAR_FOCUS_PROBE_INTERVAL_MS = 1500L;
     private long lastPermFocusLossElapsedMs = 0L;
     private boolean permFocusLossWasPlaying = false;
     private boolean wasUiFrontBeforeFocusLoss = false;
+    private Runnable carFocusProbeRunnable = null;
+    private long carFocusProbeStartElapsedMs = 0L;
+    private int carFocusProbeTicks = 0;
+    private boolean carFocusSawInterruptApp = false;
 
     private int mpState = MP_IDLE;
     private int playerGeneration = 0;
@@ -599,6 +604,12 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                     } else {
                         dispatchAutoResume(reason, "boot_completed".equals(reason), true);
                     }
+                } else if (autoResume && !persistedPaused && !userPaused
+                        && player != null && prepared && !isPlaying()
+                        && (focusPaused || permFocusLossWasPlaying)) {
+                    logEvent("ACTION_AUTO_RESUME reclaiming focus for paused player reason=" + reason);
+                    requestFocusAndStart();
+                    sendState(true);
                 } else {
                     logEvent("skip ACTION_AUTO_RESUME reason=" + reason
                             + " autoResume=" + autoResume + " userPaused=" + (userPaused || persistedPaused)
@@ -654,6 +665,25 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 }
             } else if (ACTION_REQUEST_STATE.equals(action)) {
                 boolean wantQueue = intent.getBooleanExtra("includeQueue", false);
+                boolean fromFg = intent.getBooleanExtra("fromForeground", false);
+                if (fromFg && !userPaused && !PlaybackPrefs.isUserPaused(this)) {
+                    if (isPlaying()) {
+                        int focus = requestAudioFocusCompat();
+                        if (focus == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                            claimMediaButtonOwnership();
+                            if (player != null && prepared) {
+                                float targetVol = currentTrackVolume > 0f ? currentTrackVolume : 1.0f;
+                                curVolume = targetVol;
+                                try { player.setVolume(targetVol, targetVol); } catch (Throwable ignored) {}
+                            }
+                        } else {
+                            logEvent("ACTION_REQUEST_STATE(fg) focus not granted result=" + focus);
+                        }
+                    } else if (player != null && prepared && (focusPaused || permFocusLossWasPlaying)) {
+                        logEvent("ACTION_REQUEST_STATE(fg) reclaiming focus for paused player");
+                        requestFocusAndStart();
+                    }
+                }
                 sendState(wantQueue);
             }
         }
@@ -1277,6 +1307,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         permFocusLossWasPlaying = false;
         lastPermFocusLossElapsedMs = 0L;
         wasUiFrontBeforeFocusLoss = false;
+        stopCarFocusRecoveryProbe();
         pendingPlay = false;
         PlaybackPrefs.setUserPaused(this, true);
         cancelFade();
@@ -1301,6 +1332,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         permFocusLossWasPlaying = false;
         lastPermFocusLossElapsedMs = 0L;
         wasUiFrontBeforeFocusLoss = false;
+        stopCarFocusRecoveryProbe();
         if (player != null && mpState == MP_PREPARING && !prepared) {
             int focus = requestAudioFocusCompat();
             if (focus == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
@@ -2079,6 +2111,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             return;
         }
         cancelBringFront();
+        stopCarFocusRecoveryProbe();
         bringFrontRunnable = () -> {
             bringFrontRunnable = null;
             if (!PlaybackPrefs.isWakeBringToFront(PlayerService.this)
@@ -2134,6 +2167,121 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             logEvent("[Noisy] register failed err=" + e.getClass().getSimpleName());
             audioBecomingNoisyReceiver = null;
         }
+    }
+
+    private void stopCarFocusRecoveryProbe() {
+        if (carFocusProbeRunnable != null) {
+            saveHandler.removeCallbacks(carFocusProbeRunnable);
+            carFocusProbeRunnable = null;
+        }
+        carFocusProbeStartElapsedMs = 0L;
+        carFocusProbeTicks = 0;
+        carFocusSawInterruptApp = false;
+    }
+
+    private void startCarFocusRecoveryProbe(final String reason) {
+        if (!BuildConfig.HAS_CAR_LITE_MODE || Build.VERSION.SDK_INT > 22) return;
+        if (!PlaybackPrefs.isCarLiteMode(this) || !PlaybackPrefs.isAutoResume(this)) return;
+        if (userPaused || PlaybackPrefs.isUserPaused(this)) return;
+        stopCarFocusRecoveryProbe();
+        carFocusProbeStartElapsedMs = android.os.SystemClock.elapsedRealtime();
+        logEvent("[CarFocusProbe] start reason=" + reason);
+        carFocusProbeRunnable = new Runnable() {
+            @Override public void run() {
+                if (carFocusProbeRunnable != this) return;
+                long elapsed = android.os.SystemClock.elapsedRealtime() - carFocusProbeStartElapsedMs;
+                if (elapsed < 0L || elapsed > FOCUS_LOSS_AUTO_RESUME_WINDOW_MS
+                        || userPaused || PlaybackPrefs.isUserPaused(PlayerService.this)
+                        || player == null || !prepared || isPlaying()
+                        || (!focusPaused && !permFocusLossWasPlaying)) {
+                    stopCarFocusRecoveryProbe();
+                    return;
+                }
+                carFocusProbeTicks++;
+                boolean musicActive = false;
+                try {
+                    AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                    musicActive = (am != null && am.isMusicActive());
+                } catch (Throwable ignored) {}
+                if (!musicActive) {
+                    List<String> fgList = getForegroundProcessesApi22();
+                    boolean hasInterrupt = false;
+                    boolean hasHome = false;
+                    boolean hasSelfUi = false;
+                    boolean hasOtherApp = false;
+                    String selfPkg = getPackageName();
+                    String selfSvcProc = selfPkg + ":playback";
+                    for (int i = 0; i < fgList.size(); i++) {
+                        String proc = fgList.get(i);
+                        String lower = proc.toLowerCase(Locale.US);
+                        // Ignore persistent FYT audio daemon and our own foreground playback service process.
+                        if ("com.syu.ms".equals(lower) || selfSvcProc.equals(proc)) continue;
+                        if (isCarInterruptProcess(lower)) {
+                            hasInterrupt = true;
+                        } else if (isCarHomeProcess(lower)) {
+                            hasHome = true;
+                        } else if (selfPkg.equals(proc)) {
+                            hasSelfUi = true;
+                        } else {
+                            hasOtherApp = true;
+                        }
+                    }
+                    if (carFocusProbeTicks == 1) {
+                        logEvent("[CarFocusProbe] tick1 fg=" + fgList + " interrupt=" + hasInterrupt
+                                + " home=" + hasHome + " selfUi=" + hasSelfUi);
+                    }
+                    if (hasInterrupt) {
+                        carFocusSawInterruptApp = true;
+                    } else if (hasSelfUi
+                            || (carFocusSawInterruptApp && (hasHome || hasOtherApp))
+                            || (hasHome && carFocusProbeTicks >= 2)) {
+                        logEvent("[CarFocusProbe] reclaiming focus fg=" + fgList
+                                + " sawInterrupt=" + carFocusSawInterruptApp
+                                + " home=" + hasHome + " selfUi=" + hasSelfUi
+                                + " ticks=" + carFocusProbeTicks);
+                        stopCarFocusRecoveryProbe();
+                        requestFocusAndStart();
+                        return;
+                    }
+                }
+                saveHandler.postDelayed(this, CAR_FOCUS_PROBE_INTERVAL_MS);
+            }
+        };
+        saveHandler.postDelayed(carFocusProbeRunnable, CAR_FOCUS_PROBE_INTERVAL_MS);
+    }
+
+    private static boolean isCarInterruptProcess(String lower) {
+        return "com.syu.bt".equals(lower)
+                || "com.syu.us".equals(lower)
+                || lower.startsWith("com.syu.bt:")
+                || lower.startsWith("com.syu.us:")
+                || lower.contains("bt") || lower.contains("bluetooth")
+                || lower.contains("phone") || lower.contains("dialer")
+                || lower.contains("backcar") || lower.contains("revers")
+                || lower.contains("camera") || lower.contains("avm");
+    }
+
+    private static boolean isCarHomeProcess(String lower) {
+        return "com.android.launcher4".equals(lower)
+                || lower.contains("launcher") || lower.contains("home")
+                || lower.contains("desktop");
+    }
+
+    private List<String> getForegroundProcessesApi22() {
+        List<String> out = new ArrayList<String>();
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) return out;
+            List<android.app.ActivityManager.RunningAppProcessInfo> procs = am.getRunningAppProcesses();
+            if (procs == null) return out;
+            for (android.app.ActivityManager.RunningAppProcessInfo p : procs) {
+                if (p != null && p.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+                        && p.processName != null && !p.processName.isEmpty()) {
+                    out.add(p.processName);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return out;
     }
 
     private void unregisterScreenWakeReceiver() {
@@ -2575,6 +2723,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 }
             }
             releaseWakeLock();
+            if (permFocusLossWasPlaying) startCarFocusRecoveryProbe("audiofocus_loss");
             update("音訊通道遭搶佔");
             return;
         }
@@ -2609,6 +2758,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                     mpState = MP_PAUSED;
                     stopPlaybackTickers();
                     releaseWakeLock();
+                    startCarFocusRecoveryProbe("audiofocus_loss_transient");
                     update("外部通訊介入 · 暫掛");
                 }
             } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
@@ -2616,6 +2766,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                     fadeTo(0.28f, null);
                 }
             } else if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
+                stopCarFocusRecoveryProbe();
                 cancelFade();
                 curVolume = 1.0f;
                 player.setVolume(1.0f, 1.0f);
@@ -2654,6 +2805,9 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 } else {
                     permFocusLossWasPlaying = false;
                     wasUiFrontBeforeFocusLoss = false;
+                    if (!userPaused && !PlaybackPrefs.isUserPaused(this) && player.isPlaying()) {
+                        claimMediaButtonOwnership();
+                    }
                 }
             }
         } catch (IllegalStateException e) {
@@ -2669,6 +2823,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         permFocusLossWasPlaying = false;
         lastPermFocusLossElapsedMs = 0L;
         wasUiFrontBeforeFocusLoss = false;
+        stopCarFocusRecoveryProbe();
         if (!currentPath.isEmpty()) {
             PlaybackPrefs.savePlayback(this, currentPath, getCurrentPosition());
         }

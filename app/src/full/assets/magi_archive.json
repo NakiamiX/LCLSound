@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.266",
-  "currentVersionCode": 33566,
+  "currentVersion": "3.33.272",
+  "currentVersionCode": 33572,
   "integrity": {
     "expectedVersions": 192,
     "expectedFixes": 274,
@@ -66,18 +66,94 @@
       "3.33.253",
       "3.33.254"
     ],
-    "crc32": "973C9B91",
-    "versionCount": 204,
-    "fixCount": 287,
+    "crc32": "4851F63D",
+    "versionCount": 210,
+    "fixCount": 293,
     "timelineCount": 114,
-    "canonicalBytes": 334328
+    "canonicalBytes": 340519
   },
   "versions": [
+    {
+      "version": "3.33.272",
+      "versionCode": 33572,
+      "date": "2026-12-31",
+      "status": "RELEASED",
+      "title": "V272 全量審查修正 carLite 焦點探針（遍歷全部前景進程、過濾 :playback 與 com.syu.ms）",
+      "contributor": "訓練員／DeepSeek・鯨魚娘／Gemini・哈基米貓娘",
+      "items": [
+        "PlayerService.java：getForegroundProcessesApi22() 改為收集全部 IMPORTANCE_FOREGROUND 進程，避免常駐 system 進程 com.syu.ms 排在首位導致漏觸發。",
+        "顯式過濾 com.syu.ms 與本體前台服務進程 com.lclsound.player:playback，修正原先 fg.startsWith(getPackageName()) 會把 :playback 誤判為 UI 前台的隱患。",
+        "抽取 isCarInterruptProcess() / isCarHomeProcess() 輔助函數並於首個 tick 與觸發時輸出 fg=[...] 至 lifecycle.log，便於在無 logd 的車機直接核查。"
+      ]
+    },
+    {
+      "version": "3.33.271",
+      "versionCode": 33571,
+      "date": "2026-12-31",
+      "status": "VERIFIED",
+      "title": "V271 注入實機 ADB 驗證的 FYT 精準包名（com.syu.bt / com.syu.us / com.android.launcher4）並提速探針至 1.5s",
+      "contributor": "訓練員／DeepSeek・鯨魚娘／Gemini・哈基米貓娘",
+      "items": [
+        "依 2017 本田 FYT Android 5.1.1 實機 ADB 採集結果（10.207.203.240:5555）：精準加入藍牙板塊 com.syu.bt（.act.ActBt）、倒車影像 com.syu.us（.ui.back.ActBack）與桌面 com.android.launcher4（.Launcher）。",
+        "確認 ps 在 API 22 進程名完全可見（com.lclsound.player:playback / com.syu.bt / com.syu.us / com.android.launcher4），將 carLite 焦點恢復探針間隔自 2.5s 收緊為 1.5s，退回桌面約 1.5s 內即可自動續播。",
+        "保留通用關鍵字回退以相容其他車機韌體；full 手機版依舊零影響。"
+      ]
+    },
+    {
+      "version": "3.33.270",
+      "versionCode": 33570,
+      "date": "2026-12-31",
+      "status": "VERIFIED",
+      "title": "V270 新增 carLite 專屬焦點恢復探針（退出藍牙回桌面自動續播）",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "PlayerService.java：僅在 BuildConfig.HAS_CAR_LITE_MODE && SDK_INT <= 22 && isCarLiteMode() 啟用低開銷焦點恢復探針（full 手機版完全跳過）。",
+        "平時零開銷；僅在被搶焦點進入暫掛且非手動暫停時每 2.5 秒檢查一次（最長 180 秒）。若 AudioManager.isMusicActive()==false 且偵測到離開藍牙/倒車/電話或退回桌面（Launcher），自動呼叫 requestFocusAndStart() 續播並重奪方向盤控制權。",
+        "收到 AUDIOFOCUS_GAIN、手動暫停/播放、劃掉卡片、銷毀服務或逾時後立即停止探針；觸發時記錄 [CarFocusProbe] reclaiming focus fg=<進程名> 便於後續精準白名單調優。"
+      ]
+    },
+    {
+      "version": "3.33.269",
+      "versionCode": 33569,
+      "date": "2026-12-31",
+      "status": "VERIFIED",
+      "title": "V269 依車機實拍日誌修復切回 LCL 跳過焦點暫掛續播（藍牙不補發 AUDIOFOCUS_GAIN）",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "依實拍日誌（1000212189.jpg / 1000212191.jpg）：車機藍牙送出 change=-2（AUDIOFOCUS_LOSS_TRANSIENT）暫掛後不再補發 AUDIOFOCUS_GAIN；切回 LCL 時因 hasPlayer=true 被 ACTION_AUTO_RESUME 跳過，且 V268 REQUEST_STATE(fg) 僅覆蓋 isPlaying()==true。",
+        "PlayerService.java：ACTION_AUTO_RESUME 與 ACTION_REQUEST_STATE(fromForeground=true) 在 player!=null && prepared && !isPlaying() && (focusPaused || permFocusLossWasPlaying) 且非手動暫停時，主動呼叫 requestFocusAndStart() 從原進度續播並重奪方向盤控制權。"
+      ]
+    },
+    {
+      "version": "3.33.268",
+      "versionCode": 33568,
+      "date": "2026-12-31",
+      "status": "VERIFIED",
+      "title": "V268 修復切開車機藍牙再切回 LCL 無聲且方向盤按鍵失效",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "MainActivity.java：onResume() 發送 ACTION_REQUEST_STATE 時帶上 fromForeground=true 標記。",
+        "PlayerService.java：收到 fromForeground=true 且正在播放（非手動暫停）時，主動重新申請音訊焦點（requestAudioFocusCompat）、重奪媒體按鍵控制權（claimMediaButtonOwnership，恢復方向盤按鍵）並重新確認輸出音量。",
+        "PlayerService.java：AUDIOFOCUS_GAIN 回歸時即使 player.isPlaying() 為真且未標記 focusPaused，也同步重奪媒體按鍵控制權。"
+      ]
+    },
+    {
+      "version": "3.33.267",
+      "versionCode": 33567,
+      "date": "2026-12-31",
+      "status": "VERIFIED",
+      "title": "V267 修復車機 API 22 下載完成後自動安裝彈出「解析失敗」",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "AppUpdateManager.java：API < 24 優先將更新 APK 下載至 getExternalCacheDir()/updates/（若不可寫則回退 getCacheDir()），避免 Android 5.1.1 系統 PackageInstaller 無法讀取私有 cache 目錄導致「解析失敗」。",
+        "API < 24 安裝前補齊目錄與 APK 檔案 setReadable/setExecutable(true, false)；API >= 24 維持既有 getCacheDir() + UpdateApkProvider content:// 授權不變。"
+      ]
+    },
     {
       "version": "3.33.266",
       "versionCode": 33566,
       "date": "2026-12-31",
-      "status": "RELEASED",
+      "status": "VERIFIED",
       "title": "V266 收口車機播放邊界隱藏 Bug（搶佔狀態清理、劃卡重置、跨重啟髒值、焦點拒絕誤暫停與斷連暫停）",
       "contributor": "訓練員／Gemini・哈基米貓娘",
       "items": [
@@ -3397,6 +3473,48 @@
     }
   ],
   "fixes": [
+    {
+      "id": "FIX-V272-01",
+      "version": "3.33.272",
+      "title": "carLite 焦點探針僅取首個前景進程易被 com.syu.ms 遮擋，且未排除 :playback 服務進程",
+      "detail": "改為遍歷全部 IMPORTANCE_FOREGROUND 進程並顯式跳過 com.syu.ms 與 :playback，避免漏觸發或誤判 UI 在前台；同步補充首 tick lifecycle.log 診斷。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V271-01",
+      "version": "3.33.271",
+      "title": "依 FYT 實機 ADB 包名精準化 carLite 焦點恢復探針並縮短退回桌面延遲",
+      "detail": "顯式匹配 com.syu.bt、com.syu.us 與 com.android.launcher4，探針輪詢間隔調整為 1.5s，並保留既有通用關鍵字回退。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V270-01",
+      "version": "3.33.270",
+      "title": "車機退出藍牙回到桌面後因系統不補發 AUDIOFOCUS_GAIN 無法自動續播",
+      "detail": "於 carLite（API<=22）實作僅暫掛期間激活的 2.5s 前台進程探針，偵測到離開中斷 App 或退回桌面且無其他音訊輸出時主動 requestFocusAndStart()。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V269-01",
+      "version": "3.33.269",
+      "title": "車機藍牙暫掛（change=-2）後不補發 AUDIOFOCUS_GAIN，切回 LCL 時 hasPlayer=true 導致不續播",
+      "detail": "ACTION_AUTO_RESUME 與 ACTION_REQUEST_STATE(fromForeground=true) 新增對焦點暫掛且非手動暫停播放器的 requestFocusAndStart() 主動接管，直接恢復原進度與方向盤按鍵。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V268-01",
+      "version": "3.33.268",
+      "title": "切開車機藍牙板塊再切回 LCL 顯示在播但無聲、方向盤控制失效，切下一首才恢復",
+      "detail": "MainActivity.onResume 通知 ACTION_REQUEST_STATE(fromForeground=true)，PlayerService 主動重新申請音訊焦點、重奪 MediaSession/方向盤按鍵控制權並恢復音量；AUDIOFOCUS_GAIN 在 isPlaying 分支亦補回 claimMediaButtonOwnership。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V267-01",
+      "version": "3.33.267",
+      "title": "車機 Android 5.1.1 下載完成後自動安裝彈出「解析失敗」",
+      "detail": "API < 24 下載目錄改優先使用 externalCacheDir/updates 並顯式設定檔案與父目錄 world-readable，解決系統 PackageInstaller 跨 UID 讀取私有 cacheDir APK 失敗被誤報為解析失敗的問題。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
     {
       "id": "FIX-V266-01",
       "version": "3.33.266",
@@ -6751,8 +6869,8 @@
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.266",
-    "versionCode": 33566,
+    "currentVersion": "3.33.272",
+    "versionCode": 33572,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {

@@ -1,4 +1,40 @@
-## 3.33.266 (33566) · 2026-12-31 · 待本地 Gradle 驗收
+## 3.33.272 (33572) · 2026-12-31 · 待本地 Gradle 驗收
+- 貢獻者：訓練員 / DeepSeek・鯨魚娘 / Gemini・哈基米貓娘
+- 標題：全量審查修正 carLite 焦點探針（遍歷全部前景進程、過濾 :playback 與 com.syu.ms）
+- 內容：
+  - `getForegroundProcessesApi22()` 遍歷全部 `IMPORTANCE_FOREGROUND` 進程並排除 `com.syu.ms` 與 `:playback`，消除漏觸發與 `:playback` 誤判；首 tick 寫入 `lifecycle.log`。
+
+## 3.33.271 (33571) · 2026-12-31 · 已驗收通過
+- 貢獻者：訓練員 / DeepSeek・鯨魚娘 / Gemini・哈基米貓娘
+- 標題：注入實機 ADB 驗證的 FYT 精準包名（com.syu.bt / com.syu.us / com.android.launcher4）並提速探針至 1.5s
+- 內容：
+  - 依實機 ADB 結果顯式匹配藍牙/倒車/桌面包名，探針間隔調整為 `1.5s`（`full` 手機版零影響）。
+
+## 3.33.270 (33570) · 2026-12-31 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：新增 carLite 專屬焦點恢復探針（退出藍牙回桌面自動續播）
+- 內容：
+  - 僅在 `carLite` + `API <= 22` 暫掛期間每 `2.5s` 檢查一次（最長 `180s`），退回桌面且無其他音訊輸出時自動 `requestFocusAndStart()`。
+
+## 3.33.269 (33569) · 2026-12-31 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：依車機實拍日誌修復切回 LCL 跳過焦點暫掛續播（藍牙不補發 AUDIOFOCUS_GAIN）
+- 內容：
+  - `ACTION_AUTO_RESUME` 與 `ACTION_REQUEST_STATE(fromForeground=true)` 在焦點暫掛且非手動暫停時主動 `requestFocusAndStart()` 恢復原進度與方向盤按鍵。
+
+## 3.33.268 (33568) · 2026-12-31 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：修復切開車機藍牙再切回 LCL 無聲且方向盤按鍵失效
+- 內容：
+  - `onResume` 切回前台且仍在播時主動重申音訊焦點、重奪方向盤控制權並恢復音量；`AUDIOFOCUS_GAIN` 在 `isPlaying` 分支補回 `claimMediaButtonOwnership`。
+
+## 3.33.267 (33567) · 2026-12-31 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：修復車機 API 22 下載完成後自動安裝彈出「解析失敗」
+- 內容：
+  - API `< 24` 更新 APK 改存 `externalCacheDir/updates` 並補齊可讀權限，解決系統安裝器跨 UID 讀取私有 `cacheDir` 報解析失敗問題。
+
+## 3.33.266 (33566) · 2026-12-31 · 已驗收通過
 - 貢獻者：訓練員 / Gemini・哈基米貓娘
 - 標題：收口車機播放邊界隱藏 Bug（搶佔狀態清理、劃卡重置、跨重啟髒值、焦點拒絕誤暫停與斷連暫停）
 - 內容：

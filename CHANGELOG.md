@@ -1,3 +1,35 @@
+## 3.33.272 (33572) — 2026-12-31
+- **全量審查修正 carLite 焦點探針**：
+  - 將 V271 標記為 `VERIFIED` / `已驗收通過`。
+  - `PlayerService.java`：改為遍歷全部 `IMPORTANCE_FOREGROUND` 進程，顯式過濾 `com.syu.ms` 與 `com.lclsound.player:playback`（修復把 `:playback` 服務誤判為 UI 前台的隱患）；補充首 tick `lifecycle.log` 診斷。
+
+## 3.33.271 (33571) — 2026-12-31
+- **注入 FYT 實機 ADB 驗證的精準包名並提速探針至 1.5s**：
+  - 將 V270 標記為 `VERIFIED` / `已驗收通過`。
+  - `PlayerService.java`：`carLite` 焦點恢復探針顯式匹配 `com.syu.bt`（藍牙）、`com.syu.us`（倒車）與 `com.android.launcher4`（桌面），輪詢間隔由 `2.5s` 調為 `1.5s`；保留通用關鍵字回退。
+
+## 3.33.270 (33570) — 2026-12-31
+- **新增 carLite 專屬焦點恢復探針（退出藍牙回桌面自動續播）**：
+  - 將 V269 標記為 `VERIFIED` / `已驗收通過`。
+  - `PlayerService.java`：僅 `carLite` + `API <= 22` 啟用（`full` 手機版零影響）。僅在焦點暫掛期間每 `2.5s` 檢查（最長 `180s`），確認無其他音訊輸出且離開藍牙/倒車/電話或退回桌面時自動 `requestFocusAndStart()`，並印出 `[CarFocusProbe] fg=<進程名>` 供日後調優。
+
+## 3.33.269 (33569) — 2026-12-31
+- **依車機實拍日誌修復藍牙暫掛後切回 LCL 不續播**：
+  - 將 V268 標記為 `VERIFIED` / `已驗收通過`。
+  - 根因（`1000212189.jpg` / `1000212191.jpg`）：藍牙送出 `change=-2` 後不補發 `AUDIOFOCUS_GAIN`，切回 LCL 時 `ACTION_AUTO_RESUME` 因 `hasPlayer=true` 跳過，且 `REQUEST_STATE(fg)` 原先僅處理 `isPlaying()==true`。
+  - `PlayerService.java`：在 `ACTION_AUTO_RESUME` 與 `ACTION_REQUEST_STATE(fromForeground=true)` 補上焦點暫掛分支，非手動暫停時主動呼叫 `requestFocusAndStart()` 接管焦點、從原進度續播並重奪方向盤控制權。
+
+## 3.33.268 (33568) — 2026-12-31
+- **修復切開車機藍牙板塊再切回 LCL 無聲且方向盤控制失效**：
+  - 將 V267 標記為 `VERIFIED` / `已驗收通過`。
+  - `MainActivity.java`：`onResume()` 透過 `ACTION_REQUEST_STATE(fromForeground=true)` 通知服務前台已切回。
+  - `PlayerService.java`：前台切回且仍在播放（非手動暫停）時，自動重新申請音訊焦點、重奪方向盤/媒體按鍵控制權並重設輸出音量；`AUDIOFOCUS_GAIN` 在 `isPlaying()` 分支亦同步重奪按鍵。
+
+## 3.33.267 (33567) — 2026-12-31
+- **修復車機 Android 5.1.1 下載完成後自動安裝彈出「解析失敗」**：
+  - 將 V266 標記為 `VERIFIED` / `已驗收通過`。
+  - `AppUpdateManager.java`：API `< 24` 優先下載至 `getExternalCacheDir()/updates/`（不可寫時回退 `getCacheDir()`），安裝前對 APK 與父目錄顯式賦予 `setReadable/setExecutable(true, false)`；API `>= 24` 維持 `UpdateApkProvider` `content://` 流程不變。
+
 ## 3.33.266 (33566) — 2026-12-31
 - **車機播放與焦點狀態 5 項邊界隱藏 Bug 收口**：
   - 將 V265 標記為 `VERIFIED` / `已驗收通過`。

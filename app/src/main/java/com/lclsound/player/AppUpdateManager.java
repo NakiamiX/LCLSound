@@ -444,7 +444,7 @@ public final class AppUpdateManager {
             FileOutputStream fos = null;
             File partFile = null;
             try {
-                File dir = new File(appCtx.getCacheDir(), UPDATE_DIR);
+                File dir = getUpdateDir(appCtx);
                 if (!dir.exists()) dir.mkdirs();
                 // Clean old cached APKs
                 File[] old = dir.listFiles();
@@ -561,6 +561,9 @@ public final class AppUpdateManager {
                     throw new RuntimeException("Rename failed");
                 }
                 verifyDownloadedApk(appCtx, finalFile);
+                if (Build.VERSION.SDK_INT < 24) {
+                    ensureLegacyReadable(finalFile);
+                }
                 if (backgroundNotif) {
                     postInstallReadyNotification(appCtx, info.versionName, finalFile);
                 }
@@ -584,6 +587,30 @@ public final class AppUpdateManager {
         t.start();
     }
 
+    private static File getUpdateDir(Context appCtx) {
+        if (Build.VERSION.SDK_INT < 24) {
+            try {
+                File ext = appCtx.getExternalCacheDir();
+                if (ext != null && (ext.exists() || ext.mkdirs()) && ext.canWrite()) {
+                    return new File(ext, UPDATE_DIR);
+                }
+            } catch (Throwable ignored) {}
+        }
+        return new File(appCtx.getCacheDir(), UPDATE_DIR);
+    }
+
+    private static void ensureLegacyReadable(File apkFile) {
+        if (apkFile == null) return;
+        try {
+            File parent = apkFile.getParentFile();
+            if (parent != null) {
+                parent.setExecutable(true, false);
+                parent.setReadable(true, false);
+            }
+            apkFile.setReadable(true, false);
+        } catch (Throwable ignored) {}
+    }
+
     public static Intent buildInstallIntent(Context ctx, File apkFile) {
         Intent intent = new Intent(Intent.ACTION_VIEW);
         Uri uri;
@@ -591,6 +618,7 @@ public final class AppUpdateManager {
             uri = UpdateApkProvider.getUriForApk(ctx, apkFile);
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         } else {
+            ensureLegacyReadable(apkFile);
             uri = Uri.fromFile(apkFile);
         }
         intent.setDataAndType(uri, "application/vnd.android.package-archive");
