@@ -799,7 +799,8 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             if (hitTime || hitRatio) {
                 listenRecordedForCurrent = true;
                 if (historyStore != null) {
-                    historyStore.recordListen(p);
+                    boolean isComplete = (dur > 0 && listenAccumulatedMs >= (dur * 85L / 100L));
+                    historyStore.recordListen(p, listenAccumulatedMs, dur, isComplete);
                 }
             }
         }

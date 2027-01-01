@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.272",
-  "currentVersionCode": 33572,
+  "currentVersion": "3.33.273",
+  "currentVersionCode": 33573,
   "integrity": {
     "expectedVersions": 192,
     "expectedFixes": 274,
@@ -66,18 +66,31 @@
       "3.33.253",
       "3.33.254"
     ],
-    "crc32": "4851F63D",
-    "versionCount": 210,
-    "fixCount": 293,
+    "crc32": "918F0340",
+    "versionCount": 211,
+    "fixCount": 294,
     "timelineCount": 114,
-    "canonicalBytes": 340519
+    "canonicalBytes": 341848
   },
   "versions": [
+    {
+      "version": "3.33.273",
+      "versionCode": 33573,
+      "date": "2026-12-31",
+      "status": "RELEASED",
+      "title": "V273 修復空歌詞誤報成功、補齊精選長按菜單、升級播放歷史 SQLite V2 明細表",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "OnlineLyricsHelper.java + MainActivity.java：保存前先以 LyricsParser.parseText() 校驗至少有 1 行有效歌詞；UI 端若本地檔案解析為空自動回退記憶體文字，仍為空則提示解析失敗，不再誤彈「同調確認 · 歌詞已接駁」。",
+        "PlaylistDrawerViewBuilder.java + MainActivity.java：補齊 favListView 長按監聽，支援「編輯歌曲資訊與封面」、「移出/加入精選」與最近/常聽模式下的「從播放歷史移除」。",
+        "PlaybackHistoryStore.java + PlayerService.java：無損升級 SQLite V2，play_history 新增 first_played_at / total_listened_ms / complete_count / skip_count，新增 play_events 明細流水表（保留最近 10,000 條，記錄時長、完播標記、carLite/full），並提供 getTopPathsSince() 與 removePath() 供後續回顧卡讀取。"
+      ]
+    },
     {
       "version": "3.33.272",
       "versionCode": 33572,
       "date": "2026-12-31",
-      "status": "RELEASED",
+      "status": "VERIFIED",
       "title": "V272 全量審查修正 carLite 焦點探針（遍歷全部前景進程、過濾 :playback 與 com.syu.ms）",
       "contributor": "訓練員／DeepSeek・鯨魚娘／Gemini・哈基米貓娘",
       "items": [
@@ -3474,6 +3487,13 @@
   ],
   "fixes": [
     {
+      "id": "FIX-V273-01",
+      "version": "3.33.273",
+      "title": "改歌名重搜誤彈歌詞接駁成功卻無歌詞顯示；精選列表缺失長按菜單；播放歷史缺明細統計",
+      "detail": "保存前校驗 parseText 非空且 UI 加回退提示；favListView 補齊長按編輯/移出/刪歷史；PlaybackHistoryStore 無損升級 V2 新增 play_events 明細表。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
       "id": "FIX-V272-01",
       "version": "3.33.272",
       "title": "carLite 焦點探針僅取首個前景進程易被 com.syu.ms 遮擋，且未排除 :playback 服務進程",
@@ -6869,8 +6889,8 @@
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.272",
-    "versionCode": 33572,
+    "currentVersion": "3.33.273",
+    "versionCode": 33573,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {

@@ -2012,6 +2012,7 @@ public class MainActivity extends Activity {
             @Override public void handlePlaylistRowClick(int pos) { MainActivity.this.handlePlaylistRowClick(pos); }
             @Override public boolean handlePlaylistRowLongClick(int pos) { return MainActivity.this.handlePlaylistRowLongClick(pos); }
             @Override public void handleFavRowClick(int pos) { MainActivity.this.handleFavRowClick(pos); }
+            @Override public boolean handleFavRowLongClick(int pos) { return MainActivity.this.handleFavRowLongClick(pos); }
             @Override public void applyPlaylistFilter(String query) { MainActivity.this.applyPlaylistFilter(query); }
             @Override public void applyFavFilter(String query) { MainActivity.this.applyFavFilter(query); }
         }, playlistController).build(libPage);
@@ -3947,6 +3948,50 @@ public class MainActivity extends Activity {
                 });
     }
 
+    private boolean handleFavRowLongClick(int pos) {
+        if (pos < 0 || pos >= filteredFavRows.size()) return false;
+        final PlaylistRow row = filteredFavRows.get(pos);
+        final boolean isFav = svcFavorites != null && svcFavorites.contains(row.path);
+        String secondAction;
+        if (favViewMode == 0) {
+            secondAction = ZhConverter.tr("移出精選");
+        } else {
+            secondAction = isFav ? ZhConverter.tr("移出精選") : ZhConverter.tr("加入精選");
+        }
+        String[] opts = (favViewMode == 0)
+                ? new String[]{ ZhConverter.tr("編輯歌曲資訊與封面"), secondAction }
+                : new String[]{ ZhConverter.tr("編輯歌曲資訊與封面"), secondAction, ZhConverter.tr("從播放歷史移除") };
+        new AlertDialog.Builder(MainActivity.this)
+                .setTitle(row.title)
+                .setItems(opts, (d, which) -> {
+                    if (which == 0) {
+                        showTrackEditDialog(row.path, row.title, row.artist, row.album);
+                    } else if (which == 1) {
+                        Intent fi = new Intent(MainActivity.this, PlayerService.class);
+                        fi.setAction(PlayerService.ACTION_TOGGLE_FAV);
+                        fi.putExtra("path", row.path);
+                        sendPlayerCmd(fi);
+                        if (favViewMode == 0 && svcFavorites != null) {
+                            svcFavorites.remove(row.path);
+                            refreshFavoriteIndicators();
+                            refreshFavoritesData();
+                        }
+                        Toast.makeText(MainActivity.this, secondAction + "：" + row.title, Toast.LENGTH_SHORT).show();
+                    } else if (which == 2) {
+                        try {
+                            PlaybackHistoryStore hs = new PlaybackHistoryStore(MainActivity.this);
+                            hs.removePath(row.path);
+                        } catch (Throwable ignored) {}
+                        if (svcRecentPaths != null) svcRecentPaths.remove(row.path);
+                        if (svcMostPlayedPaths != null) svcMostPlayedPaths.remove(row.path);
+                        refreshFavoritesData();
+                        Toast.makeText(MainActivity.this, ZhConverter.tr("已從播放歷史移除：") + row.title, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .show();
+        return true;
+    }
+
     private void handleFavRowClick(int pos) {
         if (pos >= 0 && pos < filteredFavRows.size()) {
             ArrayList<String> favs = new ArrayList<>();
@@ -5345,8 +5390,17 @@ public class MainActivity extends Activity {
                     List<LyricLine> parsed = localFile != null
                             ? LyricsParser.parse(localFile)
                             : parseMemoryLrc(res.lyrics);
+                    if ((parsed == null || parsed.isEmpty()) && res.lyrics != null && !res.lyrics.trim().isEmpty()) {
+                        parsed = parseMemoryLrc(res.lyrics);
+                        localFile = null;
+                    }
+                    if (parsed == null || parsed.isEmpty()) {
+                        setLyricStatusBase(effectiveCoverSource(targetMeta) + " · 歌詞解析失敗（格式異常）");
+                        Toast.makeText(MainActivity.this, ZhConverter.tr("歌詞解析失敗，請重試或換關鍵詞"), Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                     applyLyrics(localFile, parsed, targetMeta);
-                    if (localFile == null && !parsed.isEmpty()) {
+                    if (localFile == null) {
                         setLyricStatusBase(effectiveCoverSource(targetMeta) + " · MAGI 譯碼並線");
                     }
                     String srcTag = (res.source == null || res.source.trim().isEmpty()) ? "" : (" [" + res.source.trim() + "]");

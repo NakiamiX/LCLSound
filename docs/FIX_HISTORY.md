@@ -4,7 +4,8 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
-| `FIX-V272-01` | 探針僅取首個前景進程易漏判且未過濾 `:playback` 進程 | `3.33.272` | 遍歷全部 `IMPORTANCE_FOREGROUND`，排除 `com.syu.ms` 與 `:playback`，補充首 tick 日誌。 | 待本地 Gradle 驗收 | `code_audit_v271` |
+| `FIX-V273-01` | 空歌詞誤報接駁成功、精選無長按菜單、播放歷史缺明細表 | `3.33.273` | 保存前校驗 `parseText`＋UI 回退提示；補齊 `favListView` 長按菜單；SQLite V2 新增 `play_events`。 | 待本地 Gradle 驗收 | `1000212195.jpg` |
+| `FIX-V272-01` | 探針僅取首個前景進程易漏判且未過濾 `:playback` 進程 | `3.33.272` | 遍歷全部 `IMPORTANCE_FOREGROUND`，排除 `com.syu.ms` 與 `:playback`，補充首 tick 日誌。 | 已驗收通過 | `code_audit_v271` |
 | `FIX-V271-01` | `carLite` 焦點恢復探針改用實機驗證 FYT 包名並提速 | `3.33.271` | 顯式匹配 `com.syu.bt`、`com.syu.us`、`com.android.launcher4`，間隔 `1.5s`。 | 已驗收通過 | `adb_probe_fyt_v268` |
 | `FIX-V270-01` | 車機退出藍牙回桌面後不補發 `AUDIOFOCUS_GAIN` 無法自動續播 | `3.33.270` | `carLite`（API<=22）暫掛期間每 `2.5s` 檢測前台進程與 `isMusicActive()`，退回桌面即主動 `requestFocusAndStart()`。 | 已驗收通過 | `user_request_carlite_bt_auto_resume` |
 | `FIX-V269-01` | 藍牙暫掛 `change=-2` 後不補發 `GAIN`，切回 LCL 因 `hasPlayer=true` 跳過續播 | `3.33.269` | `ACTION_AUTO_RESUME` 與 `ACTION_REQUEST_STATE(fg)` 對焦點暫掛播放器主動 `requestFocusAndStart()`。 | 已驗收通過 | `1000212189.jpg`, `1000212191.jpg` |

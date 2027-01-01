@@ -167,6 +167,10 @@ public final class OnlineLyricsHelper {
             return new SearchResult(false, "", "", "", false, "MAGI 多源未命中（已含寬時長複檢）· 請調整關鍵詞");
         }
 
+        java.util.List<LyricLine> checkParsed = LyricsParser.parseText(hit.content);
+        if (checkParsed == null || checkParsed.isEmpty()) {
+            return new SearchResult(false, "", "", "", false, "匹配內容無法解析為有效歌詞 · 請重試或調整關鍵詞");
+        }
         String matchedName = (hit.title == null || hit.title.trim().isEmpty()) ? effectiveTitle : hit.title.trim();
         boolean saved = saveLrcNextToAudio(audioPath, hit.content, overwriteExisting);
         String msg = saved

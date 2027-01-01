@@ -1,3 +1,10 @@
+## 3.33.273 (33573) — 2026-12-31
+- **修復空歌詞誤報成功、補齊精選長按菜單、升級播放歷史 SQLite V2**：
+  - 將 V272 標記為 `VERIFIED` / `已驗收通過`。
+  - `OnlineLyricsHelper.java` / `MainActivity.java`：保存前校驗 `LyricsParser.parseText()` 非空；UI 端解析為空時自動回退記憶體文字或提示格式異常，不再誤彈成功 Toast。
+  - `PlaylistDrawerViewBuilder.java` / `MainActivity.java`：補齊 `favListView` 長按菜單（編輯歌曲資訊與封面、移出/加入精選、從播放歷史移除）。
+  - `PlaybackHistoryStore.java` / `PlayerService.java`：無損升級 SQLite V2，擴充 `play_history` 彙總欄位並新增 `play_events` 明細流水表（上限 `10,000` 條，區分 `carLite` / `full`），預留 `getTopPathsSince()` 與 `removePath()` 供未來回顧卡統計。
+
 ## 3.33.272 (33572) — 2026-12-31
 - **全量審查修正 carLite 焦點探針**：
   - 將 V271 標記為 `VERIFIED` / `已驗收通過`。

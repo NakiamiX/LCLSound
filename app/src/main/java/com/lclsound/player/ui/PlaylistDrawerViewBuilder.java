@@ -77,6 +77,8 @@ public final class PlaylistDrawerViewBuilder {
 
         void handleFavRowClick(int pos);
 
+        boolean handleFavRowLongClick(int pos);
+
         void applyPlaylistFilter(String query);
 
         void applyFavFilter(String query);
@@ -410,6 +412,7 @@ public final class PlaylistDrawerViewBuilder {
         favListView.setDividerHeight(1);
         favListView.setAdapter(host.createFavAdapter());
         favListView.setOnItemClickListener((parent, view, pos, id) -> host.handleFavRowClick(pos));
+        favListView.setOnItemLongClickListener((parent, view, pos, id) -> host.handleFavRowLongClick(pos));
         favPage.addView(favListView, new LinearLayout.LayoutParams(-1, 0, 1f));
         plPanel.addView(favPage, new LinearLayout.LayoutParams(-1, 0, 1f));
 

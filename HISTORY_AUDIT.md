@@ -1,3 +1,4 @@
+- **V273 (`3.33.273` / `33573`, 2026-12-31)**: `FIX-V273-01` 修復空歌詞誤報成功（`1000212195.jpg`）、補齊精選長按菜單、`PlaybackHistoryStore` 無損升級 SQLite V2 新增 `play_events` 明細流水表；將 `V272` 標記為 `VERIFIED`；`CRC32=918F0340`。
 - **V272 (`3.33.272` / `33572`, 2026-12-31)**: `FIX-V272-01` 全量審查修正 `carLite` 焦點探針（遍歷全部 `IMPORTANCE_FOREGROUND` 進程、排除 `com.syu.ms` 與 `:playback` 避免漏觸發與誤判、首 tick 寫入 `lifecycle.log`）；將 `V271` 標記為 `VERIFIED`；`CRC32=4851F63D`。
 - **V271 (`3.33.271` / `33571`, 2026-12-31)**: `FIX-V271-01` 注入 FYT 實機 ADB 包名（`com.syu.bt` / `com.syu.us` / `com.android.launcher4`）並將 `carLite` 焦點恢復探針提速至 `1.5s`；將 `V270` 標記為 `VERIFIED`；`CRC32=C40D8D8C`。
 - **V270 (`3.33.270` / `33570`, 2026-12-31)**: `FIX-V270-01` 新增 `carLite`（API<=22）專屬 2.5s 焦點恢復探針，退出藍牙/倒車/電話回桌面且無其他音訊輸出時自動 `requestFocusAndStart()`；將 `V269` 標記為 `VERIFIED`；`CRC32=63AA680E`。
