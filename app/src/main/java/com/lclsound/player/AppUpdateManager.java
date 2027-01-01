@@ -169,6 +169,28 @@ public final class AppUpdateManager {
         return cachedCompatSslFactory;
     }
 
+    private static String appendClockSkewHintIfNeeded(Throwable err, String msg) {
+        String lower = msg == null ? "" : msg.toLowerCase(Locale.US);
+        boolean certTimeErr = lower.contains("not yet valid")
+                || lower.contains("expired")
+                || lower.contains("current time")
+                || err instanceof java.security.cert.CertificateExpiredException
+                || err instanceof java.security.cert.CertificateNotYetValidException;
+        if (!certTimeErr && err != null && err.getCause() != null) {
+            Throwable c = err.getCause();
+            String cl = c.getMessage() == null ? "" : c.getMessage().toLowerCase(Locale.US);
+            certTimeErr = cl.contains("not yet valid")
+                    || cl.contains("expired")
+                    || c instanceof java.security.cert.CertificateExpiredException
+                    || c instanceof java.security.cert.CertificateNotYetValidException;
+        }
+        int year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR);
+        if (certTimeErr || (year < 2025 && (lower.contains("ssl") || lower.contains("cert") || lower.contains("trust")))) {
+            return msg + "（系統時間可能未同步，請等待 GPS／網路對時後重試）";
+        }
+        return msg;
+    }
+
     private static X509TrustManager findX509TrustManager(TrustManager[] tms) {
         if (tms == null) return null;
         for (TrustManager tm : tms) {
@@ -388,6 +410,7 @@ public final class AppUpdateManager {
                     if (Build.VERSION.SDK_INT < 26 && baseMsg.contains("Trust anchor")) {
                         baseMsg = baseMsg + " [CA:" + compatSslStatus + "]";
                     }
+                    baseMsg = appendClockSkewHintIfNeeded(e, baseMsg);
                     final String msg = baseMsg;
                     MAIN.post(() -> cb.onError(msg));
                 }
@@ -488,7 +511,7 @@ public final class AppUpdateManager {
                     if (Build.VERSION.SDK_INT < 26 && (rawMsg.contains("Trust anchor") || rawMsg.toLowerCase(Locale.US).contains("ssl"))) {
                         suffix = suffix + " [CA:" + compatSslStatus + "]";
                     }
-                    throw new java.io.IOException(rawMsg + suffix, hopErr);
+                    throw new java.io.IOException(appendClockSkewHintIfNeeded(hopErr, rawMsg + suffix), hopErr);
                 }
                 if (code < 200 || code >= 300) {
                     throw new RuntimeException("HTTP " + code + " (" + currentUrl.getHost() + ")");

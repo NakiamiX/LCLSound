@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.263",
-  "currentVersionCode": 33563,
+  "currentVersion": "3.33.266",
+  "currentVersionCode": 33566,
   "integrity": {
     "expectedVersions": 192,
     "expectedFixes": 274,
@@ -66,18 +66,60 @@
       "3.33.253",
       "3.33.254"
     ],
-    "crc32": "7D4651ED",
-    "versionCount": 201,
-    "fixCount": 284,
+    "crc32": "973C9B91",
+    "versionCount": 204,
+    "fixCount": 287,
     "timelineCount": 114,
-    "canonicalBytes": 330597
+    "canonicalBytes": 334328
   },
   "versions": [
+    {
+      "version": "3.33.266",
+      "versionCode": 33566,
+      "date": "2026-12-31",
+      "status": "RELEASED",
+      "title": "V266 收口車機播放邊界隱藏 Bug（搶佔狀態清理、劃卡重置、跨重啟髒值、焦點拒絕誤暫停與斷連暫停）",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "PlayerService.java：pauseByUser() 與 playByUser() 主動清除 permFocusLossWasPlaying / lastPermFocusLossElapsedMs / wasUiFrontBeforeFocusLoss。",
+        "PlayerService.java：onTaskRemoved() 重置 ui_in_foreground=false 與焦點殘留標誌，避免劃掉卡片後下次點火誤彈回前台。",
+        "PlaybackPrefs.java + BootResumeReceiver.java：冷啟動時 clearUiForegroundSnapshot() 清除跨重啟的 elapsedRealtime 髒值。",
+        "PlayerService.java：playByUser() 在 MP_PREPARING 申請焦點失敗時不再誤寫 userPaused=true，改為 focusPaused=true 保留自動續播能力。",
+        "PlayerService.java：新增 ACTION_AUDIO_BECOMING_NOISY 監聽，耳機/藍牙斷開時自動暫停。"
+      ]
+    },
+    {
+      "version": "3.33.265",
+      "versionCode": 33565,
+      "date": "2026-12-31",
+      "status": "VERIFIED",
+      "title": "V265 修復車機倒車後視鏡搶佔焦點後不續播且切回桌面問題",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "PlaybackPrefs.java：記錄 ui_last_pause_elapsed_ms（elapsedRealtime 秒級）並提供 wasUiRecentlyForeground(ctx, maxSeconds)，跨進程判斷倒車影像/懸浮層彈出前 UI 是否在前台。",
+        "PlayerService.java：針對車機倒車常發送永久 AUDIOFOCUS_LOSS 的行為，若搶佔前正在播放則記錄 permFocusLossWasPlaying 與 180 秒自動恢復視窗（不寫入 userPaused=true）。",
+        "AUDIOFOCUS_GAIN 回歸時若為 TRANSIENT 或 180 秒內 AUDIOFOCUS_LOSS 且非手動暫停，自動恢復播放；若搶佔前 UI 在前台（4 秒內）且啟用喚醒回前台，於 350ms 後把 MainActivity 拉回前台；原本在後台則靜默續播不搶畫面。"
+      ]
+    },
+    {
+      "version": "3.33.264",
+      "versionCode": 33564,
+      "date": "2026-12-31",
+      "status": "VERIFIED",
+      "title": "V264 修復車機焦點搶佔誤寫手動暫停、區分前背景點火恢復、消滅切回閃字與時間未同步提示",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "PlayerService.java：AUDIOFOCUS_LOSS 不再永久寫入 userPaused=true，避免倒車/切音源搶佔後下次點火失去自動續播能力。",
+        "PlaybackPrefs.java + MainActivity.java + PlayerService.java：新增跨進程 ui_in_foreground 狀態；ACTION_SCREEN_ON / ACTION_USER_PRESENT 喚醒時嚴格區分「前景播放才拉回前台（即使已在播也拉回），背景播放僅靜默續播」。",
+        "MainActivity.java：將 registerReceiver(stateReceiver) 移至 sendPlayerCmd(serviceIntent) 之前，避免冷重建時丟失首條狀態廣播；移除 preloadLastTrackFrame() 中的「正在恢復上次曲目…」硬編碼閃字。",
+        "AppUpdateManager.java：證書時間異常或系統年份 < 2025 時附加「系統時間可能未同步，請等待 GPS／網路對時後重試」友好提示。"
+      ]
+    },
     {
       "version": "3.33.263",
       "versionCode": 33563,
       "date": "2026-12-31",
-      "status": "RELEASED",
+      "status": "VERIFIED",
       "title": "V263 API 22 下載端點 TLSv1.2 相容包裝、失敗域名診斷與車機更新彈窗防裁切",
       "contributor": "訓練員／Gemini・哈基米貓娘",
       "items": [
@@ -3355,6 +3397,27 @@
     }
   ],
   "fixes": [
+    {
+      "id": "FIX-V266-01",
+      "version": "3.33.266",
+      "title": "車機播放與焦點狀態 5 項邊界隱藏 Bug 收口",
+      "detail": "清除 pauseByUser/playByUser 搶佔殘留；onTaskRemoved 重置 ui_in_foreground；冷啟動清理 elapsedRealtime 髒值；MP_PREPARING 焦點失敗不誤寫 userPaused；註冊 ACTION_AUDIO_BECOMING_NOISY 自動暫停。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V265-01",
+      "version": "3.33.265",
+      "title": "車機倒車彈出後視鏡框暫停後，倒車結束不續播且播放頁切回桌面",
+      "detail": "對 180 秒內發生的 AUDIOFOCUS_LOSS 支援 AUDIOFOCUS_GAIN 自動續播；記錄搶佔前 4 秒內 UI 是否在前台，結束後自動拉回前台（350ms），後台播放則保持靜默續播。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
+    {
+      "id": "FIX-V264-01",
+      "version": "3.33.264",
+      "title": "車機 AUDIOFOCUS_LOSS 誤寫 userPaused、點火喚醒未區分前背景、冷重建丟首包與閃字",
+      "detail": "AUDIOFOCUS_LOSS 僅暫停不寫入 userPaused=true；新增跨進程 ui_in_foreground 控制 ACTION_SCREEN_ON/USER_PRESENT 拉回前台；先註冊 stateReceiver 再發請求並移除硬編碼恢復閃字；更新錯誤附加 GPS 時間未同步提示。",
+      "evidenceLevel": "CODE_REVIEWED"
+    },
     {
       "id": "FIX-V263-01",
       "version": "3.33.263",
@@ -6688,8 +6751,8 @@
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.263",
-    "versionCode": 33563,
+    "currentVersion": "3.33.266",
+    "versionCode": 33566,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {

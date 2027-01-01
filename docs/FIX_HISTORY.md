@@ -4,7 +4,10 @@
 
 | 编号 | 问题现象 | 所属版本 | 修复方案 | 状态 | 证据来源 |
 | --- | --- | --- | --- | --- | --- |
-| `FIX-V263-01` | 車機 API 22 檢測更新成功但下載反覆 `SSL handshake timed out` | `3.33.263` | 新增 `Tls12CompatSocketFactory`、逾時 `30s/45s`、`Connection: close`、同 hop 重試與 `[host #hop]` 診斷，彈窗說明區防裁切。 | 待本地 Gradle 驗收 | `1000212169.jpg` |
+| `FIX-V266-01` | 搶佔殘留、劃卡未重置前景標記、跨重啟髒值、`MP_PREPARING` 誤寫暫停、缺斷連暫停 | `3.33.266` | 5 項邊界 Bug 一次收口，含 `clearUiForegroundSnapshot` 與 `ACTION_AUDIO_BECOMING_NOISY`。 | 待本地 Gradle 驗收 | `code_audit_v265` |
+| `FIX-V265-01` | 車機倒車後視鏡暫停後不續播且切回桌面 | `3.33.265` | 記錄 `wasUiRecentlyForeground` 與 180 秒 `AUDIOFOCUS_LOSS` 恢復視窗；`AUDIOFOCUS_GAIN` 自動續播並按原狀態拉回前台。 | 已驗收通過 | `user_report_reverse_camera` |
+| `FIX-V264-01` | 車機 `AUDIOFOCUS_LOSS` 誤寫 `userPaused`、點火未區分前背景、切回丟首包閃字 | `3.33.264` | 搶佔不寫 `userPaused`；新增 `ui_in_foreground`＋`USER_PRESENT`；先註冊 `stateReceiver` 並移除閃字；附加 GPS 對時提示。 | 已驗收通過 | `code_audit_v263` |
+| `FIX-V263-01` | 車機 API 22 檢測更新成功但下載反覆 `SSL handshake timed out` | `3.33.263` | 新增 `Tls12CompatSocketFactory`、逾時 `30s/45s`、`Connection: close`、同 hop 重試與 `[host #hop]` 診斷，彈窗說明區防裁切。 | 已驗收通過 | `1000212169.jpg` |
 | `FIX-V262-01` | 車機橫屏封面左上貼邊，手機超寬屏封面與歌詞相距過遠 | `3.33.262` | 調整封面縮放與邊距（`0.295f`/`14dp`/`24dp`），寬屏封面右移＋右欄收攏 `0.44w..0.90w`，分隔線居中同步。 | 已驗收通過 | `1000212168.jpg`, `1000212160.jpg` |
 | `FIX-V261-01` | 缺少逐字時間軸與全庫一鍵重配覆蓋入口 | `3.33.261` | 接入 YRC / Enhanced LRC 逐字解析與字級掃光（`+3 @Test`）；警告框新增「重配覆蓋」按鈕。 | 已驗收通過 | `user_feedback_v260` |
 | `FIX-V260-01` | 自動下載歌詞容易錯配到異版本且手動重搜無法覆寫舊 `.lrc` | `3.33.260` | 跨源自動評分擇優＋版本詞差異扣分（`-60`）；手動重搜支援 `overwriteExisting=true` 覆寫舊檔。 | 已驗收通過 | `user_feedback_v259` |

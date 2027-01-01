@@ -1,3 +1,6 @@
+- **V266 (`3.33.266` / `33566`, 2026-12-31)**: `FIX-V266-01` 收口 5 項車機播放邊界隱藏 Bug（搶佔狀態清理、`onTaskRemoved` 重置前景標記、冷啟動清 `elapsedRealtime` 髒值、`MP_PREPARING` 焦點失敗不誤寫 `userPaused`、註冊 `ACTION_AUDIO_BECOMING_NOISY`）；將 `V265` 標記為 `VERIFIED`；`CRC32=973C9B91`。
+- **V265 (`3.33.265` / `33565`, 2026-12-31)**: `FIX-V265-01` 修復車機倒車後視鏡搶佔後不續播且切回桌面（180s `AUDIOFOCUS_LOSS` 恢復視窗＋`wasUiRecentlyForeground` 350ms 拉回前台，後台靜默續播）；將 `V264` 標記為 `VERIFIED`；`CRC32=9BA8D760`。
+- **V264 (`3.33.264` / `33564`, 2026-12-31)**: `FIX-V264-01` `AUDIOFOCUS_LOSS` 不再誤寫 `userPaused=true`、新增跨進程 `ui_in_foreground`＋`USER_PRESENT` 區分前背景喚醒、先註冊 `stateReceiver` 消滅冷重建丟首包與恢復閃字、更新證書時間異常附加 GPS 對時提示；將 `V263` 標記為 `VERIFIED`；`CRC32=5CF788F8`。
 - **V263 (`3.33.263` / `33563`, 2026-12-31)**: `FIX-V263-01` API 22 下載端點 `Tls12CompatSocketFactory` 顯式啟用 TLSv1.2、逾時 `30s/45s`、`Connection: close`、同 hop 重試、`[host #hop]`/`[CA:狀態]` 診斷與 `1024×600` 更新彈窗防裁切；將 `V262` 標記為 `VERIFIED`；`CRC32=7D4651ED`。
 - **V262 (`3.33.262` / `33562`, 2026-12-31)**: `FIX-V262-01` 橫屏雙端比例統一（車機封面留白舒展＋手機寬屏封面歌詞居中聚攏＋分隔線同步）；將 `V261` 標記為 `VERIFIED`；`CRC32=9B54105C`。
 - **V261 (`3.33.261` / `33561`, 2026-12-30)**: `FIX-V261-01` 接入逐字歌詞（YRC / Enhanced LRC，新增 `WordByWordLyricTest` `+3 @Test`）並於非常事態警告框新增「重配覆蓋」按鈕；將 `V260` 標記為 `VERIFIED`；`CRC32=0EFDEFA3`。

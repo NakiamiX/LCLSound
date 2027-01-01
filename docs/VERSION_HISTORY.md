@@ -1,4 +1,22 @@
-## 3.33.263 (33563) · 2026-12-31 · 待本地 Gradle 驗收
+## 3.33.266 (33566) · 2026-12-31 · 待本地 Gradle 驗收
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：收口車機播放邊界隱藏 Bug（搶佔狀態清理、劃卡重置、跨重啟髒值、焦點拒絕誤暫停與斷連暫停）
+- 內容：
+  - 清理 `pauseByUser/playByUser` 搶佔殘留、`onTaskRemoved` 重置 `ui_in_foreground`、冷啟動清理 `elapsedRealtime` 髒值、`MP_PREPARING` 焦點失敗不誤寫 `userPaused`、註冊 `ACTION_AUDIO_BECOMING_NOISY`。
+
+## 3.33.265 (33565) · 2026-12-31 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：修復車機倒車後視鏡搶佔焦點後不續播且切回桌面問題
+- 內容：
+  - 新增 `wasUiRecentlyForeground` 與 180 秒 `AUDIOFOCUS_LOSS` 恢復視窗，`AUDIOFOCUS_GAIN` 時自動續播並按原前背景狀態決定是否拉回前台（`350ms`）。
+
+## 3.33.264 (33564) · 2026-12-31 · 已驗收通過
+- 貢獻者：訓練員 / Gemini・哈基米貓娘
+- 標題：修復車機焦點搶佔誤寫手動暫停、區分前背景點火恢復、消滅切回閃字與時間未同步提示
+- 內容：
+  - `AUDIOFOCUS_LOSS` 不再永久寫入 `userPaused=true`；新增跨進程 `ui_in_foreground` 嚴格區分點火喚醒前背景；先註冊 `stateReceiver` 再發請求並移除恢復閃字；更新錯誤附加 GPS 對時提示。
+
+## 3.33.263 (33563) · 2026-12-31 · 已驗收通過
 - 貢獻者：訓練員 / Gemini・哈基米貓娘
 - 標題：API 22 下載端點 TLSv1.2 相容包裝、失敗域名診斷與車機更新彈窗防裁切
 - 內容：

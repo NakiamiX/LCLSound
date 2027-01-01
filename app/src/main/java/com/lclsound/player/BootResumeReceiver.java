@@ -23,6 +23,7 @@ public class BootResumeReceiver extends BroadcastReceiver {
                 && !"com.htc.intent.action.QUICKBOOT_POWERON".equals(action)) {
             return;
         }
+        PlaybackPrefs.clearUiForegroundSnapshot(context);
         long uptimeMs = SystemClock.elapsedRealtime();
         boolean autoResume = PlaybackPrefs.isAutoResume(context);
         boolean userPaused = PlaybackPrefs.isUserPaused(context);

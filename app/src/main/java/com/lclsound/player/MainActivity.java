@@ -556,17 +556,6 @@ public class MainActivity extends Activity {
         recordUpgradeEventIfNeeded();
         preloadLastTrackFrame();
 
-        Intent serviceIntent = new Intent(this, PlayerService.class);
-        if (PlaybackPrefs.isAutoResume(this)) {
-            serviceIntent.setAction(PlayerService.ACTION_AUTO_RESUME);
-        } else {
-            serviceIntent.setAction(PlayerService.ACTION_REQUEST_STATE);
-            serviceIntent.putExtra("includeQueue", true);
-        }
-        if (!handleExternalAudioIntent(getIntent())) {
-            sendPlayerCmd(serviceIntent);
-        }
-
         stateReceiver = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
                 boolean playing = intent.getBooleanExtra("playing", false);
@@ -667,6 +656,19 @@ public class MainActivity extends Activity {
             registerReceiver(stateReceiver, new IntentFilter(PlayerService.ACTION_STATE), Context.RECEIVER_NOT_EXPORTED);
         } else {
             registerReceiver(stateReceiver, new IntentFilter(PlayerService.ACTION_STATE));
+        }
+
+        // Send initial state/resume command only after stateReceiver is registered
+        // so an immediate :playback reply is never dropped on cold UI recreate.
+        Intent serviceIntent = new Intent(this, PlayerService.class);
+        if (PlaybackPrefs.isAutoResume(this)) {
+            serviceIntent.setAction(PlayerService.ACTION_AUTO_RESUME);
+        } else {
+            serviceIntent.setAction(PlayerService.ACTION_REQUEST_STATE);
+            serviceIntent.putExtra("includeQueue", true);
+        }
+        if (!handleExternalAudioIntent(getIntent())) {
+            sendPlayerCmd(serviceIntent);
         }
 
         sleepStateReceiver = new BroadcastReceiver() {
@@ -5131,12 +5133,12 @@ public class MainActivity extends Activity {
                         : lastArtist.trim();
                 trackSubView.setText(sub);
             } else {
-                trackSubView.setText("正在恢復上次曲目…");
+                trackSubView.setText("");
             }
             trackSubView.setSelected(true);
         }
         if (lyricStatusView != null) {
-            lyricStatusView.setText("正在恢復上次曲目…");
+            lyricStatusView.setText("");
         }
         if (timeDurView != null && lastDur > 0) {
             timeDurView.setText(formatMs(lastDur));
@@ -7016,6 +7018,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        PlaybackPrefs.setUiInForeground(this, true);
         if (trackTitleView != null) trackTitleView.setSelected(true);
         if (trackSubView != null) trackSubView.setSelected(true);
         if (combatMiniTitleView != null) combatMiniTitleView.setSelected(true);
@@ -7064,6 +7067,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        PlaybackPrefs.setUiInForeground(this, false);
         animCoordinator.onPause();
         if (pendingResumeSpinRunnable != null) {
             uiHandler.removeCallbacks(pendingResumeSpinRunnable);

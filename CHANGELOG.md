@@ -1,3 +1,26 @@
+## 3.33.266 (33566) — 2026-12-31
+- **車機播放與焦點狀態 5 項邊界隱藏 Bug 收口**：
+  - 將 V265 標記為 `VERIFIED` / `已驗收通過`。
+  - `pauseByUser()` / `playByUser()` 清除 `permFocusLossWasPlaying` / `lastPermFocusLossElapsedMs` / `wasUiFrontBeforeFocusLoss`。
+  - `onTaskRemoved()` 重置 `ui_in_foreground=false` 與搶佔殘留標誌。
+  - `BootResumeReceiver` 呼叫 `clearUiForegroundSnapshot()`，根治 `elapsedRealtime` 跨重啟髒值誤判。
+  - `playByUser()` 在 `MP_PREPARING` 申請焦點失敗時不再誤寫 `userPaused=true`。
+  - 註冊 `ACTION_AUDIO_BECOMING_NOISY`，藍牙/耳機斷連時自動暫停。
+
+## 3.33.265 (33565) — 2026-12-31
+- **修復車機倒車後視鏡搶佔後不續播且切回桌面**：
+  - 將 V264 標記為 `VERIFIED` / `已驗收通過`。
+  - `PlaybackPrefs.java`：新增 `ui_last_pause_elapsed_ms` 與 `wasUiRecentlyForeground(ctx, maxSeconds)`。
+  - `PlayerService.java`：支援 180 秒視窗內 `AUDIOFOCUS_LOSS` 收到 `AUDIOFOCUS_GAIN` 自動續播；若搶佔前 4 秒內 UI 在前台，於 `350ms` 後拉回前台，後台則靜默續播不搶畫面。
+
+## 3.33.264 (33564) — 2026-12-31
+- **車機播放邏輯與切回體驗全面修復**：
+  - 將 V263 標記為 `VERIFIED` / `已驗收通過`。
+  - `PlayerService.java`：`AUDIOFOCUS_LOSS` 不再永久寫入 `userPaused=true`，避免被其他音源搶佔後下次點火不再自動續播。
+  - `PlaybackPrefs.java` / `MainActivity.java` / `PlayerService.java`：新增跨進程 `ui_in_foreground` 狀態，監聽 `ACTION_SCREEN_ON` + `ACTION_USER_PRESENT`，實現「前景播放才拉回前台、背景播放僅靜默續播」。
+  - `MainActivity.java`：先註冊 `stateReceiver` 再發出 `sendPlayerCmd`，修正冷重建丟失首條狀態回包；移除 `「正在恢復上次曲目…」` 閃字。
+  - `AppUpdateManager.java`：證書時間異常或年份 `< 2025` 時附加 GPS/網路對時提示。
+
 ## 3.33.263 (33563) — 2026-12-31
 - **API 22 下載端點 TLSv1.2 相容包裝、失敗域名診斷與車機更新彈窗防裁切**：
   - 將 V262 標記為 `VERIFIED` / `已驗收通過`。

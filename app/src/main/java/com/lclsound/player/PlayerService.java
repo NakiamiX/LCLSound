@@ -287,6 +287,10 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     private static final long AUTO_RESUME_COOLDOWN_MS = 5000L;
     private static final long BRING_FRONT_COOLDOWN_MS = 5000L;
     private static final long BRING_FRONT_DELAY_MS = 1500L;
+    private static final long FOCUS_LOSS_AUTO_RESUME_WINDOW_MS = 180_000L;
+    private long lastPermFocusLossElapsedMs = 0L;
+    private boolean permFocusLossWasPlaying = false;
+    private boolean wasUiFrontBeforeFocusLoss = false;
 
     private int mpState = MP_IDLE;
     private int playerGeneration = 0;
@@ -312,6 +316,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     private static final long MAX_LOG_BYTES = 32L * 1024L;
     private BroadcastReceiver storageReceiver;
     private BroadcastReceiver dynamicMediaButtonReceiver;
+    private BroadcastReceiver audioBecomingNoisyReceiver;
     private BroadcastReceiver screenWakeReceiver;
     private long lastAutoResumeElapsedMs = -AUTO_RESUME_COOLDOWN_MS;
     private long lastBringFrontElapsedMs = -BRING_FRONT_COOLDOWN_MS;
@@ -449,6 +454,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             logEvent("registerReceiver failed err=" + e.getClass().getSimpleName() + " msg=" + e.getMessage());
         }
         registerDynamicMediaButtonReceiver();
+        registerAudioBecomingNoisyReceiver();
         syncScreenWakeReceiverRegistration();
         initMediaSession();
         createNotification("MAGI 系統就緒");
@@ -1268,6 +1274,9 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         logEvent("pauseByUser reason=" + reason + " mpState=" + mpState + " prepared=" + prepared);
         userPaused = true;
         focusPaused = false;
+        permFocusLossWasPlaying = false;
+        lastPermFocusLossElapsedMs = 0L;
+        wasUiFrontBeforeFocusLoss = false;
         pendingPlay = false;
         PlaybackPrefs.setUserPaused(this, true);
         cancelFade();
@@ -1289,6 +1298,9 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     /** Handles play commands without restarting an in-flight prepareAsync operation. */
     private void playByUser(String reason) {
         logEvent("playByUser reason=" + reason + " mpState=" + mpState + " prepared=" + prepared);
+        permFocusLossWasPlaying = false;
+        lastPermFocusLossElapsedMs = 0L;
+        wasUiFrontBeforeFocusLoss = false;
         if (player != null && mpState == MP_PREPARING && !prepared) {
             int focus = requestAudioFocusCompat();
             if (focus == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
@@ -1300,9 +1312,9 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 if (!focusPaused) claimMediaButtonOwnership();
                 update(focusPaused ? "等待音訊通道授權" : "載入中 · 等待輸出");
             } else {
+                // Keep userPaused untouched so transient reverse/nav focus contention never blocks auto-resume.
                 pendingPlay = false;
-                userPaused = true;
-                PlaybackPrefs.setUserPaused(this, true);
+                focusPaused = true;
                 update("等待音訊通道授權 · 請重試");
             }
             return;
@@ -2019,8 +2031,12 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                     + " userPaused=" + (userPaused || persistedPaused) + " resuming=" + resuming);
             return false;
         }
+        boolean wasUiFront = PlaybackPrefs.isUiInForeground(this);
         if (requireNullPlayer ? (player != null) : isPlaying()) {
-            logEvent("[AutoResume] skip reason=" + reason + " alreadyActive=true");
+            logEvent("[AutoResume] alreadyActive=true reason=" + reason + " wasUiFront=" + wasUiFront);
+            if (allowBringToFront && wasUiFront && isPlaying()) {
+                scheduleBringMainActivityToFront(reason);
+            }
             return false;
         }
         if (nowElapsed - lastAutoResumeElapsedMs < AUTO_RESUME_COOLDOWN_MS) {
@@ -2038,7 +2054,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         lastAutoResumeElapsedMs = nowElapsed;
         logEvent("[AutoResume] dispatch reason=" + reason + " allowBringToFront=" + allowBringToFront);
         boolean resumed = attemptAutoResume(true, reason);
-        if (resumed && allowBringToFront) {
+        if (resumed && allowBringToFront && wasUiFront) {
             scheduleBringMainActivityToFront(reason);
         }
         return resumed;
@@ -2052,6 +2068,10 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     }
 
     private void scheduleBringMainActivityToFront(final String reason) {
+        scheduleBringMainActivityToFront(reason, false, BRING_FRONT_DELAY_MS);
+    }
+
+    private void scheduleBringMainActivityToFront(final String reason, final boolean bypassCurrentUiCheck, long delayMs) {
         if (!PlaybackPrefs.isWakeBringToFront(this)) return;
         long nowElapsed = android.os.SystemClock.elapsedRealtime();
         if (nowElapsed - lastBringFrontElapsedMs < BRING_FRONT_COOLDOWN_MS) {
@@ -2062,6 +2082,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         bringFrontRunnable = () -> {
             bringFrontRunnable = null;
             if (!PlaybackPrefs.isWakeBringToFront(PlayerService.this)
+                    || (!bypassCurrentUiCheck && !PlaybackPrefs.isUiInForeground(PlayerService.this))
                     || userPaused
                     || PlaybackPrefs.isUserPaused(PlayerService.this)) {
                 logEvent("[WakeResume] bringToFront aborted by guard reason=" + reason);
@@ -2080,7 +2101,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                         + " err=" + t.getClass().getSimpleName());
             }
         };
-        saveHandler.postDelayed(bringFrontRunnable, BRING_FRONT_DELAY_MS);
+        saveHandler.postDelayed(bringFrontRunnable, delayMs);
     }
 
     private void syncScreenWakeReceiverRegistration() {
@@ -2088,6 +2109,30 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             registerScreenWakeReceiver();
         } else {
             unregisterScreenWakeReceiver();
+        }
+    }
+
+    private void registerAudioBecomingNoisyReceiver() {
+        if (audioBecomingNoisyReceiver != null) return;
+        audioBecomingNoisyReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context context, Intent intent) {
+                if (intent == null || !AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) return;
+                if (isPlaying() || pendingPlay) {
+                    logEvent("[Noisy] audio becoming noisy; pausing playback");
+                    pauseByUser("becoming_noisy");
+                }
+            }
+        };
+        try {
+            IntentFilter filter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(audioBecomingNoisyReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(audioBecomingNoisyReceiver, filter);
+            }
+        } catch (Exception e) {
+            logEvent("[Noisy] register failed err=" + e.getClass().getSimpleName());
+            audioBecomingNoisyReceiver = null;
         }
     }
 
@@ -2107,15 +2152,21 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         if (screenWakeReceiver != null) return;
         screenWakeReceiver = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
-                if (intent == null || !Intent.ACTION_SCREEN_ON.equals(intent.getAction())) return;
+                if (intent == null) return;
+                String act = intent.getAction();
+                if (!Intent.ACTION_SCREEN_ON.equals(act) && !Intent.ACTION_USER_PRESENT.equals(act)) return;
                 boolean carLite = PlaybackPrefs.isCarLiteMode(PlayerService.this);
                 boolean wakeFront = PlaybackPrefs.isWakeBringToFront(PlayerService.this);
                 if (!carLite && !wakeFront) return;
-                dispatchAutoResume(carLite ? "screen_on_car_lite" : "screen_on_wake", true, false);
+                String reason = Intent.ACTION_USER_PRESENT.equals(act)
+                        ? "user_present_wake"
+                        : (carLite ? "screen_on_car_lite" : "screen_on_wake");
+                dispatchAutoResume(reason, true, false);
             }
         };
         try {
             IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
+            filter.addAction(Intent.ACTION_USER_PRESENT);
             if (Build.VERSION.SDK_INT >= 33) {
                 registerReceiver(screenWakeReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
             } else {
@@ -2493,12 +2544,22 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         logEvent("onAudioFocusChange change=" + focusChange
                 + " mpState=" + mpState + " userPaused=" + userPaused + " focusPaused=" + focusPaused);
         if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
+            // Do NOT persist a system/other-app focus loss as a manual user pause.
+            // On FYT car head units, reversing cameras often send AUDIOFOCUS_LOSS instead of TRANSIENT;
+            // remember short-window playback + foreground state so AUDIOFOCUS_GAIN restores both.
+            boolean wasActive = (player != null && prepared && player.isPlaying()) || pendingPlay;
             stopPlaybackTickers();
             pendingPlay = false;
             cancelFade();
             focusPaused = false;
-            userPaused = true;
-            PlaybackPrefs.setUserPaused(this, true);
+            if (wasActive && !userPaused && !PlaybackPrefs.isUserPaused(this)) {
+                permFocusLossWasPlaying = true;
+                lastPermFocusLossElapsedMs = android.os.SystemClock.elapsedRealtime();
+                wasUiFrontBeforeFocusLoss = PlaybackPrefs.wasUiRecentlyForeground(this, 4);
+            } else {
+                permFocusLossWasPlaying = false;
+                wasUiFrontBeforeFocusLoss = false;
+            }
             if (player != null && prepared) {
                 try {
                     if (player.isPlaying()) {
@@ -2543,6 +2604,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 if (player.isPlaying()) {
                     PlaybackPrefs.savePlaybackSync(this, currentPath, getCurrentPosition());
                     focusPaused = true;
+                    wasUiFrontBeforeFocusLoss = PlaybackPrefs.wasUiRecentlyForeground(this, 4);
                     player.pause();
                     mpState = MP_PAUSED;
                     stopPlaybackTickers();
@@ -2557,8 +2619,16 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 cancelFade();
                 curVolume = 1.0f;
                 player.setVolume(1.0f, 1.0f);
-                if (focusPaused && !userPaused && !PlaybackPrefs.isUserPaused(this)) {
+                long nowGainMs = android.os.SystemClock.elapsedRealtime();
+                boolean recentPermLoss = permFocusLossWasPlaying
+                        && lastPermFocusLossElapsedMs > 0L
+                        && (nowGainMs - lastPermFocusLossElapsedMs) >= 0L
+                        && (nowGainMs - lastPermFocusLossElapsedMs) <= FOCUS_LOSS_AUTO_RESUME_WINDOW_MS;
+                boolean restoreUiFront = wasUiFrontBeforeFocusLoss;
+                if ((focusPaused || recentPermLoss) && !userPaused && !PlaybackPrefs.isUserPaused(this)) {
                     focusPaused = false;
+                    permFocusLossWasPlaying = false;
+                    wasUiFrontBeforeFocusLoss = false;
                     claimMediaButtonOwnership();
                     if (!player.isPlaying()) {
                         acquireWakeLock();
@@ -2568,6 +2638,9 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                             startPlaybackTickers();
                             mpState = MP_STARTED;
                             update("通訊結束 · 恢復輸出");
+                            if (restoreUiFront && PlaybackPrefs.isWakeBringToFront(this)) {
+                                scheduleBringMainActivityToFront("focus_gain_restore", true, 350L);
+                            }
                         } catch (IllegalStateException startError) {
                             pendingPlay = false;
                             mpState = MP_ERROR;
@@ -2575,7 +2648,12 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                             logEvent("focus gain restart err=" + startError.getMessage());
                             update("音訊恢復失敗");
                         }
+                    } else if (restoreUiFront && PlaybackPrefs.isWakeBringToFront(this)) {
+                        scheduleBringMainActivityToFront("focus_gain_front", true, 350L);
                     }
+                } else {
+                    permFocusLossWasPlaying = false;
+                    wasUiFrontBeforeFocusLoss = false;
                 }
             }
         } catch (IllegalStateException e) {
@@ -2587,6 +2665,10 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
 
     @Override public void onTaskRemoved(Intent rootIntent) {
         logEvent("onTaskRemoved pid=" + Process.myPid() + " playing=" + isPlaying());
+        PlaybackPrefs.setUiInForeground(this, false);
+        permFocusLossWasPlaying = false;
+        lastPermFocusLossElapsedMs = 0L;
+        wasUiFrontBeforeFocusLoss = false;
         if (!currentPath.isEmpty()) {
             PlaybackPrefs.savePlayback(this, currentPath, getCurrentPosition());
         }
@@ -2640,6 +2722,12 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 logEvent("[DynMBR] unregister err=" + e.getClass().getSimpleName());
             }
             dynamicMediaButtonReceiver = null;
+        }
+        if (audioBecomingNoisyReceiver != null) {
+            try { unregisterReceiver(audioBecomingNoisyReceiver); } catch (Exception e) {
+                logEvent("[Noisy] unregister err=" + e.getClass().getSimpleName());
+            }
+            audioBecomingNoisyReceiver = null;
         }
         if (screenWakeReceiver != null) {
             try { unregisterReceiver(screenWakeReceiver); } catch (Exception e) {

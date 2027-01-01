@@ -373,6 +373,35 @@ public final class PlaybackPrefs {
     }
 
     private static final String KEY_WAKE_BRING_TO_FRONT = "wake_bring_to_front";
+    private static final String KEY_UI_IN_FOREGROUND = "ui_in_foreground";
+    private static final String KEY_UI_LAST_PAUSE_ELAPSED = "ui_last_pause_elapsed_ms";
+
+    public static boolean isUiInForeground(Context ctx) {
+        return getSharedConfigBool(ctx, KEY_UI_IN_FOREGROUND, false);
+    }
+
+    public static void setUiInForeground(Context ctx, boolean inForeground) {
+        setSharedConfigBool(ctx, KEY_UI_IN_FOREGROUND, inForeground);
+        if (!inForeground) {
+            setSharedConfigInt(ctx, KEY_UI_LAST_PAUSE_ELAPSED, (int) (android.os.SystemClock.elapsedRealtime() / 1000L), 0, Integer.MAX_VALUE);
+        }
+    }
+
+    /** Clears persisted UI foreground markers across cold boots so elapsedRealtime never wraps stale. */
+    public static void clearUiForegroundSnapshot(Context ctx) {
+        setSharedConfigBool(ctx, KEY_UI_IN_FOREGROUND, false);
+        setSharedConfigInt(ctx, KEY_UI_LAST_PAUSE_ELAPSED, -1, -1, Integer.MAX_VALUE);
+    }
+
+    /** True if UI is currently foreground or left foreground within the last maxSeconds (e.g. reverse camera). */
+    public static boolean wasUiRecentlyForeground(Context ctx, int maxSeconds) {
+        if (isUiInForeground(ctx)) return true;
+        int lastSec = getSharedConfigInt(ctx, KEY_UI_LAST_PAUSE_ELAPSED, -1, -1, Integer.MAX_VALUE);
+        if (lastSec < 0) return false;
+        int nowSec = (int) (android.os.SystemClock.elapsedRealtime() / 1000L);
+        int diff = nowSec - lastSec;
+        return diff >= 0 && diff <= maxSeconds;
+    }
 
     public static void setAutoResume(Context ctx, boolean enabled) {
         setSharedConfigBool(ctx, KEY_AUTO_RESUME, enabled);
