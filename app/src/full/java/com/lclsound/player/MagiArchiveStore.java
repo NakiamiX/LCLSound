@@ -658,149 +658,31 @@ public final class MagiArchiveStore {
 
     private static final String ARCHIVE_PREFS_NAME = "magi_archive_prefs";
     private static final String KEY_EPILOGUE_UNLOCKED = "epilogue_unlocked";
-    private static final String KEY_LOG02_UNLOCKED = "log02_unlocked";
-    private static final String KEY_EPILOGUE02_UNLOCKED = "epilogue02_unlocked";
-    private static final String KEY_LOG03_UNLOCKED = "log03_unlocked";
-    private static final String KEY_LOG04_UNLOCKED = "log04_unlocked";
-    private static final String KEY_LOG05_UNLOCKED = "log05_unlocked";
-    private static final String KEY_LOG06_UNLOCKED = "log06_unlocked";
-    private static final String KEY_EXTRA01_UNLOCKED = "extra01_unlocked";
-    private static final String KEY_LOG07_UNLOCKED = "log07_unlocked";
-    private static final String KEY_LOG08_UNLOCKED = "log08_unlocked";
-    private static final String KEY_LOG09_UNLOCKED = "log09_unlocked";
-    private static final String KEY_SPECIAL120_UNLOCKED = "special120_unlocked";
 
     private static SharedPreferences archivePrefs(Context ctx) {
         return ctx.getSharedPreferences(ARCHIVE_PREFS_NAME, Context.MODE_PRIVATE);
     }
 
-    public static boolean isEpilogueUnlocked(Context ctx) {
-        if (ctx == null) return false;
+    public static boolean isStoryUnlocked(Context ctx, String prefKey) {
+        if (ctx == null || prefKey == null || prefKey.length() == 0) return true;
         SharedPreferences p = archivePrefs(ctx);
-        if (p.contains(KEY_EPILOGUE_UNLOCKED)) {
-            return p.getBoolean(KEY_EPILOGUE_UNLOCKED, false);
+        if (KEY_EPILOGUE_UNLOCKED.equals(prefKey)) {
+            if (p.contains(KEY_EPILOGUE_UNLOCKED)) {
+                return p.getBoolean(KEY_EPILOGUE_UNLOCKED, false);
+            }
+            // One-time silent migration from legacy PlaybackPrefs key
+            boolean legacy = PlaybackPrefs.isEpilogueUnlocked(ctx);
+            if (legacy) {
+                p.edit().putBoolean(KEY_EPILOGUE_UNLOCKED, true).commit();
+            }
+            return legacy;
         }
-        // One-time silent migration from legacy PlaybackPrefs key
-        boolean legacy = PlaybackPrefs.isEpilogueUnlocked(ctx);
-        if (legacy) {
-            p.edit().putBoolean(KEY_EPILOGUE_UNLOCKED, true).commit();
-        }
-        return legacy;
+        return p.getBoolean(prefKey, false);
     }
 
-    public static void setEpilogueUnlocked(Context ctx, boolean unlocked) {
-        if (ctx == null) return;
-        archivePrefs(ctx).edit().putBoolean(KEY_EPILOGUE_UNLOCKED, unlocked).commit();
-    }
-
-    public static boolean isLog02Unlocked(Context ctx) {
-        if (ctx == null) return false;
-        return archivePrefs(ctx).getBoolean(KEY_LOG02_UNLOCKED, false);
-    }
-
-    public static void setLog02Unlocked(Context ctx, boolean unlocked) {
-        if (ctx == null) return;
-        archivePrefs(ctx).edit().putBoolean(KEY_LOG02_UNLOCKED, unlocked).commit();
-    }
-
-    public static boolean isEpilogue02Unlocked(Context ctx) {
-        if (ctx == null) return false;
-        return archivePrefs(ctx).getBoolean(KEY_EPILOGUE02_UNLOCKED, false);
-    }
-
-    public static void setEpilogue02Unlocked(Context ctx, boolean unlocked) {
-        if (ctx == null) return;
-        archivePrefs(ctx).edit().putBoolean(KEY_EPILOGUE02_UNLOCKED, unlocked).commit();
-    }
-
-    public static boolean isLog03Unlocked(Context ctx) {
-        if (ctx == null) return false;
-        return archivePrefs(ctx).getBoolean(KEY_LOG03_UNLOCKED, false);
-    }
-
-    public static void setLog03Unlocked(Context ctx, boolean unlocked) {
-        if (ctx == null) return;
-        archivePrefs(ctx).edit().putBoolean(KEY_LOG03_UNLOCKED, unlocked).commit();
-    }
-
-    public static boolean isLog04Unlocked(Context ctx) {
-        if (ctx == null) return false;
-        return archivePrefs(ctx).getBoolean(KEY_LOG04_UNLOCKED, false);
-    }
-
-    public static void setLog04Unlocked(Context ctx, boolean unlocked) {
-        if (ctx == null) return;
-        archivePrefs(ctx).edit().putBoolean(KEY_LOG04_UNLOCKED, unlocked).commit();
-    }
-
-    public static boolean isLog05Unlocked(Context ctx) {
-        if (ctx == null) return false;
-        return archivePrefs(ctx).getBoolean(KEY_LOG05_UNLOCKED, false);
-    }
-
-    public static void setLog05Unlocked(Context ctx, boolean unlocked) {
-        if (ctx == null) return;
-        archivePrefs(ctx).edit().putBoolean(KEY_LOG05_UNLOCKED, unlocked).commit();
-    }
-
-    public static boolean isLog06Unlocked(Context ctx) {
-        if (ctx == null) return false;
-        return archivePrefs(ctx).getBoolean(KEY_LOG06_UNLOCKED, false);
-    }
-
-    public static void setLog06Unlocked(Context ctx, boolean unlocked) {
-        if (ctx == null) return;
-        archivePrefs(ctx).edit().putBoolean(KEY_LOG06_UNLOCKED, unlocked).commit();
-    }
-
-    public static boolean isExtra01Unlocked(Context ctx) {
-        if (ctx == null) return false;
-        return archivePrefs(ctx).getBoolean(KEY_EXTRA01_UNLOCKED, false);
-    }
-
-    public static void setExtra01Unlocked(Context ctx, boolean unlocked) {
-        if (ctx == null) return;
-        archivePrefs(ctx).edit().putBoolean(KEY_EXTRA01_UNLOCKED, unlocked).commit();
-    }
-
-    public static boolean isLog07Unlocked(Context ctx) {
-        if (ctx == null) return false;
-        return archivePrefs(ctx).getBoolean(KEY_LOG07_UNLOCKED, false);
-    }
-
-    public static void setLog07Unlocked(Context ctx, boolean unlocked) {
-        if (ctx == null) return;
-        archivePrefs(ctx).edit().putBoolean(KEY_LOG07_UNLOCKED, unlocked).commit();
-    }
-
-    public static boolean isLog08Unlocked(Context ctx) {
-        if (ctx == null) return false;
-        return archivePrefs(ctx).getBoolean(KEY_LOG08_UNLOCKED, false);
-    }
-
-    public static void setLog08Unlocked(Context ctx, boolean unlocked) {
-        if (ctx == null) return;
-        archivePrefs(ctx).edit().putBoolean(KEY_LOG08_UNLOCKED, unlocked).commit();
-    }
-
-    public static boolean isLog09Unlocked(Context ctx) {
-        if (ctx == null) return false;
-        return archivePrefs(ctx).getBoolean(KEY_LOG09_UNLOCKED, false);
-    }
-
-    public static void setLog09Unlocked(Context ctx, boolean unlocked) {
-        if (ctx == null) return;
-        archivePrefs(ctx).edit().putBoolean(KEY_LOG09_UNLOCKED, unlocked).commit();
-    }
-
-    public static boolean isSpecial120Unlocked(Context ctx) {
-        if (ctx == null) return false;
-        return archivePrefs(ctx).getBoolean(KEY_SPECIAL120_UNLOCKED, false);
-    }
-
-    public static void setSpecial120Unlocked(Context ctx, boolean unlocked) {
-        if (ctx == null) return;
-        archivePrefs(ctx).edit().putBoolean(KEY_SPECIAL120_UNLOCKED, unlocked).commit();
+    public static void setStoryUnlocked(Context ctx, String prefKey, boolean unlocked) {
+        if (ctx == null || prefKey == null || prefKey.length() == 0) return;
+        archivePrefs(ctx).edit().putBoolean(prefKey, unlocked).commit();
     }
 
     private static String norm(String s) {

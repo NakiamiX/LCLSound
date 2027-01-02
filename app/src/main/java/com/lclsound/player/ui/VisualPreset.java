@@ -41,7 +41,7 @@ public final class VisualPreset {
 
     public static final VisualPreset NIGHT_DRIVE = new VisualPreset(
             PRESET_NIGHT_DRIVE, "駕駛夜航",
-            0,      // 經典機械
+            2,      // 懸浮光暈
             false, 0,
             false, 1,
             false,  // 零動效干擾
@@ -51,7 +51,7 @@ public final class VisualPreset {
 
     public static final VisualPreset IMMERSIVE_DISC = new VisualPreset(
             PRESET_IMMERSIVE_DISC, "沉浸唱片",
-            1,      // 液態玻璃
+            2,      // 懸浮光暈
             true, 1, // 流光極光
             true, 1, // 經典力場
             true,
@@ -61,7 +61,7 @@ public final class VisualPreset {
 
     public static final VisualPreset OLED_MINIMAL = new VisualPreset(
             PRESET_OLED_MINIMAL, "極簡省電",
-            0,      // 經典機械
+            2,      // 懸浮光暈
             false, 0,
             false, 1,
             false,

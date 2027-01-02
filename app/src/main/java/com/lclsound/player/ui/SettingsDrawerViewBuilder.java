@@ -12,6 +12,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.lclsound.player.BuildConfig;
 import com.lclsound.player.EvaThemeViews;
@@ -252,11 +253,7 @@ public final class SettingsDrawerViewBuilder {
         prLp.bottomMargin = host.dp(10);
         final VisualPreset[] allPresets = VisualPreset.ALL;
         final Button[] presetBtns = new Button[allPresets.length];
-        final Button[][] ringBtnsRef = new Button[1][];
         final Button[][] ambientBtnsRef = new Button[1][];
-        final Button[][] atBtnsRef = new Button[1][];
-        final Button[] seekBtnsRef = new Button[4];
-        final BoolCallback[] syncAnimBtn = new BoolCallback[1];
         final BoolCallback[] syncNightBtn = new BoolCallback[1];
         final Runnable syncPresetHighlight = () -> {
             int matched = VisualPresetResolver.match(
@@ -268,22 +265,10 @@ public final class SettingsDrawerViewBuilder {
             host.refreshOptionGroup(presetBtns, matched >= 0 && matched < allPresets.length ? matched : -1);
         };
         final Runnable syncSector2FromPrefs = () -> {
-            if (ringBtnsRef[0] != null) {
-                host.refreshOptionGroup(ringBtnsRef[0], PlaybackPrefs.getRingStyle(ctx));
-            }
             if (ambientBtnsRef[0] != null) {
                 int ambientIdx = PlaybackPrefs.isAmbientBlurEnabled(ctx)
                         ? (PlaybackPrefs.getAmbientStyle(ctx) + 1) : 0;
                 host.refreshOptionGroup(ambientBtnsRef[0], ambientIdx);
-            }
-            if (atBtnsRef[0] != null) {
-                int atIdx = PlaybackPrefs.isAtFieldAutoDeployEnabled(ctx)
-                        ? (PlaybackPrefs.getAtFieldStyle(ctx) + 1) : 0;
-                host.refreshOptionGroup(atBtnsRef[0], atIdx);
-            }
-            host.refreshOptionGroup(seekBtnsRef, PlaybackPrefs.getSeekBarStyle(ctx));
-            if (syncAnimBtn[0] != null) {
-                syncAnimBtn[0].onChanged(PlaybackPrefs.isAnimationsEnabled(ctx));
             }
             if (syncNightBtn[0] != null) {
                 syncNightBtn[0].onChanged(PlaybackPrefs.isNightMode(ctx));
@@ -444,33 +429,8 @@ public final class SettingsDrawerViewBuilder {
         controller.registerThemeRefresher(refreshUnitCards);
         sec2.addView(themeRow, new LinearLayout.LayoutParams(-1, -2));
 
-        // V200 streamlined SECTOR 02: removed redundant NERV badge & persistent EMERGENCY stripes
-        {
-            addSettingLabel(sec2, "02 // 唱片外圈與按鍵材質");
-            LinearLayout ringStyleRow = new LinearLayout(ctx);
-            ringStyleRow.setOrientation(LinearLayout.HORIZONTAL);
-            ringStyleRow.setPadding(host.dp(2), 0, 0, host.dp(6));
-            final String[] ringStyleLabels = {"經典機械", "液態玻璃", "懸浮光暈", "冷冽陶瓷"};
-            final Button[] ringStyleBtns = new Button[4];
-            ringBtnsRef[0] = ringStyleBtns;
-            for (int i = 0; i < 4; i++) {
-                final int idx = i;
-                ringStyleBtns[i] = host.makeHexPillButton(ZhConverter.tr(ringStyleLabels[i]), Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
-                    host.onRingStyleSelected(idx, ringStyleBtns);
-                    syncPresetHighlight.run();
-                });
-                ringStyleBtns[i].setTextSize(host.stText(10f));
-                ringStyleBtns[i].setSingleLine(true);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, host.dp(32), 1f);
-                if (i > 0) lp.setMargins(host.dp(5), 0, 0, 0);
-                ringStyleRow.addView(ringStyleBtns[i], lp);
-            }
-            host.refreshOptionGroup(ringStyleBtns, PlaybackPrefs.getRingStyle(ctx));
-            sec2.addView(ringStyleRow, new LinearLayout.LayoutParams(-1, -2));
-        }
-
-        // V200 merged 4-in-1 背景氛圍 (關閉 / 柔光 / 流光 / 網格)
-        addSettingLabel(sec2, "03 // 背景氛圍");
+        // V311 Less is More: ring material locked to 懸浮光暈, AT field bound to theme, seek locked to 懸浮軌
+        addSettingLabel(sec2, "02 // 背景氛圍");
         {
             LinearLayout ambientStyleRow = new LinearLayout(ctx);
             ambientStyleRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -496,7 +456,7 @@ public final class SettingsDrawerViewBuilder {
         }
 
         TextView coverModeLbl = new TextView(ctx);
-        coverModeLbl.setText("04 // 封面映像協議");
+        coverModeLbl.setText("03 // 封面映像協議");
         coverModeLbl.setTextColor(Color.rgb(220, 214, 240));
         coverModeLbl.setTextSize(host.stText(11.5f));
         LinearLayout.LayoutParams cmLblLp = new LinearLayout.LayoutParams(-1, -2);
@@ -523,61 +483,8 @@ public final class SettingsDrawerViewBuilder {
         coverModeRefresher.run();
         sec2.addView(coverModeRow, new LinearLayout.LayoutParams(-1, -2));
 
-        // V200 merged 4-in-1 切歌 AT 力場 (關閉 / 絕對屏障 / 經典力場 / 撕裂突破)
-        addSettingLabel(sec2, "05 // 切歌 AT 力場");
-        {
-            LinearLayout atStyleRow = new LinearLayout(ctx);
-            atStyleRow.setOrientation(LinearLayout.HORIZONTAL);
-            final String[] atLabels = {"關閉", "絕對屏障", "經典力場", "撕裂突破"};
-            final Button[] atBtns = new Button[4];
-            atBtnsRef[0] = atBtns;
-            for (int i = 0; i < 4; i++) {
-                final int idx = i;
-                atBtns[i] = host.makeHexPillButton(ZhConverter.tr(atLabels[i]), Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
-                    host.onAtFieldStyleSelected(idx, atBtns);
-                    syncPresetHighlight.run();
-                });
-                atBtns[i].setTextSize(host.stText(9.5f));
-                atBtns[i].setSingleLine(true);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, host.dp(34), 1f);
-                if (i > 0) lp.setMargins(host.dp(4), 0, 0, 0);
-                atStyleRow.addView(atBtns[i], lp);
-            }
-            int initAtIdx = PlaybackPrefs.isAtFieldAutoDeployEnabled(ctx)
-                    ? (PlaybackPrefs.getAtFieldStyle(ctx) + 1) : 0;
-            host.refreshOptionGroup(atBtns, initAtIdx);
-            sec2.addView(atStyleRow, new LinearLayout.LayoutParams(-1, -2));
-        }
-
-        addSettingLabel(sec2, "06 // 進度軌樣式");
-        LinearLayout seekStyleRow = new LinearLayout(ctx);
-        seekStyleRow.setOrientation(LinearLayout.HORIZONTAL);
-        final String[] seekLabels = {"懸浮軌", "同步格", "警示紋", "雙軌"};
-        final Button[] seekBtns = seekBtnsRef;
-        for (int i = 0; i < 4; i++) {
-            final int idx = i;
-            seekBtns[i] = host.makeHexPillButton(seekLabels[i], Color.rgb(22, 18, 38), EvaThemeViews.COLOR_PURPLE_DIM, v -> {
-                host.onSeekStyleSelected(idx, seekBtns);
-                syncPresetHighlight.run();
-            });
-            seekBtns[i].setTextSize(host.stText(10.5f));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, host.dp(34), 1f);
-            if (i > 0) lp.setMargins(host.dp(5), 0, 0, 0);
-            seekStyleRow.addView(seekBtns[i], lp);
-        }
-        host.refreshOptionGroup(seekBtns, PlaybackPrefs.getSeekBarStyle(ctx));
-        sec2.addView(seekStyleRow, new LinearLayout.LayoutParams(-1, -2));
-
-        syncAnimBtn[0] = addSettingToggleRowWithSync(sec2, "07 // LCL 同步環與歌詞動效",
-                PlaybackPrefs.isAnimationsEnabled(ctx),
-                enabled -> {
-                    host.setAnimationsEnabledToggle(enabled);
-                    syncPresetHighlight.run();
-                });
-        host.setAnimationsToggleSync(syncAnimBtn[0]);
-
         if (BuildConfig.HAS_CAR_LITE_MODE) {
-            syncNightBtn[0] = addSettingToggleRowWithSync(sec2, "08 // 夜航暗琥珀濾鏡",
+            syncNightBtn[0] = addSettingToggleRowWithSync(sec2, "04 // 夜航暗琥珀濾鏡",
                     PlaybackPrefs.isNightMode(ctx),
                     enabled -> {
                         PlaybackPrefs.setNightMode(ctx, enabled);
@@ -585,6 +492,52 @@ public final class SettingsDrawerViewBuilder {
                         host.applyUiTheme();
                         syncPresetHighlight.run();
                     });
+        }
+
+        addSettingLabel(sec2, "05 // 列表切歌動效");
+        {
+            LinearLayout listFxRow = new LinearLayout(ctx);
+            listFxRow.setOrientation(LinearLayout.HORIZONTAL);
+            final String[] listFxLabels = {"雷達", "橫掃", "微彈", "雙重"};
+            final Button[] listFxBtns = new Button[4];
+            for (int i = 0; i < 4; i++) {
+                final int idx = i;
+                listFxBtns[i] = host.makeHexPillButton(ZhConverter.tr(listFxLabels[i]), Color.rgb(22, 18, 38), Color.rgb(112, 78, 178), v -> {
+                    PlaybackPrefs.setInlineListSwitchAnim(ctx, idx);
+                    host.refreshOptionGroup(listFxBtns, idx);
+                    Toast.makeText(ctx, ZhConverter.tr("列表切歌動效：" + listFxLabels[idx]), Toast.LENGTH_SHORT).show();
+                });
+                listFxBtns[i].setTextSize(host.stText(10.5f));
+                listFxBtns[i].setSingleLine(true);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, host.dp(34), 1f);
+                if (i < 3) lp.rightMargin = host.dp(6);
+                listFxRow.addView(listFxBtns[i], lp);
+            }
+            host.refreshOptionGroup(listFxBtns, PlaybackPrefs.getInlineListSwitchAnim(ctx));
+            sec2.addView(listFxRow, new LinearLayout.LayoutParams(-1, -2));
+        }
+
+        addSettingLabel(sec2, "06 // 唱片切歌動效");
+        {
+            LinearLayout discFxRow = new LinearLayout(ctx);
+            discFxRow.setOrientation(LinearLayout.HORIZONTAL);
+            final String[] discFxLabels = {"粒子消散", "絲滑滾走"};
+            final Button[] discFxBtns = new Button[2];
+            for (int i = 0; i < 2; i++) {
+                final int idx = i;
+                discFxBtns[i] = host.makeHexPillButton(ZhConverter.tr(discFxLabels[i]), Color.rgb(22, 18, 38), Color.rgb(112, 78, 178), v -> {
+                    PlaybackPrefs.setDiscSwipeAnim(ctx, idx);
+                    host.refreshOptionGroup(discFxBtns, idx);
+                    Toast.makeText(ctx, ZhConverter.tr("唱片切歌動效：" + discFxLabels[idx]), Toast.LENGTH_SHORT).show();
+                });
+                discFxBtns[i].setTextSize(host.stText(10.5f));
+                discFxBtns[i].setSingleLine(true);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, host.dp(34), 1f);
+                if (i == 0) lp.rightMargin = host.dp(6);
+                discFxRow.addView(discFxBtns[i], lp);
+            }
+            host.refreshOptionGroup(discFxBtns, PlaybackPrefs.getDiscSwipeAnim(ctx));
+            sec2.addView(discFxRow, new LinearLayout.LayoutParams(-1, -2));
         }
 
         // === SECTION III: 言语同调与解析模块（默认收起，点击展开） ===

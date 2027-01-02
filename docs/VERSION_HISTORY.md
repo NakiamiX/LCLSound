@@ -1,3 +1,414 @@
+## 3.33.325 (33625) — 2027-01-01
+- **修復編譯報錯**：於 `LclSyncTurntableView.triggerDiscSwipeTransition()` 補齊區域變數 `isUnit02` / `isUnit00` 定義（取自 `themeMode`），修復 V324 編譯錯誤。
+- **補齊 V273–V325 Release 頁面總結**：依 `release.yml` 提取規則整合自 V273 起之重大架構重構、歌詞引擎升級、沉浸／暴走三態交互與切歌動效。
+
+### V273–V325 綜合更新總結（Release Notes）
+
+### 一、播放與歌詞引擎升級（V273–V274, V304）
+- 修復空歌詞誤報成功、QQ 音樂歌詞換行折疊問題與多源候選可解析性校驗；補齊精選長按菜單並升級播放歷史 SQLite V2 明細表（V273–V274）。
+- 支援全域歌詞斷點續傳、逐字優先檢索、60 FPS 卡拉 OK 渲染與背景返回穩幀（V304）。
+
+### 二、MainActivity 與核心視圖大瘦身（V275–V303）
+- 完成 `MainActivity` Phase A–G 分階段重構：抽離 `PlayerCommandBridge`、`ExternalAudioIntentHandler`、`CoverDisplayController`、`LibraryScanCoordinator`、`TrackRowFactory`、`PlaylistCoordinator`、`FavoritesCoordinator`、`LyricsSession`、`OnlineLyricsCoordinator`、`SettingsDrawerHost`、`UpdateUiCoordinator`、`OrientationLayoutController`、`ProportionalHudLayer`、`FolderDrawerViewBuilder`、`DiscTapZoneHelper`、`CombatStateApplier`、`ProgressLyricSyncer`、`MainUiRefs`、`TrackChangeCoordinator`、`MainActivityReceivers`、`MainActivitySettingsHost` 與 `MainActivityHosts`，主類由 7,197 行大幅收斂至約 3,584 行基線（V275–V301）。
+- 熱路徑減壓優化（消除 `draw` 階段 `RectF` 配置、復用歌詞動畫插值器、暫停態 `uiTicker` 降頻）（V302），並將 `EvaThemeViews.java`（4,565→1,295 行）徹底拆分為獨立自訂視圖（V303）。
+
+### 三、沉浸／暴走三態整合與設定精簡（V305–V318）
+- 新增**沉浸音樂模式**（隱藏底欄、封面滑動切歌、長按退出）與右側「歌詞 ⇄ 內嵌播放列表」滑動切換，收斂上滑手勢誤觸並精簡列表顯示（V305–V310）。
+- 落實設定精簡（Less is More）：鎖定懸浮光暈與懸浮軌，清除冗餘死資源與舊分支，切歌 AT 力場綁定機體配色並移除切歌自動觸發（V311–V313）。
+- 完成**方案 A 三態整合（通常 → 沉浸 ⇄ 暴走）**：雙擊唱片切換暴走、非阻塞非常事態警告、暴走模式 A+C 退出機制，並統一橫豎屏暴走／沉浸排版與旋轉同步（V314, V316–V317）。
+- **死海文書大瘦身**：13 篇故事正文零刪減外置至 `story_records.json`，統一故事渲染器精簡 Java 3,982 行，`timeline[]` 重組為 20 個大框架階段節點，並對齊貢獻者排版（V315, V318）。
+
+### 四、跨進程同步修復與動態切歌交互（V319–V325）
+- 根治內嵌播放列表跨進程 `SharedPreferences` 緩存不同步問題，改讀 `:playback` 即時廣播鏡像並加入 `0ms` 樂觀高亮、`1800ms` 超時與 `ACTION_TRACK_ERROR` 清理、`onResume()` 臨時佇列補拉與沉浸手勢競態修復（V319–V322）。
+- **內嵌列表切歌平滑置中與四態高亮（V323）**：新增 `05 // 列表切歌動效` 四鍵即時切換（`雷達` / `橫掃` / `微彈` / `雙重 A+B`），含 `smoothScrollToPositionFromTop(320ms)` 與 3.5 秒手動瀏覽防搶焦保護。
+- **唱片上下滑切歌與雙模式轉場（V324–V325）**：補齊 `Toast` 導入與 `isUnit02`/`isUnit00` 作用域修復；新增唱片**上滑上一首、下滑下一首**（保留左上一首／右下一首），並在設定頁新增 `06 // 唱片切歌動效`（`粒子消散` 64 顆封面取色零 GC 粒子 / `絲滑滾走` 方向旋轉進出）。
+
+### 構建與相容性
+- 零第三方運行依賴（`minSdk 22` / `targetSdk 28` / `compileSdk 35` / Java 8），雙 Flavor（`full` + `carLite`），保留 `:playback` 獨立進程、3 套 AT 力場渲染器與 13 篇死海文書原文。
+
+## 3.33.324 (33624) — 2027-01-01
+- **修復編譯報錯**：於 `SettingsDrawerViewBuilder.java` 補齊 `import android.widget.Toast;`，修復 V323 兩處 `Toast` 符號錯誤。
+- **唱片上下滑切歌**：`DiscTapZoneHelper` 新增垂直滑動手勢（上滑上一首、下滑下一首），保留水平滑動（左上一首、右下一首），並傳遞滑動方向向量給動畫層。
+- **唱片雙模式方向轉場（粒子消散／絲滑滾走）**：於 `LclSyncTurntableView` 實作零 GC 方向轉場動畫（預分配 64 顆封面取色粒子與 `256×256` 安全快照緩衝），並在設定頁 `SECTOR 02` 新增 `06 // 唱片切歌動效` 即時切換。
+
+## 3.33.323 (33623) — 2027-01-01
+- **四態動態高亮切換（A/B/C/A+B）**：於設定頁 `SECTOR 02` 新增「05 // 列表切歌動效」（`雷達` / `橫掃` / `微彈` / `雙重`），支援即時切換並持久化至 `PlaybackPrefs.inline_list_switch_anim`。
+- **切歌平滑置中與防搶焦保護**：內嵌列表切歌後平滑滾動置中當前曲目（`smoothScrollToPositionFromTop`，`320ms`）；加入 `OnScrollListener` 3.5 秒手動瀏覽防搶焦保護。
+- **主題與低配相容**：所有特效皆跟隨當前機體色（暴走／非常事態切換警戒紅），尊重 `isAnimationsEnabled()` 總開關，且 B 模式光束採用 `ViewOverlay`（API 18+，更低版本自動降級為 `alpha` 脈衝）。
+
+## 3.33.322 (33622) — 2027-01-01
+- **修復編譯報錯**：將 `MainActivity.inlinePlaylistAdapter` 由 `private` 改為 package-private，消除 `MainActivityReceivers` 4 處存取權限錯誤。
+
+## 3.33.321 (33621) — 2027-01-01
+- **修復編譯報錯**：將 `DiscTapZoneHelper.java` 中 `lastImmersiveTapMs`、`pendingImmersiveSingleTap` 與 `doubleTapWindowMs` 宣告上移至 `exitImmersiveTask` 與 `setOnTouchListener` 之前。
+
+## 3.33.320 (33620) — 2027-01-01
+- **防止假高亮卡死（P1）**：`ACTION_TRACK_ERROR` 時立即清零 `inlinePendingPath` 並刷新內嵌列表，另加 `1800ms` 超時兜底。
+- **補齊 `onResume()` 臨時佇列同步（P1）**：當前處於精選／最近／最常且鏡像為空時主動帶 `includeQueue=true` 並即時 `refreshInlinePlaylistNow(false)`。
+- **消除沉浸模式手勢競態（P2）**：`DiscTapZoneHelper` 滑動切歌／長按退出時同步取消 `pendingImmersiveSingleTap`。
+- **修復死海文書短篇解鎖（P2）**：展開後若 `contentH <= viewH`（無需滾動），自動判定並解鎖下一篇。
+- **切換臨時佇列即時廣播與死分支清理（P2/P3）**：`PlayerService.playTempList()` 切換後補發 `sendState(true)`；移除 `applyEvaSeekBarStyle()` 內已停用的 `style!=0` 死分支。
+
+## 3.33.319 (33619) — 2027-01-01
+- **根治內嵌列表跨進程不同步**：`rebuildInlineActiveRows()` 改讀 `ACTION_STATE` 廣播即時鏡像（`svcActiveQueueSource`、`svcFavorites`、`svcRecentPaths`、`svcMostPlayedPaths`），不再讀取會跨進程陳舊的 `SharedPreferences`。
+- **補齊即時重建與自動定位**：`MainActivityReceivers` 在來源或佇列變更時立即呼叫 `refreshInlinePlaylistNow()`，切歌時即時刷新 `inlinePlaylistAdapter`。
+- **0ms 即時高亮回饋**：點擊內嵌列表即刻設定 `inlinePendingPath` 並刷新 `▶` 高亮，廣播確認／`onTrackChanged` 後自動清除。
+
+## 3.33.318 (33618) — 2027-01-01
+- **對齊開發歷程貢獻者排版**：`DeadSeaScrollsDialog.addTimelineNodeCard()` 移除標題末尾的 `[actor]`，改為於標題下方獨立一行顯示貢獻者（`COLOR_MUTED`、`8.8f`、`MONOSPACE`、單行省略），與 `addVersionCard()` 一致。
+
+## 3.33.317 (33617) — 2027-01-01
+- **豎屏暴走保留唱片與手勢（選項 2）**：`CombatStateApplier` 移除 `expandPortraitCombat` 對唱片與 `discTapZone` 的強制隱藏，橫豎屏暴走下雙擊切換／長按返回手勢完全一致。
+- **修正橫屏暴走 `onMeasure`／`onLayout` 錯位與沉浸留白**：`ProportionalHudLayer` 同步測量寬度至 `0.44f / 0.415f`，並在 `dockHidden`（沉浸）時將右側面板延伸至 `0.155f–0.880f`。
+- **消除旋轉與切頁狀態打架**：`CombatStateApplier` 動畫前先 `mid.animate().cancel()`；`onConfigurationChanged()` 補調 `applyImmersiveMusicMode()` 並重算 `hideMidDivider`；更新 `discTapZone` 無障礙文案。
+
+## 3.33.316 (33616) — 2027-01-01
+- **修復內嵌滑動列表幽靈播放**：新增 `inlineActiveSource` / `inlineActivePaths` 與 `rebuildInlineActiveRows()` 同源更新；精選／最近／最常等臨時佇列點擊改發 `ACTION_PLAY_TEMP_LIST`，不再誤發 `ACTION_PLAY_QUEUE_INDEX` 被強制踢回出擊序列。
+- **修復內嵌列表幽靈高亮與紅心刷新**：`InlinePlaylistAdapter.getView()` 臨時佇列改為僅按 `path` 精確匹配，`toggleFavoritePath()` 補上 `inlinePlaylistAdapter.notifyDataSetChanged()`。
+- **暴走模式 A+C 退出機制**：`syncRatioView` 與 `combatMiniTitleView` 設為可點擊（點按直接退出暴走回沉浸／通常）；切入暴走時顯示提示「暴走模式（點按狀態列或長按封面退出）」。
+
+## 3.33.315 (33615) — 2027-01-01
+- **死海文書故事正文零刪減外置**：將 13 篇敘事作品正文、`log07` 時間表、`notice` 與 `FINAL REMARK` 原文無損抽離至 `app/src/full/assets/story_records.json`（`137,032` B / `48,556` 字元）。
+- **統一故事卡片渲染器**：`DeadSeaScrollsDialog.java` 以 `StoryCardSpec`＋單一 `addStoryCard` 迴圈取代 3,382 行重複卡片建構碼與 899 行硬編碼字串，由 `5,829` 行精簡至 `1,965` 行（**-3,864 行**）。
+- **收斂解鎖狀態 API**：`MagiArchiveStore.java` 將 24 個重複 `is/set*Unlocked` 方法合併為通用 `isStoryUnlocked` / `setStoryUnlocked`（保留原 SharedPreferences Key 與舊鍵無損遷移），由 `809` 行精簡至 `691` 行（**-118 行**）。
+- **開發歷程 `timeline[]` 全量重組**：移除重複亂序的 V137 / V179–V188 散條，將 126 條歷史細項合併改寫為 **20 個大框架階段節點**（含 V313–V315）。
+
+## 3.33.314 (33614) — 2027-01-01
+- **方案 A 三態整合（通常 → 沉浸 ⇄ 暴走）**：主畫面左下角按鈕點按直接進入沉浸模式（不再彈確認框），長按封面（`>=650ms`）統一返回通常待機並恢復底欄。
+- **沉浸模式雙擊唱片切換暴走**：`DiscTapZoneHelper` 新增 `260ms` 雙擊判定與 `onToggleCombatFromImmersive()`，單擊延遲 `260ms` 執行播放／暫停，通常模式不受影響。
+- **非阻塞非常事態警告覆蓋層**：復用 `EvaEmergencyAlertBackdropView`，同會話首次進入暴走顯示 `1150ms` 全橫幅 `EMERGENCY // BERSERK-01`（暴走模式已同步啟動），後續切換僅觸發 `260ms` 紅色閃光，點按任意處立即關閉。
+
+## 3.33.313 (33613) — 2027-01-01
+- **移除切歌自動釋放 AT 力場**：清除 `TrackChangeCoordinator` 自動觸發邏輯與 `triggerAtTrackSwitchDeploy()`，`isAtFieldAutoDeployEnabled()` 固定為 `false`。
+- **滑動列表自動跟隨當前播放來源**：新增 `inlineActiveRows` / `rebuildInlineActiveRows()`，播放精選／最近／最常列表時自動顯示對應佇列並捲動至當前曲目。
+- **清除死程式碼與 6 個未使用圖資**：刪除左上角 Logo、右上角 NERV 標誌引用及 `logo_lclsound_unit*.webp`、`nerv_classic_unit*.webp`。
+- **修復暴走模式橫屏長歌詞侵入唱片**：`ProportionalHudLayer` 將 `combatExpanded` 左邊界從 `0.345f` 右移至 `wideLand ? 0.44f : 0.415f`。
+
+## 3.33.312 (33612) — 2027-01-01
+- **徹底清除死程式碼**：移除 `RingMaterialDrawableFactory`、`LclSyncTurntableView` 中的經典／液態玻璃／陶瓷環分支（僅保留懸浮光暈），以及 `EvaThemeViews` `EvaSeekBarDrawable` / `EvaSeekThumbDrawable` 中的同步格／警示紋／雙軌分支（僅保留懸浮軌）。
+- **預設常數對齊與歷程更新**：`VisualPreset` 全預設統一為 `ringStyle=2`、`seekBarStyle=0`；`magi_archive.json` `timeline[]` 補齊 V306–V312 共 3 個里程碑節點。
+
+## 3.33.311 (33611) — 2027-01-01
+- **設定精簡（Less is More）**：移除「唱片外圈與按鍵材質」、「切歌 AT 力場」、「進度軌樣式」、「LCL 同步環與歌詞動效」4 項冗餘設定列，SECTOR 02 收斂為 `4項 / 3項`。
+- **固定材質與進度軌**：`PlaybackPrefs.getRingStyle()` 鎖定「懸浮光暈」（`2`），`getSeekBarStyle()` 鎖定「懸浮軌」（`0`）。
+- **AT 力場綁定機體配色**：新增 `atFieldStyleForTheme()`（UNIT-01 絕對屏障／UNIT-02 撕裂突破／UNIT-00 經典力場），切換主題時同步套用。
+
+## 3.33.310 (33610) — 2027-01-01
+- **滑動列表綁定當前播放佇列並自動定位當前曲目**：新增 `InlinePlaylistAdapter` 直接綁定 `allPlaylistRows`（不受彈窗過濾詞影響），切換至列表頁時刷新並自動捲動至正在播放曲目。
+- **還原正確歌名優先順序**：移除 V308 破壞性正則 `cleanTrackDisplayTitle()`，並於 `MainActivityHosts.playlistHost()` 補齊 `TrackMetaOverrideStore` 覆寫，統一遵循「手動修改歌名 ＞ 音訊內嵌標籤歌名 ＞ 無副檔名檔名」。
+
+## 3.33.309 (33609) — 2027-01-01
+- **橫屏列表分隔線同步隱藏**：`MainActivity.applyRightPanelPage()` 與 `CombatStateApplier` 聯動 `hudBg.setHideMidDivider()`，切至列表頁時同步隱藏橫屏漸變橫線。
+- **豎屏列表避開唱片外圈與沉浸排版重調**：`ProportionalHudLayer` 豎屏列表頂界調整為 `0.468f`（緊湊 `0.405f`、寬折疊 `0.480f`），並新增 `LclSyncTurntableView.setImmersiveMode()` 重新平衡橫豎屏沉浸構圖與邊距。
+- **記憶使用者自訂視覺效果開關**：`PlaybackPrefs` 新增 `user_effect_overrides`，手動修改唱片材質、氛圍、AT 力場、動效、夜航或進度條樣式後，進出「沉浸唱片」預設不再覆寫使用者設定。
+- **列表切回歌詞即時置中**：`recenterActiveLyric(boolean immediate)` 支援切回歌詞頁時刷新間距並即時置中當前句，高度尚未完成量測時自動補測。
+
+## 3.33.308 (33608) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：收斂上滑手勢誤觸設定、精簡列表僅顯示歌名，並將沉浸音樂模式併入「沉浸唱片」預設
+- 內容：
+  - MainActivity.java：dispatchTouchEvent() 上滑開啟設定改為僅在 bottomDockBar 可見範圍內觸發（沉浸模式與歌詞／列表滾動區不再誤觸）
+  - MainActivity.java：新增 cleanTrackDisplayTitle() 清理前導曲號、副檔名與重複「歌手 - 」前綴，播放列表與精選列表統一顯示乾淨歌名
+  - MainActivity.java / SettingsDrawerViewBuilder.java / MainActivitySettingsHost.java：移除冗餘的獨立「沉浸音樂模式」開關，直接併入現有「沉浸唱片」預設按鈕（點選即開啟／切換其他預設即退出）
+
+## 3.33.307 (33607) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：修復滑切播放列表時歌名欄仍被強制顯示與列表空白的兩個根因
+- 內容：
+  - ProportionalHudLayer.java：新增 rightPanelListMode 狀態旗標，修復 onLayout() 每幀將 midPanel 強制設回 VISIBLE 的 Bug；橫屏與豎屏切換至列表時皆正確隱藏歌名／狀態欄並將列表擴展至原本歌名區頂部
+  - MainActivity.java：保存 inlinePlaylistView 欄位，於 applyRightPanelPage(1) 時保證動態補綁 playlistAdapter，且若 filteredPlaylistRows 為空而佇列非空則即時觸發 rebuildPlaylistRowsFromProxy() 刷新列表
+
+## 3.33.306 (33606) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：修復 V305 沉浸模式底部色差、手機封面滑動失效、移除 LRC·LIST 標籤並讓歌名區隨列表一併切換
+- 內容：
+  - DiscTapZoneHelper.java：修復首幀 ACTION_MOVE 過 slop 即置位 cancelled 導致滑動永遠觸發不了的 Bug（拆分為 holdCancelled 與 swipeHandled），並將左滑上一首／右滑下一首放寬至全模式（手機豎屏與橫屏皆可用）
+  - MagiHudBackgroundView.java：新增 setImmersiveMode(boolean)，沉浸模式隱藏底欄時跳過 78%–100% 不透明 OLED 黑 bottomScrim，消除原底欄區域與上方頁面的色差斷層
+  - LyricsPanelBuilder.java：移除多餘的 LRC · LIST 標籤列，保留純淨左右手勢切換
+  - ProportionalHudLayer.java / MainActivity.java：切至播放列表時同步隱藏上方歌曲名／狀態區（midCol），讓播放列表完整占據右側高度；midCol 同時支援左右滑動切換回來
+
+## 3.33.305 (33605) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：新增沉浸音樂模式（隱藏底欄／封面左右滑切歌／長按退出）與右側歌詞⇄播放列表手勢切換
+- 內容：
+  - PlaybackPrefs.java / SettingsDrawerViewBuilder.java / MainActivitySettingsHost.java：新增「沉浸音樂模式」開關（full=04 / carLite=05）與右側面板頁面記憶（right_panel_page）
+  - DiscTapZoneHelper.java：支援封面左滑上一首、右滑下一首、點擊播放／暫停，沉浸模式下長按封面（≥650ms）立即退出並恢復底欄；未開啟沉浸模式的豎屏仍保留完整 AT 力場交互
+  - ProportionalHudLayer.java / MainActivity.java：底欄隱藏（GONE）時自動釋放底部空間並擴展右側內容區高度，同時清除底部背景遮罩邊界
+  - LyricsPanelBuilder.java / MainActivity.java：右側資訊框新增極簡 LRC · LIST 標籤與水平左右滑動切換（不干擾上下滾動），直接復用現有 playlistAdapter 與 ACTION_PLAY_QUEUE_INDEX 播控
+
+## 3.33.304 (33604) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：全域歌詞斷點續傳、逐字優先檢索、60 FPS 卡拉 OK 與背景返回穩幀（併補齊開發歷程 V251–V304）
+- 內容：
+  - OnlineLyricsCoordinator.java：新增 batch_lrc_checkpoint.txt 原子寫入斷點續傳（.tmp 覆寫），中斷／中止／進程被殺後下次點擊自動跳過已完成與已存在曲目並保留未命中曲目重試，全部完成後自動清除檢查點
+  - OnlineLyricsHelper.java：LyricCandidate 新增 wordTimed 標記，pickBetterCandidate() 與 searchAcrossTiers() 改為優先匹配逐字歌詞（僅於強匹配逐字時提前短路）；tryNetEase() 內掃描前 3 候選並將 YRC 逐字加成提高至 +40
+  - EvaThemeViews.java / ProgressLyricSyncer.java：EvaLyricTextView 新增 startWordSweep() / resyncWordSweep() 連續時鐘動畫驅動（現代手機 15ms 節流約 60 FPS，API 22 車機維持 28ms），消除原本每 350ms 跳格造成的卡拉 OK 不順滑，並僅在漂移 >80ms 時平滑校準
+  - MainActivity.java / LclSyncTurntableView.java / MainActivityHosts.java：現代手機 onResume() 改以 discView.postOnAnimation() 延後一幀啟動轉盤／HUD／uiTicker（等待背景返回封面貼圖合成完畢）；LclSyncTurntableView freshFrame 保留當前角度避免瞬移；sameCover 時跳過重複環境光偏好讀取與無效刷新
+  - 同步補齊 magi_archive.json 開發歷程 timeline[] 節點（V251–V304 共 8 個里程碑，累計 122 條）
+
+## 3.33.303 (33603) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：EvaThemeViews.java 一次性徹底拆分：獨立抽離 3 個巨型自訂視圖（4565→1295 行）
+- 內容：
+  - 一次性將 EvaThemeViews.java 內 3 個巨型 public static final View 零 Host 介面拆分為同包獨立頂級類別：MagiHudBackgroundView.java（1,408 行）、LclSyncTurntableView.java（1,590 行）、EvaEmergencyAlertBackdropView.java（389 行）
+  - EvaThemeViews.java 由 4,565 行驟降至 1,295 行（-3,270 行，-71.6%），僅保留共用色彩／主題常數、靜態 Drawable 工廠與 12 個小型 View/Drawable
+  - 同步更新全部 10 個引用檔案（ClassicAtFieldRenderer、MainActivity、PortraitLyricsExpandHelper、ProportionalHudLayer、CombatStateApplier、DiscTapZoneHelper、EvaEmergencyConfirmDialog、MainUiRefs、ThemeApplier、UpdateEmergencyOverlay）並補齊子套件 import
+  - 通過靜態檢查：全專案 106 個 Java 檔案括號平衡、無殘留 EvaThemeViews.<已拆類> 引用、無缺失的 EvaThemeViews.<符號>、未改動 PlayerService :playback 隔離與任何視覺或播放邏輯
+
+## 3.33.302 (33602) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：熱路徑減壓優化：消除 draw RectF 配置、歌詞動畫插值器復用與暫停態 uiTicker 降頻
+- 內容：
+  - EvaThemeViews.java：復用 pillRect 欄位，消除對稱柔光膠囊背景 draw() 內的逐幀 new RectF 配置
+  - MainActivity.java：uiTicker 改為播放態 350ms、暫停態 900ms 自適應輪詢（減少暫停時 >60% 無效主線程喚醒，切歌／seek／廣播仍即時同步）
+  - MainActivity.java：復用靜態 LYRIC_SCROLL_INTERP 與 LYRIC_WAVE_INTERP 插值器，並於 animateLyricScrollTo() 改讀快取的 uiAnimationsEnabledCached，消除切行時重複 SharedPreferences 讀取與最高 9 次/行的插值器配置
+  - 未改動 PlayerService :playback 隔離與任何視覺效果，確認 103 個 Java 檔案括號平衡
+
+## 3.33.301 (33601) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：修復 V300 內部 Adapter 可見性編譯錯誤（5 處 notifyDataSetChanged）
+- 內容：
+  - 將 MainActivity 內的 BrowserAdapter、PlaylistAdapter、FavAdapter 放寬為 package-private，修復 MainActivityHosts 與 MainActivityReceivers 呼叫 BaseAdapter.notifyDataSetChanged() 的 5 處編譯錯誤
+  - 確認 MainActivity 內已無任何剩餘 private 內部類
+  - MainActivity.java 維持 3,584 行（較 V275 峰值 7,251 行累計減 3,667 行 / -50.6%），未改動 EvaThemeViews 與 PlayerService
+
+## 3.33.300 (33600) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：修復 V299 MainActivityHosts 編譯錯誤（a.a 與同包引用／可見性修正）
+- 內容：
+  - 修正 MainActivityHosts.java 中 23 處 MainActivity.this 改寫殘留的 a.a 為 a
+  - 補全 drawerThemeRefreshers、isFinishing()、isDestroyed()、getLyricsDialogBuilder()、addInfoLine()、triggerOnlineSearch()、applyPlaylistFilter() 的 a. 前綴並修正 new a.PlaylistRow 為 new MainActivity.PlaylistRow
+  - 將上述同包成員與 PlaylistRow 內部類放寬為 package-private，全檔掃描確認 0 處 private 衝突與 0 處 a.a 殘留
+  - MainActivity.java 維持 3,584 行（較 V275 峰值 7,251 行累計減 3,667 行 / -50.6%），未改動 EvaThemeViews 與 PlayerService
+
+## 3.33.299 (33599) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：MainActivity 瘦身工程正式收官：集中抽離 MainActivityHosts（4100→3584 行，累計減半）
+- 內容：
+  - 新增同包 MainActivityHosts.java，一次性收攏 19 個匿名 Host 工廠方法與 syncUiRefs()（零新增介面、零行為改動）
+  - MainActivity.java 由 4,100 行驟降至 3,584 行（單版淨減 516 行；較 V275 峰值 7,251 行累計減 3,667 行，瘦身幅度 50.6%）
+  - 完成全部同包可見性嚴格審計（修正 activeScanFuture 泛型欄位可見性，最終 0 項 private 衝突）
+  - 純拆分瘦身工程至此正式封版收官，後續僅隨真實 Bug 修復與新功能開發演進；未改動 EvaThemeViews 與 PlayerService
+
+## 3.33.298 (33598) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：大刀同包直連重構：抽離 MainActivityReceivers 與 MainActivitySettingsHost（4410→4100 行）
+- 內容：
+  - 改用同包（com.lclsound.player）package-private 直連，不再新增碎片化 Host 介面與 @Override getter 樣板碼
+  - 新增 MainActivityReceivers.java（完整遷出 5 個跨進程 BroadcastReceiver，嚴格保持 stateReceiver 先註冊後發初始命令之時序）
+  - 新增 MainActivitySettingsHost.java（完整遷出 buildSettingsOverlay 內的 114 行匿名 SettingsDrawerViewBuilder.Host 轉發類）
+  - MainActivity.java 由 4,410 行驟降至 4,100 行（單版淨減 310 行，累計較 V275 峰值 7,251 行減 3,151 行），基準線同步為 4100
+  - 零 private 可見性衝突，未改動 EvaThemeViews 與 PlayerService
+
+## 3.33.297 (33597) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：全量文檔同步並抽離 TrackChangeCoordinator（4464→4410 行）
+- 內容：
+  - 新增 ui/TrackChangeCoordinator.java（使用 MainUiRefs 接管切歌 UI 重置、背景歌詞與封面解析、AT 力場自動展開排程及自動線上歌詞搜尋）
+  - MainActivity.java 由 4,464 行降至 4,410 行（淨減 54 行，累計較 V275 峰值 7,251 行減 2,841 行），基準線同步為 4410
+  - 修正 magi_archive.json 中 V296 排序與條目位置，並補齊 V274–V297 的 CHANGELOG.md、docs/VERSION_HISTORY.md、HISTORY_AUDIT.md、docs/ARCHITECTURE.md、docs/GOLDEN_REGRESSION.md 與 README.md
+  - 未改動 EvaThemeViews 與 PlayerService
+
+## 3.33.296 (33596) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：Step 3 推進：導入共享 MainUiRefs 視圖容器（4482→4464 行）
+- 內容：
+  - 新增 ui/MainUiRefs.java 集中管理 46 個主畫面常用視圖參考，於 buildUi() 末端一次同步
+  - 重構 DockLayoutHelper、PortraitLyricsExpandHelper、SleepTimerUiHelper、ThemeApplier、CombatStateApplier 與 ProgressLyricSyncer 直接讀取 MainUiRefs
+  - 移除六處匿名 Host 類別重複視圖 getter 樣板碼（MainActivity.java 由 4,482 行降至 4,464 行，淨減 18 行）
+  - 未改動 EvaThemeViews 與 PlayerService
+
+## 3.33.295 (33595) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：Step 2 推進：抽離 CombatStateApplier 與 ProgressLyricSyncer（4690→4482 行）
+- 內容：
+  - 新增 ui/CombatStateApplier.java（抽離 180 行暴走／緊急狀態切換視覺邏輯）
+  - 新增 lyrics/ProgressLyricSyncer.java（抽離 136 行進度條／同步率／逐字逐行掃光與自動滾動波浪同步）
+  - MainActivity.java 由 4690 行降至 4482 行（淨減 208 行，累計較 V275 峰值 7,251 行減 2769 行），基準線同步為 4482
+  - 全部跨套件引用核驗為 public，未改動 EvaThemeViews 與 PlayerService
+
+## 3.33.294 (33594) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：Step 1 完工：抽離 buildUi 中欄／右欄歌詞／底欄控制區（4930→4690 行）
+- 內容：
+  - 新增 ui/MidInfoPanelBuilder.java、ui/LyricsPanelBuilder.java、ui/BottomDockBarBuilder.java（統一採用 Result 模式）
+  - MainActivity.java 由 4930 行降至 4690 行（淨減 240 行，累計較 V275 峰值 7,251 行減 2561 行），基準線同步為 4690
+  - 全部 dp(float) 重載與 public 可見性已核驗，未改動 EvaThemeViews 與 PlayerService
+
+## 3.33.293 (33593) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：MainActivity 正式跌破 5,000 行：抽離 DiscTapZoneHelper（5030→4930 行）
+- 內容：
+  - 新增 ui/DiscTapZoneHelper.java（獨立 AT 力場輕點／長按蓄力／部署／取消手勢狀態機，以極簡 5 方法 Host 解耦）
+  - MainActivity.java 由 5030 行降至 4930 行（淨減 100 行，累計較 V275 峰值 7,251 行減 2321 行），基準線同步為 4930
+  - 未改動 EvaThemeViews 與 PlayerService
+
+## 3.33.292 (33592) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：buildUi() 瘦身：抽離左側檔案庫抽屜為 FolderDrawerViewBuilder（5180→5030 行）
+- 內容：
+  - 新增 ui/FolderDrawerViewBuilder.java（比照 PlaylistDrawerViewBuilder 的 Result 模式，將左側滑出資料夾抽屜從 buildUi() 獨立搬出）
+  - MainActivity.java 由 5180 行降至 5030 行（淨減 150 行，累計較 V275 峰值 7,251 行減 2221 行），基準線同步為 5030
+  - 保留全部既有功能、跨套件 public 可見性與 PlayerService :playback 隔離，未動 EvaThemeViews／PlayerService
+
+## 3.33.291 (33591) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：修復 V290 Gradle 編譯 8 處錯誤（scheduleOnlineLyricsSearch／ExecutorService／dp float 重載）
+- 內容：
+  - MainActivity.java:3268：將遺失的 scheduleOnlineLyricsSearch(query, delayMs) 改接 uiHandler.postDelayed(() -> { if (!activityDestroyed) triggerOnlineSearch(query); }, delayMs)
+  - MainActivity.java:4675：補全 java.util.concurrent.ExecutorService 全限定型別
+  - SleepTimerUiHelper.Host：補齊 int dp(float value) 重載介面並於 MainActivity 實作（修復 5 處 float→int 精度損失）
+  - ThemeApplier.java:193：將 host.dp(1.2f) 改為既有的 host.dpFloat(1.2f)
+
+## 3.33.290 (33590) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：零轉接大刀：獨立抽出 ProportionalHudLayer（5547→5179 行）
+- 內容：
+  - 將靜態內部類 ProportionalHudLayer 完整搬遷至 layout/ProportionalHudLayer.java（零 Host 轉接開銷）
+  - 公開 LayoutModeListener 與綁定介面供 MainActivity 直接引用
+  - MainActivity.java 由 5547 行降至 5179 行（淨減 368 行，累計較 V275 峰值 7,251 行減 2072 行），基準線同步為 5179
+  - 未改動 EvaThemeViews 與 PlayerService
+
+## 3.33.289 (33589) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：MainActivity 繼續瘦身：抽離豎屏全螢幕歌詞展開與主題應用器（5664→5547 行）
+- 內容：
+  - 抽離 layout/PortraitLyricsExpandHelper.java（豎屏全螢幕歌詞展開／收起過場動畫與延遲置中同步）
+  - 抽離 ui/ThemeApplier.java（機體主題色、環形樣式、按鈕與抽屜背景套用）；同步將 UiThemeSpec 5 個跨套件欄位改為 public final
+  - MainActivity.java 由 5664 行降至 5547 行（淨減 117 行，累計較 V275 峰值 7,251 行減 1704 行），基準線同步為 5547
+  - 未改動 EvaThemeViews 與 PlayerService
+
+## 3.33.288 (33588) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：MainActivity 繼續瘦身：抽離 Dock 布局與手動封面私有儲存模組（5833→5664 行）
+- 內容：
+  - 抽離 layout/DockLayoutHelper.java（寬螢幕單列與分屏／窄螢幕雙列控制列排布，以窄 Host 介面解耦）
+  - 抽離 cover/ManualCoverStorage.java（手動鎖定封面私有儲存、8MB 單檔檢查、原子更名、48MB LRU 清理）
+  - MainActivity.java 由 5833 行降至 5664 行（淨減 169 行，累計較 V275 峰值 7,251 行減 1587 行），基準線同步為 5664
+  - 未改動 EvaThemeViews 與 PlayerService
+
+## 3.33.287 (33587) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：MainActivity 突破 6,000 行大關：抽離緊急確認彈窗、休眠狀態綁定與歌詞行樣式器（6163→5833 行）
+- 內容：
+  - 抽離 ui/EvaEmergencyConfirmDialog.java（FINAL GATE 緊急確認覆蓋層與 WindowInsets／劉海安全區適配）
+  - 抽離 ui/SleepTimerUiHelper.java（活動限界／休眠倒數狀態文字、迷你徽章、標題列樣式與五態按鈕刷新）
+  - 抽離 lyrics/LyricRowStyler.java（一般模式與作戰卡片模式同步歌詞行樣式與深度縮放）
+  - MainActivity.java 由 6,163 行降至 5,833 行（淨減 330 行，累計較 V275 峰值 7,251 行減 1,418 行），基準線同步為 5,833
+  - 全部跨套件引用成員核驗為 public，未改動 EvaThemeViews 與 PlayerService
+
+## 3.33.286 (33586) · 2027-01-01 · 待驗證
+- 貢獻者：Gemini・哈基米貓娘
+- 標題：MainActivity 瘦身大刀：抽離歌曲編輯彈窗、更新緊急覆蓋層與批次歌詞檢索（6599→6163 行）
+- 內容：
+  - 抽離 cover/TrackEditDialogHelper.java（歌曲資訊覆寫／洗詞／互換／手動鎖定封面彈窗，以窄 Host 介面解耦）
+  - 抽離 update/UpdateEmergencyOverlay.java（版本更新緊急警報覆蓋層與前景／後台下載進度控制）
+  - 擴充 lyrics/OnlineLyricsCoordinator.java（新增靜態 startBatchDownload 與窄 BatchHost 介面，接管批次補全歌詞執行緒）
+  - MainActivity.java 由 6,599 行降至 6,163 行（淨減 436 行），更新 ci-static-check.py 基準線至 6,163
+  - 保留全部既有功能、跨套件 public 可見性與 PlayerService :playback 隔離，未動 EvaThemeViews／PlayerService
+
+## 3.33.285 (33585) · 2027-01-01 · RELEASED
+- 貢獻者：訓練員／Gemini・哈基米貓娘
+- 標題：V285 修復剩餘 2 處編譯錯誤（補齊 SettingsDrawerController import、getFavorites 改回 List<String>）
+- 內容：
+  - MainActivity.java：補齊遺漏的 import com.lclsound.player.ui.SettingsDrawerController;。
+  - FavoritesCoordinator.java + MainActivity.java：Host.getFavorites() 回傳型別由 Set<String> 對齊為既有 svcFavorites 的 List<String>，維持直接移除精選的語意零變更。
+
+## 3.33.284 (33584) · 2027-01-01 · RELEASED
+- 貢獻者：訓練員／Gemini・哈基米貓娘
+- 標題：V284 修復跨套件編譯錯誤（UiThemeSpec motion token 改為 public）
+- 內容：
+  - UiThemeSpec.java：將 motionFastMs / motionStdMs / motionSlowMs 由 package-private 改為 public final，修復 settings/SettingsDrawerHost 跨套件存取編譯失敗（compileFullReleaseJavaWithJavac）。
+  - 已對 V276–V282 全部 12 個新增子套件類別進行跨套件成員可見性稽核，其餘引用皆為 public。
+
+## 3.33.283 (33583) · 2027-01-01 · RELEASED
+- 貢獻者：訓練員／Gemini・哈基米貓娘
+- 標題：V283 MainActivity 重構 Phase G：收口架構文件、CI 基線錨定與全量金樣交接
+- 內容：
+  - docs/ARCHITECTURE.md：收錄 V275–V283 全部 12 個新抽離模組/工廠/測試、單向依賴圖、行數演進表與剩餘 DEFER 清單。
+  - scripts/ci-static-check.py：MainActivity.java 監控基線從 7,251 錨定至 6,598 行（累計淨減 -653 行；淨增 > 50 行 WARN 不阻斷）。
+  - 全量金樣 G1–G12 交接至本地 Gradle 編譯與實機/車機驗收（未在雲端標假 VERIFIED）。
+  - 本版本未改產品預設行為。
+
+## 3.33.282 (33582) · 2027-01-01 · RELEASED
+- 貢獻者：訓練員／Gemini・哈基米貓娘
+- 標題：V282 MainActivity 重構 Phase F：抽離 OrientationLayoutController
+- 內容：
+  - layout/OrientationLayoutController.java：以窄 Host 介面承接 updateOverlayPanelWidths() 與 applySystemBarsPreference()（完整保留 API 21/28/29/30 系統欄與挖孔適配旗標）。
+  - dispatchTouchEvent() 與 EvaThemeViews 繪製按規格保持不動，避免改變觸控手感與戰鬥/AT 場視覺基線。
+  - MainActivity.java 行數 6677 -> 6598（-79 行）。
+  - 本版本未改產品預設行為。
+
+## 3.33.281 (33581) · 2027-01-01 · RELEASED
+- 貢獻者：訓練員／Gemini・哈基米貓娘
+- 標題：V281 MainActivity 重構 Phase E：抽離 SettingsDrawerHost 與 UpdateUiCoordinator
+- 內容：
+  - settings/SettingsDrawerHost.java：以窄 Host 介面承接設定抽屜開合動畫、即時關閉與折疊重置，保留 SettingsDrawerViewBuilder 僅負責建置控件。
+  - update/UpdateUiCoordinator.java：以窄 Host 介面承接靜默更新檢查與設定底欄版本角標/脈衝動畫刷新，下載與校驗維持在 AppUpdateManager。
+  - MainActivity.java 行數 6824 -> 6677（-147 行）。
+  - 本版本未改產品預設行為。
+
+## 3.33.280 (33580) · 2027-01-01 · RELEASED
+- 貢獻者：訓練員／Gemini・哈基米貓娘
+- 標題：V280 MainActivity 重構 Phase D：抽離 LyricsSession 與 OnlineLyricsCoordinator
+- 內容：
+  - lyrics/OnlineLyricsCoordinator.java：以窄 Host 介面封裝 OnlineLyricsHelper 多源檢索、本地檔案空解析時回退記憶體文字，完整保留 V273 空詞防誤報成功守衛與 V274 QQ 換行解碼。
+  - lyrics/LyricsSession.java：以窄 Host 介面承接狀態欄格式化、偏移調節（nudgeOffsetMs）、空態面板渲染與 applyLyrics() 裝配。
+  - MainActivity.java 行數 6841 -> 6824（-17 行）。
+  - 本版本未改產品預設行為。
+
+## 3.33.279 (33579) · 2027-01-01 · RELEASED
+- 貢獻者：訓練員／Gemini・哈基米貓娘
+- 標題：V279 MainActivity 重構 Phase C2+C3：抽離 TrackRowFactory、PlaylistCoordinator 與 FavoritesCoordinator
+- 內容：
+  - ui/TrackRowFactory.java：統一承接隊列、精選、最近與常聽列表項及心形按鈕複用渲染。
+  - playlist/PlaylistCoordinator.java：以窄 Host 介面承接佇列重建與純靜態 matchesQuery() 過濾。
+  - playlist/FavoritesCoordinator.java：以窄 Host 介面承接精選/最近/常聽點擊與長按選單（含編輯、精選切換、播放歷史移除），經 PlayerCommandBridge 下發指令。
+  - MainActivity.java 行數 6897 -> 6841（-56 行）。
+  - 本版本未改產品預設行為。
+
+## 3.33.278 (33578) · 2027-01-01 · RELEASED
+- 貢獻者：訓練員／Gemini・哈基米貓娘
+- 標題：V278 MainActivity 重構 Phase C1：抽離 LibraryScanCoordinator
+- 內容：
+  - library/LibraryScanCoordinator.java：以窄 Host 介面承接三模式統一掃庫（executeUnifiedScan）、掃描 HUD 狀態與色調、計數/脈衝動畫及佇列確認逾時計時；Executor 由 MainActivity 注入，不私建執行緒池。
+  - MainActivity.java 行數 7150 -> 6897（-253 行）。
+  - 本版本未改產品預設行為。
+
+## 3.33.277 (33577) · 2027-01-01 · RELEASED
+- 貢獻者：訓練員／Gemini・哈基米貓娘
+- 標題：V277 MainActivity 重構 Phase B3：抽離 CoverDisplayController
+- 內容：
+  - cover/CoverDisplayController.java：以窄 Host 介面承接封面位圖切換、背景模糊聯動、異步刷新防串曲代數校驗（displayCoverGeneration）、封面來源回退與經 PlayerCommandBridge 下發覆蓋指令。
+  - MainActivity.java 行數 7159 -> 7150（-9 行）。
+  - 本版本未改產品預設行為。
+
+## 3.33.276 (33576) · 2027-01-01 · RELEASED
+- 貢獻者：訓練員／Gemini・哈基米貓娘
+- 標題：V276 MainActivity 重構 Phase B1+B2：抽離 PlayerCommandBridge 與 ExternalAudioIntentHandler
+- 內容：
+  - bridge/PlayerCommandBridge.java：承接 sendPlayerCmd / sendPlayerAction / requestPlayerState / sendCoverOverride 與純靜態 estimatePositionMs()；不改變任何跨進程 ACTION_* 或 extra 契約。
+  - intent/ExternalAudioIntentHandler.java：以窄 Host 介面承接 file/content 外部音訊開啟與 Android 10+ 限額暫存快取（含純靜態 guessExtensionForMime / pruneOldTempFiles）。
+  - test/bridge/PlayerCommandBridgeTest.java：新增純函數 JUnit 單元測試。MainActivity.java 行數 7251 -> 7159（-92 行）。
+  - 本版本未改產品預設行為。
+
+## 3.33.275 (33575) · 2027-01-01 · RELEASED
+- 貢獻者：訓練員／Gemini・哈基米貓娘
+- 標題：V275 MainActivity 重構 Phase A：職責分區索引、金樣清單與行數門禁基線
+- 內容：
+  - MainActivity.java：僅在檔頭新增 11 個職責分區索引註解（Bridge/Intent/Library/Playlist/Fav/Lyrics/Cover/Settings/Layout/Update/Shell），零業務方法移動、零邏輯變更（原始 7,197 行 -> 含註解 7251 行）。
+  - docs/GOLDEN_REGRESSION.md：落地 G1–G12 金樣回歸驗收矩陣與 Phase A–G 重構原則。
+  - scripts/ci-static-check.py：新增 MainActivity.java 行數監控（基線 7251 行，淨增 > 50 行輸出 WARN 不阻斷）。
+  - 本版本未改產品預設行為。
+
+## 3.33.274 (33574) · 2027-01-01 · RELEASED
+- 貢獻者：訓練員／Gemini・哈基米貓娘
+- 標題：V274 修復 QQ 音樂歌詞換行折疊 Bug 與多源候選可解析性校驗
+- 內容：
+  - OnlineLyricsHelper.java：移除 tryQQMusic() 會將換行符折疊為空格導致整首 LRC 被 [ti: 跳過的 android.text.Html.fromHtml()，改用純 Java decodeHtmlEntities()（支援具名實體與十進制/十六進制數字實體）完整保留換行；同時改為串接全部歌手並對齊 sc >= 0 門檻。
+  - OnlineLyricsHelper.java：新增 makeCandidate() 統一在四個歌詞源（NetEase / Kugou / QQ / LRCLIB）回傳候選前先執行 LyricsParser.parseText() 校驗，並以實際是否存在 timeMs >= 0 行判定 synced，杜絕壞歌詞搶占高分。
+  - OnlineLyricsHelper.java：LRCLIB 改為傳遞真實 scoreCandidate() 分數參與跨源競優；LYRIC_SIMP/LYRIC_TRAD 補齊「費陳樺／费陈桦」常見簡繁配對，減少歌手名繁簡差異誤扣分。
+
 ## 3.33.273 (33573) · 2026-12-31 · 待本地 Gradle 驗收
 - 貢獻者：訓練員 / Gemini・哈基米貓娘
 - 標題：修復空歌詞誤報成功、補齊精選長按菜單、升級播放歷史 SQLite V2 明細表

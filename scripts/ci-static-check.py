@@ -124,6 +124,16 @@ def main() -> int:
             if match and not re.fullmatch(r"[0-9a-fA-F]{40}", match.group(2)):
                 errors.append(f"Action is not pinned to a full commit SHA in {wf.relative_to(ROOT)}:{lineno}: {line.strip()}")
 
+    # Phase A (V275) refactor monitor: warn (do not fail) if MainActivity grows >50 lines above baseline.
+    main_activity = ROOT / "app/src/main/java/com/lclsound/player/MainActivity.java"
+    if main_activity.is_file():
+        ma_lines = len(main_activity.read_text(encoding="utf-8").splitlines())
+        baseline_lines = 3590
+        if ma_lines > baseline_lines + 50:
+            print(f"[STATIC-CHECK] WARN: MainActivity.java lines={ma_lines} exceeds baseline {baseline_lines} + 50", file=sys.stderr)
+        else:
+            print(f"[STATIC-CHECK] INFO: MainActivity.java lines={ma_lines} (baseline={baseline_lines})")
+
     if errors:
         for e in errors:
             print(f"[STATIC-CHECK] ERROR: {e}", file=sys.stderr)

@@ -2,77 +2,792 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.273",
-  "currentVersionCode": 33573,
-  "integrity": {
-    "expectedVersions": 192,
-    "expectedFixes": 274,
-    "expectedTimeline": 114,
-    "anchorVersions": [
-      "0.3",
-      "0.4 Lyrics",
-      "0.5 UI",
-      "0.6 Integrated",
-      "1.3.0–1.6.0",
-      "3.33.36",
-      "3.33.37",
-      "3.33.38",
-      "3.33.39",
-      "3.33.40",
-      "3.33.41",
-      "3.33.42",
-      "3.33.43",
-      "3.33.45",
-      "3.33.46",
-      "3.33.174",
-      "3.33.175",
-      "3.33.176",
-      "3.33.177",
-      "3.33.178",
-      "3.33.179",
-      "3.33.180",
-      "3.33.181",
-      "3.33.182",
-      "3.33.183",
-      "3.33.184",
-      "3.33.185",
-      "3.33.186",
-      "3.33.187",
-      "3.33.188",
-      "3.33.189",
-      "3.33.190",
-      "3.33.191",
-      "3.33.192",
-      "3.33.193",
-      "3.33.194",
-      "3.33.195",
-      "3.33.196",
-      "3.33.197",
-      "3.33.198",
-      "3.33.199",
-      "3.33.200",
-      "3.33.201",
-      "3.33.202",
-      "3.33.203",
-      "3.33.210",
-      "3.33.220",
-      "3.33.230",
-      "3.33.240",
-      "3.33.241",
-      "3.33.242",
-      "3.33.250",
-      "3.33.251",
-      "3.33.252",
-      "3.33.253",
-      "3.33.254"
-    ],
-    "crc32": "918F0340",
-    "versionCount": 211,
-    "fixCount": 294,
-    "timelineCount": 114,
-    "canonicalBytes": 341848
-  },
+  "currentVersion": "3.33.325",
+  "currentVersionCode": 33625,
   "versions": [
+    {
+      "version": "3.33.325",
+      "versionCode": 33625,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "修復 LclSyncTurntableView 主題變數作用域並補齊 V273–V325 Release 更新總結",
+      "items": [
+        "於 LclSyncTurntableView.triggerDiscSwipeTransition() 補齊區域變數 isUnit02 與 isUnit00 定義，修復 CarLite/Full Release 編譯錯誤。",
+        "依 .github/workflows/release.yml 正則提取規則，在 CHANGELOG.md 與 docs/VERSION_HISTORY.md 寫入 V273–V325 完整發佈總結（使用 ### 子標題），推送 tag 後自動更新 GitHub Release 頁面說明。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
+    {
+      "version": "3.33.324",
+      "versionCode": 33624,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "修復 SettingsDrawerViewBuilder Toast 導入並新增唱片上下滑切歌與粒子／滾走轉場",
+      "items": [
+        "補齊 SettingsDrawerViewBuilder.java 缺失的 android.widget.Toast 導入，修復 V323 編譯錯誤。",
+        "DiscTapZoneHelper 新增垂直滑動切歌（上滑上一首、下滑下一首），與水平滑動（左上一首、右下一首）統一回調滑動方向向量。",
+        "LclSyncTurntableView 新增零 GC 雙模式方向轉場（粒子消散／絲滑滾走），並於設定頁 SECTOR 02 新增「06 // 唱片切歌動效」即時切換。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
+    {
+      "version": "3.33.323",
+      "versionCode": 33623,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "內嵌列表切歌置中平滑滾動與四態動態高亮切換（A/B/C/A+B）",
+      "items": [
+        "於 PlaybackPrefs 新增 inline_list_switch_anim（0=雷達鎖定、1=能量橫掃、2=終端微彈、3=雙重鎖定 A+B），並在設定頁 SECTOR 02 新增「05 // 列表切歌動效」四鍵即時切換。",
+        "內嵌列表切歌後自動平滑置中滾動至當前曲目（smoothScrollToPositionFromTop 320ms），並加入 3.5 秒手動瀏覽防搶焦保護（OnScrollListener）。",
+        "實作 4 套獨立動態高亮效果（雷達滑入、ViewOverlay 能量橫掃、微彈縮放與 A+B 雙重鎖定），自動跟隨機體／暴走警戒紅配色並尊重動畫總開關與 API 22 兼容性。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
+    {
+      "version": "3.33.322",
+      "versionCode": 33622,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "修復 MainActivity.inlinePlaylistAdapter 可見性編譯錯誤",
+      "items": [
+        "將 MainActivity.inlinePlaylistAdapter 由 private 調整為 package-private，修復 MainActivityReceivers 同包存取的 4 處編譯錯誤，並確認無其他 private 欄位跨檔存取。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
+    {
+      "version": "3.33.321",
+      "versionCode": 33621,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "修復 V320 DiscTapZoneHelper 區域變數宣告順序編譯錯誤",
+      "items": [
+        "將 lastImmersiveTapMs、pendingImmersiveSingleTap 與 doubleTapWindowMs 宣告上移至 exitImmersiveTask 與 onTouchListener 之前，消除 10 處找不到符號編譯報錯。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
+    {
+      "version": "3.33.320",
+      "versionCode": 33620,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "全面體檢 6 項潛在互動漏洞一次收口",
+      "items": [
+        "防止內嵌列表假高亮卡死：ACTION_TRACK_ERROR 收到錯誤時立即清除 inlinePendingPath 並刷新，另加 1800ms 超時兜底。",
+        "補齊切回前台臨時佇列同步：MainActivity.onResume() 在當前來源非 main 且對應鏡像為空時主動請求 includeQueue=true，並立即呼叫 refreshInlinePlaylistNow(false)。",
+        "消除沉浸模式手勢競態：DiscTapZoneHelper 在滑動切歌與長按退出觸發時同步取消 pendingImmersiveSingleTap，避免 260ms 後誤觸發播暫。",
+        "修復死海文書短篇無法解鎖下一篇：展開卡片後若 contentH <= viewH（無需滾動），主動觸發解鎖判定。",
+        "即時廣播臨時佇列：PlayerService.playTempList() 切換後立即補發 sendState(true)，並清理 MainActivity.applyEvaSeekBarStyle() 已停用的 style!=0 死分支。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
+    {
+      "version": "3.33.319",
+      "versionCode": 33619,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "根治內嵌列表跨進程緩存不同步與切歌即時高亮",
+      "items": [
+        "改用跨進程即時廣播鏡像取代過期 SharedPreferences：rebuildInlineActiveRows() 不再讀取跨進程快取的 PlaybackPrefs.getActiveQueueSource()/getActiveTempQueue()，直接依 svcActiveQueueSource 讀取即時的 svcFavorites／svcRecentPaths／svcMostPlayedPaths／allPlaylistRows。",
+        "補齊廣播即時重建：MainActivityReceivers 在 activeQueueSource、queue、favorites、recentPaths 或 mostPlayedPaths 變更時即時呼叫 refreshInlinePlaylistNow()（切換來源時自動捲動至當前曲目）。",
+        "即時高亮回饋（0ms 樂觀更新）：點擊內嵌列表立即寫入 inlinePendingPath 並刷新高亮，於 onTrackChanged／廣播確認後清除；同時於精選列表下點紅心即時重建內嵌列表。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
+    {
+      "version": "3.33.318",
+      "versionCode": 33618,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "對齊開發歷程與版本迭代的貢獻者排版",
+      "items": [
+        "統一死海文書「開發歷程」貢獻者樣式：addTimelineNodeCard() 移除標題內拼裝的 [actor]，改為標題行下方獨立一行顯示貢獻者（COLOR_MUTED、8.8f、MONOSPACE、單行省略），與 addVersionCard() 完全一致。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
+    {
+      "version": "3.33.317",
+      "versionCode": 33617,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "統一橫豎屏暴走／沉浸排版與旋轉狀態同步（選項 2）",
+      "items": [
+        "豎屏暴走模式保留唱片與 discTapZone：CombatStateApplier 移除 expandPortraitCombat 對 portraitFull 的強制隱藏，使橫豎屏暴走模式手勢（雙擊切換暴走／長按返回通常）完全統一。",
+        "修正橫屏暴走 onMeasure／onLayout 寬高不一致：ProportionalHudLayer 將 onMeasure 的 combatExpanded 左界同步為 0.44f／0.415f，並在底欄隱藏（沉浸）時將右側面板延伸至 0.155f–0.880f 消除底部留白與跳動。",
+        "防止歌名區動畫打架並補齊旋轉同步：CombatStateApplier 動畫前先執行 mid.animate().cancel()；onConfigurationChanged() 補調 applyImmersiveMusicMode() 並重算 hideMidDivider，同步更新 discTapZone 無障礙文案。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
+    {
+      "version": "3.33.316",
+      "versionCode": 33616,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "修復內嵌滑動列表幽靈播放與高亮錯位，補齊暴走模式 A+C 退出機制",
+      "items": [
+        "統一內嵌滑動列表單一資料源：新增 inlineActiveSource 與 inlineActivePaths，與 rebuildInlineActiveRows() 同步更新；播放臨時佇列（精選／最近／最常）時點擊改發 ACTION_PLAY_TEMP_LIST，不再誤觸發 restoreMainQueueIfNeeded() 切回出擊序列。",
+        "修復內嵌列表幽靈高亮與紅心刷新：InlinePlaylistAdapter.getView() 改為臨時佇列僅按 path 精確匹配（僅 main 佇列允許 queueIndex 兜底），並於 toggleFavoritePath() 同步刷新 inlinePlaylistAdapter。",
+        "暴走模式 A+C 退出機制：將頂部狀態列 syncRatioView 與 combatMiniTitleView 設為可點擊，點按直接退出暴走（回沉浸或通常）；切入暴走時追加輕量提示「暴走模式（點按狀態列或長按封面退出）」。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
+    {
+      "version": "3.33.315",
+      "versionCode": 33615,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "死海文書大瘦身：統一故事渲染器、正文外置與開發歷程重組",
+      "items": [
+        "13 篇故事正文零刪減外置：抽離至獨立資源 app/src/full/assets/story_records.json（保留完整敘事文字、log07 時間表、notice 與 FINAL REMARK）。",
+        "統一故事卡片渲染器：DeadSeaScrollsDialog 以 StoryCardSpec 與單一 addStoryCard 迴圈取代 3,382 行重複程式碼與 899 行硬編碼字串，檔案由 5,829 行精簡至 1,965 行（-3,864 行）。",
+        "收斂解鎖 API：MagiArchiveStore 將 24 個重複 getter/setter 合併為通用 isStoryUnlocked / setStoryUnlocked，保留既有 SharedPreferences Key 與舊鍵無損遷移（809 → 691 行）。",
+        "重組開發歷程 timeline[]：清除頂部重複亂序的 V137 / V179–V188 散條，並將全歷史 126 條收束為 20 個大框架階段節點（含 V313–V315 里程碑）。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
+    {
+      "version": "3.33.314",
+      "versionCode": 33614,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "方案 A 三態整合（通常 → 沉浸 ⇄ 暴走）與非阻塞非常事態警告",
+      "items": [
+        "三態狀態機重構：主畫面左下角按鈕點按直接進入沉浸模式（移除確認彈窗），長按封面（>=650ms）由沉浸或暴走直接返回通常待機並恢復底欄。",
+        "沉浸模式下雙擊唱片切換暴走模式：DiscTapZoneHelper 新增 260ms 雙擊判定與 onToggleCombatFromImmersive() 回呼，單擊維持延遲 260ms 播放／暫停，不影響通常模式手勢。",
+        "非阻塞非常事態警告覆蓋層：復用 EvaEmergencyAlertBackdropView，同一會話首次進入暴走模式顯示 1150ms 全橫幅 EMERGENCY // BERSERK-01（暴走模式已同步啟動），後續切換僅觸發 260ms 紅色閃光，點按任意處即時關閉。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
+    {
+      "version": "3.33.313",
+      "versionCode": 33613,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "移除切歌自動 AT 力場、內嵌列表自動跟隨當前播放來源（精選／最近／最常／主佇列）、清除 Logo 與 NERV 死資源，並修復暴走模式歌詞侵入唱片",
+      "items": [
+        "TrackChangeCoordinator.java / LclSyncTurntableView.java / PlaybackPrefs.java：移除切歌自動釋放 AT 力場排程與 triggerAtTrackSwitchDeploy() 呼叫，isAtFieldAutoDeployEnabled() 固定回傳 false",
+        "MainActivity.java：新增 inlineActiveRows 與 rebuildInlineActiveRows()，依據 PlaybackPrefs.getActiveQueueSource() 與 getActiveTempQueue() 自動切換至精選／最近／最常或主佇列，並自動定位正在播放曲目",
+        "MagiHudBackgroundView.java / MainActivity.java / ThemeApplier.java：清除頂部左上角 Logo 與右上角 NERV 標誌死程式碼及引用，並刪除 6 個未使用的 logo_lclsound_unit*.webp 與 nerv_classic_unit*.webp 資源檔",
+        "ProportionalHudLayer.java：修復橫屏暴走模式（combatExpanded）歌詞框左邊界由 0.345f 右移至 wideLand ? 0.44f : 0.415f，避免長歌詞侵入唱片封面"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v313",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.312",
+      "versionCode": 33612,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "徹底清除已停用的環材質與進度軌死程式碼，並將開發歷程 timeline[] 補齊至 V312",
+      "items": [
+        "RingMaterialDrawableFactory.java：移除經典機械（0）、液態玻璃（1）、冷冽陶瓷（3）繪製分支，僅保留懸浮光暈（2）實作",
+        "LclSyncTurntableView.java：移除經典外圈、液態玻璃、陶瓷與旋轉內環死程式碼分支，僅保留懸浮光暈繪製與封面渲染（三套 AT 力場渲染器完整保留並綁定機體配色）",
+        "EvaThemeViews.java：EvaSeekBarDrawable 與 EvaSeekThumbDrawable 移除同步格（1）、警示紋（2）、雙軌（3）繪製分支，僅保留懸浮軌（0）",
+        "VisualPreset.java：全預設對齊 ringStyle=2（懸浮光暈）與 seekBarStyle=0（懸浮軌）",
+        "magi_archive.json：補齊 timeline[] V306–V312 共 3 個里程碑節點，開發歷程同步更新至最新"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v312",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.311",
+      "versionCode": 33611,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "設定精簡首輪（Less is More）：鎖定懸浮光暈與懸浮軌、移除 4 項冗餘 UI 開關，並將切歌 AT 力場綁定機體配色",
+      "items": [
+        "PlaybackPrefs.java：getRingStyle() 固定回傳 RING_STYLE_FLOATING_HALO（懸浮光暈）；getSeekBarStyle() 固定回傳 0（懸浮軌）；新增 atFieldStyleForTheme()，由機體配色直接映射 AT 力場（UNIT-01 絕對屏障／UNIT-02 撕裂突破／UNIT-00 經典力場）",
+        "SettingsDrawerViewBuilder.java / SettingsDrawerController.java：移除「唱片外圈與按鍵材質」、「切歌 AT 力場」、「進度軌樣式」、「LCL 同步環與歌詞動效」4 項 UI 設定列並重新編號 SECTOR 02（4 項 / 3 項）",
+        "MainActivity.java：onUiThemeCardClicked() 切換機體配色時即時套用對應 AT 力場樣式"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v311",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.310",
+      "versionCode": 33610,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "滑動列表綁定當前播放佇列並自動定位正在播放曲目，移除粗暴正則還原「手動修改＞標籤歌名＞檔名」優先順序",
+      "items": [
+        "MainActivity.java：新增獨立 InlinePlaylistAdapter 直接綁定未過濾的當前播放佇列 allPlaylistRows（不再受彈窗搜尋過濾詞影響），切至列表頁時自動呼叫 refreshPlaylistData() 與 scrollListViewToPosition() 定位至當前播放曲目",
+        "MainActivity.java：移除 V308 破壞性的 cleanTrackDisplayTitle() 正則截斷，buildTrackRowWithHeart() 直接顯示完整 row.title（空值才退回無副檔名檔名）",
+        "MainActivityHosts.java：playlistHost.rebuildFromQueue() 補上 TrackMetaOverrideStore 覆寫套用，與彈窗列表統一遵循「手動修改名稱 ＞ 音訊內嵌標籤歌名 ＞ 無副檔名檔名」優先順序"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v310",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.309",
+      "versionCode": 33609,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "修正橫屏列表分隔線殘留、豎屏列表遮擋唱片外圈、沉浸排版比例、使用者自訂效果記憶與切回歌詞即時置中",
+      "items": [
+        "MainActivity.java / CombatStateApplier.java：applyRightPanelPage() 切至播放列表時聯動 hudBg.setHideMidDivider() 隱藏橫屏中間漸變分隔線，並於 CombatStateApplier 內保留列表頁狀態避免還原",
+        "ProportionalHudLayer.java：上調豎屏列表模式頂界（標準 0.468f／緊湊分屏 0.405f／寬折疊 0.480f），不再遮擋唱片外圈光環；微調沉浸模式橫豎屏上下留白（豎屏底界 0.895f、橫屏 0.145f–0.880f）",
+        "LclSyncTurntableView.java：新增 setImmersiveMode(boolean)，於沉浸模式下重新平衡橫屏（bottomLimit=0.895f、landScale=0.305f 垂直置中）與豎屏（topLimit=safeTop+14dp、bottomLimit=0.435f）唱片位置",
+        "PlaybackPrefs.java / MainActivity.java：新增 user_effect_overrides 紀錄使用者手動修改過的視覺效果開關（ring_style / ambient / at_field / animations / night_mode / seek_bar_style），切換進出「沉浸唱片」預設時保留使用者自訂狀態不覆寫",
+        "MainActivity.java：recenterActiveLyric(boolean immediate) 支援即時無動畫置中並於高為 0 時延後補測；由列表切回歌詞時自動觸發 updateLyricScrollSpacers() 與即時置中"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v309",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.308",
+      "versionCode": 33608,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "收斂上滑手勢誤觸設定、精簡列表僅顯示歌名，並將沉浸音樂模式併入「沉浸唱片」預設",
+      "items": [
+        "MainActivity.java：dispatchTouchEvent() 上滑開啟設定改為僅在 bottomDockBar 可見範圍內觸發（沉浸模式與歌詞／列表滾動區不再誤觸）",
+        "MainActivity.java：新增 cleanTrackDisplayTitle() 清理前導曲號、副檔名與重複「歌手 - 」前綴，播放列表與精選列表統一顯示乾淨歌名",
+        "MainActivity.java / SettingsDrawerViewBuilder.java / MainActivitySettingsHost.java：移除冗餘的獨立「沉浸音樂模式」開關，直接併入現有「沉浸唱片」預設按鈕（點選即開啟／切換其他預設即退出）"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v308",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.307",
+      "versionCode": 33607,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "修復滑切播放列表時歌名欄仍被強制顯示與列表空白的兩個根因",
+      "items": [
+        "ProportionalHudLayer.java：新增 rightPanelListMode 狀態旗標，修復 onLayout() 每幀將 midPanel 強制設回 VISIBLE 的 Bug；橫屏與豎屏切換至列表時皆正確隱藏歌名／狀態欄並將列表擴展至原本歌名區頂部",
+        "MainActivity.java：保存 inlinePlaylistView 欄位，於 applyRightPanelPage(1) 時保證動態補綁 playlistAdapter，且若 filteredPlaylistRows 為空而佇列非空則即時觸發 rebuildPlaylistRowsFromProxy() 刷新列表"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v307",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.306",
+      "versionCode": 33606,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "修復 V305 沉浸模式底部色差、手機封面滑動失效、移除 LRC·LIST 標籤並讓歌名區隨列表一併切換",
+      "items": [
+        "DiscTapZoneHelper.java：修復首幀 ACTION_MOVE 過 slop 即置位 cancelled 導致滑動永遠觸發不了的 Bug（拆分為 holdCancelled 與 swipeHandled），並將左滑上一首／右滑下一首放寬至全模式（手機豎屏與橫屏皆可用）",
+        "MagiHudBackgroundView.java：新增 setImmersiveMode(boolean)，沉浸模式隱藏底欄時跳過 78%–100% 不透明 OLED 黑 bottomScrim，消除原底欄區域與上方頁面的色差斷層",
+        "LyricsPanelBuilder.java：移除多餘的 LRC · LIST 標籤列，保留純淨左右手勢切換",
+        "ProportionalHudLayer.java / MainActivity.java：切至播放列表時同步隱藏上方歌曲名／狀態區（midCol），讓播放列表完整占據右側高度；midCol 同時支援左右滑動切換回來"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v306",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.305",
+      "versionCode": 33605,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "新增沉浸音樂模式（隱藏底欄／封面左右滑切歌／長按退出）與右側歌詞⇄播放列表手勢切換",
+      "items": [
+        "PlaybackPrefs.java / SettingsDrawerViewBuilder.java / MainActivitySettingsHost.java：新增「沉浸音樂模式」開關（full=04 / carLite=05）與右側面板頁面記憶（right_panel_page）",
+        "DiscTapZoneHelper.java：支援封面左滑上一首、右滑下一首、點擊播放／暫停，沉浸模式下長按封面（≥650ms）立即退出並恢復底欄；未開啟沉浸模式的豎屏仍保留完整 AT 力場交互",
+        "ProportionalHudLayer.java / MainActivity.java：底欄隱藏（GONE）時自動釋放底部空間並擴展右側內容區高度，同時清除底部背景遮罩邊界",
+        "LyricsPanelBuilder.java / MainActivity.java：右側資訊框新增極簡 LRC · LIST 標籤與水平左右滑動切換（不干擾上下滾動），直接復用現有 playlistAdapter 與 ACTION_PLAY_QUEUE_INDEX 播控"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v305",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.304",
+      "versionCode": 33604,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "全域歌詞斷點續傳、逐字優先檢索、60 FPS 卡拉 OK 與背景返回穩幀（併補齊開發歷程 V251–V304）",
+      "items": [
+        "OnlineLyricsCoordinator.java：新增 batch_lrc_checkpoint.txt 原子寫入斷點續傳（.tmp 覆寫），中斷／中止／進程被殺後下次點擊自動跳過已完成與已存在曲目並保留未命中曲目重試，全部完成後自動清除檢查點",
+        "OnlineLyricsHelper.java：LyricCandidate 新增 wordTimed 標記，pickBetterCandidate() 與 searchAcrossTiers() 改為優先匹配逐字歌詞（僅於強匹配逐字時提前短路）；tryNetEase() 內掃描前 3 候選並將 YRC 逐字加成提高至 +40",
+        "EvaThemeViews.java / ProgressLyricSyncer.java：EvaLyricTextView 新增 startWordSweep() / resyncWordSweep() 連續時鐘動畫驅動（現代手機 15ms 節流約 60 FPS，API 22 車機維持 28ms），消除原本每 350ms 跳格造成的卡拉 OK 不順滑，並僅在漂移 >80ms 時平滑校準",
+        "MainActivity.java / LclSyncTurntableView.java / MainActivityHosts.java：現代手機 onResume() 改以 discView.postOnAnimation() 延後一幀啟動轉盤／HUD／uiTicker（等待背景返回封面貼圖合成完畢）；LclSyncTurntableView freshFrame 保留當前角度避免瞬移；sameCover 時跳過重複環境光偏好讀取與無效刷新",
+        "同步補齊 magi_archive.json 開發歷程 timeline[] 節點（V251–V304 共 8 個里程碑，累計 122 條）"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v304",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.303",
+      "versionCode": 33603,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "EvaThemeViews.java 一次性徹底拆分：獨立抽離 3 個巨型自訂視圖（4565→1295 行）",
+      "items": [
+        "一次性將 EvaThemeViews.java 內 3 個巨型 public static final View 零 Host 介面拆分為同包獨立頂級類別：MagiHudBackgroundView.java（1,408 行）、LclSyncTurntableView.java（1,590 行）、EvaEmergencyAlertBackdropView.java（389 行）",
+        "EvaThemeViews.java 由 4,565 行驟降至 1,295 行（-3,270 行，-71.6%），僅保留共用色彩／主題常數、靜態 Drawable 工廠與 12 個小型 View/Drawable",
+        "同步更新全部 10 個引用檔案（ClassicAtFieldRenderer、MainActivity、PortraitLyricsExpandHelper、ProportionalHudLayer、CombatStateApplier、DiscTapZoneHelper、EvaEmergencyConfirmDialog、MainUiRefs、ThemeApplier、UpdateEmergencyOverlay）並補齊子套件 import",
+        "通過靜態檢查：全專案 106 個 Java 檔案括號平衡、無殘留 EvaThemeViews.<已拆類> 引用、無缺失的 EvaThemeViews.<符號>、未改動 PlayerService :playback 隔離與任何視覺或播放邏輯"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v303",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.302",
+      "versionCode": 33602,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "熱路徑減壓優化：消除 draw RectF 配置、歌詞動畫插值器復用與暫停態 uiTicker 降頻",
+      "items": [
+        "EvaThemeViews.java：復用 pillRect 欄位，消除對稱柔光膠囊背景 draw() 內的逐幀 new RectF 配置",
+        "MainActivity.java：uiTicker 改為播放態 350ms、暫停態 900ms 自適應輪詢（減少暫停時 >60% 無效主線程喚醒，切歌／seek／廣播仍即時同步）",
+        "MainActivity.java：復用靜態 LYRIC_SCROLL_INTERP 與 LYRIC_WAVE_INTERP 插值器，並於 animateLyricScrollTo() 改讀快取的 uiAnimationsEnabledCached，消除切行時重複 SharedPreferences 讀取與最高 9 次/行的插值器配置",
+        "未改動 PlayerService :playback 隔離與任何視覺效果，確認 103 個 Java 檔案括號平衡"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v302",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.301",
+      "versionCode": 33601,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "修復 V300 內部 Adapter 可見性編譯錯誤（5 處 notifyDataSetChanged）",
+      "items": [
+        "將 MainActivity 內的 BrowserAdapter、PlaylistAdapter、FavAdapter 放寬為 package-private，修復 MainActivityHosts 與 MainActivityReceivers 呼叫 BaseAdapter.notifyDataSetChanged() 的 5 處編譯錯誤",
+        "確認 MainActivity 內已無任何剩餘 private 內部類",
+        "MainActivity.java 維持 3,584 行（較 V275 峰值 7,251 行累計減 3,667 行 / -50.6%），未改動 EvaThemeViews 與 PlayerService"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v301",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.300",
+      "versionCode": 33600,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "修復 V299 MainActivityHosts 編譯錯誤（a.a 與同包引用／可見性修正）",
+      "items": [
+        "修正 MainActivityHosts.java 中 23 處 MainActivity.this 改寫殘留的 a.a 為 a",
+        "補全 drawerThemeRefreshers、isFinishing()、isDestroyed()、getLyricsDialogBuilder()、addInfoLine()、triggerOnlineSearch()、applyPlaylistFilter() 的 a. 前綴並修正 new a.PlaylistRow 為 new MainActivity.PlaylistRow",
+        "將上述同包成員與 PlaylistRow 內部類放寬為 package-private，全檔掃描確認 0 處 private 衝突與 0 處 a.a 殘留",
+        "MainActivity.java 維持 3,584 行（較 V275 峰值 7,251 行累計減 3,667 行 / -50.6%），未改動 EvaThemeViews 與 PlayerService"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v300",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.299",
+      "versionCode": 33599,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "MainActivity 瘦身工程正式收官：集中抽離 MainActivityHosts（4100→3584 行，累計減半）",
+      "items": [
+        "新增同包 MainActivityHosts.java，一次性收攏 19 個匿名 Host 工廠方法與 syncUiRefs()（零新增介面、零行為改動）",
+        "MainActivity.java 由 4,100 行驟降至 3,584 行（單版淨減 516 行；較 V275 峰值 7,251 行累計減 3,667 行，瘦身幅度 50.6%）",
+        "完成全部同包可見性嚴格審計（修正 activeScanFuture 泛型欄位可見性，最終 0 項 private 衝突）",
+        "純拆分瘦身工程至此正式封版收官，後續僅隨真實 Bug 修復與新功能開發演進；未改動 EvaThemeViews 與 PlayerService"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v299",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.298",
+      "versionCode": 33598,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "大刀同包直連重構：抽離 MainActivityReceivers 與 MainActivitySettingsHost（4410→4100 行）",
+      "items": [
+        "改用同包（com.lclsound.player）package-private 直連，不再新增碎片化 Host 介面與 @Override getter 樣板碼",
+        "新增 MainActivityReceivers.java（完整遷出 5 個跨進程 BroadcastReceiver，嚴格保持 stateReceiver 先註冊後發初始命令之時序）",
+        "新增 MainActivitySettingsHost.java（完整遷出 buildSettingsOverlay 內的 114 行匿名 SettingsDrawerViewBuilder.Host 轉發類）",
+        "MainActivity.java 由 4,410 行驟降至 4,100 行（單版淨減 310 行，累計較 V275 峰值 7,251 行減 3,151 行），基準線同步為 4100",
+        "零 private 可見性衝突，未改動 EvaThemeViews 與 PlayerService"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v298",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.297",
+      "versionCode": 33597,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "全量文檔同步並抽離 TrackChangeCoordinator（4464→4410 行）",
+      "items": [
+        "新增 ui/TrackChangeCoordinator.java（使用 MainUiRefs 接管切歌 UI 重置、背景歌詞與封面解析、AT 力場自動展開排程及自動線上歌詞搜尋）",
+        "MainActivity.java 由 4,464 行降至 4,410 行（淨減 54 行，累計較 V275 峰值 7,251 行減 2,841 行），基準線同步為 4410",
+        "修正 magi_archive.json 中 V296 排序與條目位置，並補齊 V274–V297 的 CHANGELOG.md、docs/VERSION_HISTORY.md、HISTORY_AUDIT.md、docs/ARCHITECTURE.md、docs/GOLDEN_REGRESSION.md 與 README.md",
+        "未改動 EvaThemeViews 與 PlayerService"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v297",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.296",
+      "versionCode": 33596,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "Step 3 推進：導入共享 MainUiRefs 視圖容器（4482→4464 行）",
+      "items": [
+        "新增 ui/MainUiRefs.java 集中管理 46 個主畫面常用視圖參考，於 buildUi() 末端一次同步",
+        "重構 DockLayoutHelper、PortraitLyricsExpandHelper、SleepTimerUiHelper、ThemeApplier、CombatStateApplier 與 ProgressLyricSyncer 直接讀取 MainUiRefs",
+        "移除六處匿名 Host 類別重複視圖 getter 樣板碼（MainActivity.java 由 4,482 行降至 4,464 行，淨減 18 行）",
+        "未改動 EvaThemeViews 與 PlayerService"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v296",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.295",
+      "versionCode": 33595,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "Step 2 推進：抽離 CombatStateApplier 與 ProgressLyricSyncer（4690→4482 行）",
+      "items": [
+        "新增 ui/CombatStateApplier.java（抽離 180 行暴走／緊急狀態切換視覺邏輯）",
+        "新增 lyrics/ProgressLyricSyncer.java（抽離 136 行進度條／同步率／逐字逐行掃光與自動滾動波浪同步）",
+        "MainActivity.java 由 4690 行降至 4482 行（淨減 208 行，累計較 V275 峰值 7,251 行減 2769 行），基準線同步為 4482",
+        "全部跨套件引用核驗為 public，未改動 EvaThemeViews 與 PlayerService"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v295",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.294",
+      "versionCode": 33594,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "Step 1 完工：抽離 buildUi 中欄／右欄歌詞／底欄控制區（4930→4690 行）",
+      "items": [
+        "新增 ui/MidInfoPanelBuilder.java、ui/LyricsPanelBuilder.java、ui/BottomDockBarBuilder.java（統一採用 Result 模式）",
+        "MainActivity.java 由 4930 行降至 4690 行（淨減 240 行，累計較 V275 峰值 7,251 行減 2561 行），基準線同步為 4690",
+        "全部 dp(float) 重載與 public 可見性已核驗，未改動 EvaThemeViews 與 PlayerService"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v294",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.293",
+      "versionCode": 33593,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "MainActivity 正式跌破 5,000 行：抽離 DiscTapZoneHelper（5030→4930 行）",
+      "items": [
+        "新增 ui/DiscTapZoneHelper.java（獨立 AT 力場輕點／長按蓄力／部署／取消手勢狀態機，以極簡 5 方法 Host 解耦）",
+        "MainActivity.java 由 5030 行降至 4930 行（淨減 100 行，累計較 V275 峰值 7,251 行減 2321 行），基準線同步為 4930",
+        "未改動 EvaThemeViews 與 PlayerService"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v293",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.292",
+      "versionCode": 33592,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "buildUi() 瘦身：抽離左側檔案庫抽屜為 FolderDrawerViewBuilder（5180→5030 行）",
+      "items": [
+        "新增 ui/FolderDrawerViewBuilder.java（比照 PlaylistDrawerViewBuilder 的 Result 模式，將左側滑出資料夾抽屜從 buildUi() 獨立搬出）",
+        "MainActivity.java 由 5180 行降至 5030 行（淨減 150 行，累計較 V275 峰值 7,251 行減 2221 行），基準線同步為 5030",
+        "保留全部既有功能、跨套件 public 可見性與 PlayerService :playback 隔離，未動 EvaThemeViews／PlayerService"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v292",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.291",
+      "versionCode": 33591,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "修復 V290 Gradle 編譯 8 處錯誤（scheduleOnlineLyricsSearch／ExecutorService／dp float 重載）",
+      "items": [
+        "MainActivity.java:3268：將遺失的 scheduleOnlineLyricsSearch(query, delayMs) 改接 uiHandler.postDelayed(() -> { if (!activityDestroyed) triggerOnlineSearch(query); }, delayMs)",
+        "MainActivity.java:4675：補全 java.util.concurrent.ExecutorService 全限定型別",
+        "SleepTimerUiHelper.Host：補齊 int dp(float value) 重載介面並於 MainActivity 實作（修復 5 處 float→int 精度損失）",
+        "ThemeApplier.java:193：將 host.dp(1.2f) 改為既有的 host.dpFloat(1.2f)"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v291",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.290",
+      "versionCode": 33590,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "零轉接大刀：獨立抽出 ProportionalHudLayer（5547→5179 行）",
+      "items": [
+        "將靜態內部類 ProportionalHudLayer 完整搬遷至 layout/ProportionalHudLayer.java（零 Host 轉接開銷）",
+        "公開 LayoutModeListener 與綁定介面供 MainActivity 直接引用",
+        "MainActivity.java 由 5547 行降至 5179 行（淨減 368 行，累計較 V275 峰值 7,251 行減 2072 行），基準線同步為 5179",
+        "未改動 EvaThemeViews 與 PlayerService"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v290",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.289",
+      "versionCode": 33589,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "MainActivity 繼續瘦身：抽離豎屏全螢幕歌詞展開與主題應用器（5664→5547 行）",
+      "items": [
+        "抽離 layout/PortraitLyricsExpandHelper.java（豎屏全螢幕歌詞展開／收起過場動畫與延遲置中同步）",
+        "抽離 ui/ThemeApplier.java（機體主題色、環形樣式、按鈕與抽屜背景套用）；同步將 UiThemeSpec 5 個跨套件欄位改為 public final",
+        "MainActivity.java 由 5664 行降至 5547 行（淨減 117 行，累計較 V275 峰值 7,251 行減 1704 行），基準線同步為 5547",
+        "未改動 EvaThemeViews 與 PlayerService"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v289",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.288",
+      "versionCode": 33588,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "MainActivity 繼續瘦身：抽離 Dock 布局與手動封面私有儲存模組（5833→5664 行）",
+      "items": [
+        "抽離 layout/DockLayoutHelper.java（寬螢幕單列與分屏／窄螢幕雙列控制列排布，以窄 Host 介面解耦）",
+        "抽離 cover/ManualCoverStorage.java（手動鎖定封面私有儲存、8MB 單檔檢查、原子更名、48MB LRU 清理）",
+        "MainActivity.java 由 5833 行降至 5664 行（淨減 169 行，累計較 V275 峰值 7,251 行減 1587 行），基準線同步為 5664",
+        "未改動 EvaThemeViews 與 PlayerService"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v288",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.287",
+      "versionCode": 33587,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "MainActivity 突破 6,000 行大關：抽離緊急確認彈窗、休眠狀態綁定與歌詞行樣式器（6163→5833 行）",
+      "items": [
+        "抽離 ui/EvaEmergencyConfirmDialog.java（FINAL GATE 緊急確認覆蓋層與 WindowInsets／劉海安全區適配）",
+        "抽離 ui/SleepTimerUiHelper.java（活動限界／休眠倒數狀態文字、迷你徽章、標題列樣式與五態按鈕刷新）",
+        "抽離 lyrics/LyricRowStyler.java（一般模式與作戰卡片模式同步歌詞行樣式與深度縮放）",
+        "MainActivity.java 由 6,163 行降至 5,833 行（淨減 330 行，累計較 V275 峰值 7,251 行減 1,418 行），基準線同步為 5,833",
+        "全部跨套件引用成員核驗為 public，未改動 EvaThemeViews 與 PlayerService"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v287",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.286",
+      "versionCode": 33586,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "MainActivity 瘦身大刀：抽離歌曲編輯彈窗、更新緊急覆蓋層與批次歌詞檢索（6599→6163 行）",
+      "items": [
+        "抽離 cover/TrackEditDialogHelper.java（歌曲資訊覆寫／洗詞／互換／手動鎖定封面彈窗，以窄 Host 介面解耦）",
+        "抽離 update/UpdateEmergencyOverlay.java（版本更新緊急警報覆蓋層與前景／後台下載進度控制）",
+        "擴充 lyrics/OnlineLyricsCoordinator.java（新增靜態 startBatchDownload 與窄 BatchHost 介面，接管批次補全歌詞執行緒）",
+        "MainActivity.java 由 6,599 行降至 6,163 行（淨減 436 行），更新 ci-static-check.py 基準線至 6,163",
+        "保留全部既有功能、跨套件 public 可見性與 PlayerService :playback 隔離，未動 EvaThemeViews／PlayerService"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "session_v286",
+      "evidenceLevel": "A"
+    },
+    {
+      "version": "3.33.285",
+      "versionCode": 33585,
+      "date": "2027-01-01",
+      "status": "RELEASED",
+      "title": "V285 修復剩餘 2 處編譯錯誤（補齊 SettingsDrawerController import、getFavorites 改回 List<String>）",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "MainActivity.java：補齊遺漏的 import com.lclsound.player.ui.SettingsDrawerController;。",
+        "FavoritesCoordinator.java + MainActivity.java：Host.getFavorites() 回傳型別由 Set<String> 對齊為既有 svcFavorites 的 List<String>，維持直接移除精選的語意零變更。"
+      ]
+    },
+    {
+      "version": "3.33.284",
+      "versionCode": 33584,
+      "date": "2027-01-01",
+      "status": "RELEASED",
+      "title": "V284 修復跨套件編譯錯誤（UiThemeSpec motion token 改為 public）",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "UiThemeSpec.java：將 motionFastMs / motionStdMs / motionSlowMs 由 package-private 改為 public final，修復 settings/SettingsDrawerHost 跨套件存取編譯失敗（compileFullReleaseJavaWithJavac）。",
+        "已對 V276–V282 全部 12 個新增子套件類別進行跨套件成員可見性稽核，其餘引用皆為 public。"
+      ]
+    },
+    {
+      "version": "3.33.283",
+      "versionCode": 33583,
+      "date": "2027-01-01",
+      "status": "RELEASED",
+      "title": "V283 MainActivity 重構 Phase G：收口架構文件、CI 基線錨定與全量金樣交接",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "docs/ARCHITECTURE.md：收錄 V275–V283 全部 12 個新抽離模組/工廠/測試、單向依賴圖、行數演進表與剩餘 DEFER 清單。",
+        "scripts/ci-static-check.py：MainActivity.java 監控基線從 7,251 錨定至 6,598 行（累計淨減 -653 行；淨增 > 50 行 WARN 不阻斷）。",
+        "全量金樣 G1–G12 交接至本地 Gradle 編譯與實機/車機驗收（未在雲端標假 VERIFIED）。",
+        "本版本未改產品預設行為。"
+      ]
+    },
+    {
+      "version": "3.33.282",
+      "versionCode": 33582,
+      "date": "2027-01-01",
+      "status": "RELEASED",
+      "title": "V282 MainActivity 重構 Phase F：抽離 OrientationLayoutController",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "layout/OrientationLayoutController.java：以窄 Host 介面承接 updateOverlayPanelWidths() 與 applySystemBarsPreference()（完整保留 API 21/28/29/30 系統欄與挖孔適配旗標）。",
+        "dispatchTouchEvent() 與 EvaThemeViews 繪製按規格保持不動，避免改變觸控手感與戰鬥/AT 場視覺基線。",
+        "MainActivity.java 行數 6677 -> 6598（-79 行）。",
+        "本版本未改產品預設行為。"
+      ]
+    },
+    {
+      "version": "3.33.281",
+      "versionCode": 33581,
+      "date": "2027-01-01",
+      "status": "RELEASED",
+      "title": "V281 MainActivity 重構 Phase E：抽離 SettingsDrawerHost 與 UpdateUiCoordinator",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "settings/SettingsDrawerHost.java：以窄 Host 介面承接設定抽屜開合動畫、即時關閉與折疊重置，保留 SettingsDrawerViewBuilder 僅負責建置控件。",
+        "update/UpdateUiCoordinator.java：以窄 Host 介面承接靜默更新檢查與設定底欄版本角標/脈衝動畫刷新，下載與校驗維持在 AppUpdateManager。",
+        "MainActivity.java 行數 6824 -> 6677（-147 行）。",
+        "本版本未改產品預設行為。"
+      ]
+    },
+    {
+      "version": "3.33.280",
+      "versionCode": 33580,
+      "date": "2027-01-01",
+      "status": "RELEASED",
+      "title": "V280 MainActivity 重構 Phase D：抽離 LyricsSession 與 OnlineLyricsCoordinator",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "lyrics/OnlineLyricsCoordinator.java：以窄 Host 介面封裝 OnlineLyricsHelper 多源檢索、本地檔案空解析時回退記憶體文字，完整保留 V273 空詞防誤報成功守衛與 V274 QQ 換行解碼。",
+        "lyrics/LyricsSession.java：以窄 Host 介面承接狀態欄格式化、偏移調節（nudgeOffsetMs）、空態面板渲染與 applyLyrics() 裝配。",
+        "MainActivity.java 行數 6841 -> 6824（-17 行）。",
+        "本版本未改產品預設行為。"
+      ]
+    },
+    {
+      "version": "3.33.279",
+      "versionCode": 33579,
+      "date": "2027-01-01",
+      "status": "RELEASED",
+      "title": "V279 MainActivity 重構 Phase C2+C3：抽離 TrackRowFactory、PlaylistCoordinator 與 FavoritesCoordinator",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "ui/TrackRowFactory.java：統一承接隊列、精選、最近與常聽列表項及心形按鈕複用渲染。",
+        "playlist/PlaylistCoordinator.java：以窄 Host 介面承接佇列重建與純靜態 matchesQuery() 過濾。",
+        "playlist/FavoritesCoordinator.java：以窄 Host 介面承接精選/最近/常聽點擊與長按選單（含編輯、精選切換、播放歷史移除），經 PlayerCommandBridge 下發指令。",
+        "MainActivity.java 行數 6897 -> 6841（-56 行）。",
+        "本版本未改產品預設行為。"
+      ]
+    },
+    {
+      "version": "3.33.278",
+      "versionCode": 33578,
+      "date": "2027-01-01",
+      "status": "RELEASED",
+      "title": "V278 MainActivity 重構 Phase C1：抽離 LibraryScanCoordinator",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "library/LibraryScanCoordinator.java：以窄 Host 介面承接三模式統一掃庫（executeUnifiedScan）、掃描 HUD 狀態與色調、計數/脈衝動畫及佇列確認逾時計時；Executor 由 MainActivity 注入，不私建執行緒池。",
+        "MainActivity.java 行數 7150 -> 6897（-253 行）。",
+        "本版本未改產品預設行為。"
+      ]
+    },
+    {
+      "version": "3.33.277",
+      "versionCode": 33577,
+      "date": "2027-01-01",
+      "status": "RELEASED",
+      "title": "V277 MainActivity 重構 Phase B3：抽離 CoverDisplayController",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "cover/CoverDisplayController.java：以窄 Host 介面承接封面位圖切換、背景模糊聯動、異步刷新防串曲代數校驗（displayCoverGeneration）、封面來源回退與經 PlayerCommandBridge 下發覆蓋指令。",
+        "MainActivity.java 行數 7159 -> 7150（-9 行）。",
+        "本版本未改產品預設行為。"
+      ]
+    },
+    {
+      "version": "3.33.276",
+      "versionCode": 33576,
+      "date": "2027-01-01",
+      "status": "RELEASED",
+      "title": "V276 MainActivity 重構 Phase B1+B2：抽離 PlayerCommandBridge 與 ExternalAudioIntentHandler",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "bridge/PlayerCommandBridge.java：承接 sendPlayerCmd / sendPlayerAction / requestPlayerState / sendCoverOverride 與純靜態 estimatePositionMs()；不改變任何跨進程 ACTION_* 或 extra 契約。",
+        "intent/ExternalAudioIntentHandler.java：以窄 Host 介面承接 file/content 外部音訊開啟與 Android 10+ 限額暫存快取（含純靜態 guessExtensionForMime / pruneOldTempFiles）。",
+        "test/bridge/PlayerCommandBridgeTest.java：新增純函數 JUnit 單元測試。MainActivity.java 行數 7251 -> 7159（-92 行）。",
+        "本版本未改產品預設行為。"
+      ]
+    },
+    {
+      "version": "3.33.275",
+      "versionCode": 33575,
+      "date": "2027-01-01",
+      "status": "RELEASED",
+      "title": "V275 MainActivity 重構 Phase A：職責分區索引、金樣清單與行數門禁基線",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "MainActivity.java：僅在檔頭新增 11 個職責分區索引註解（Bridge/Intent/Library/Playlist/Fav/Lyrics/Cover/Settings/Layout/Update/Shell），零業務方法移動、零邏輯變更（原始 7,197 行 -> 含註解 7251 行）。",
+        "docs/GOLDEN_REGRESSION.md：落地 G1–G12 金樣回歸驗收矩陣與 Phase A–G 重構原則。",
+        "scripts/ci-static-check.py：新增 MainActivity.java 行數監控（基線 7251 行，淨增 > 50 行輸出 WARN 不阻斷）。",
+        "本版本未改產品預設行為。"
+      ]
+    },
+    {
+      "version": "3.33.274",
+      "versionCode": 33574,
+      "date": "2027-01-01",
+      "status": "RELEASED",
+      "title": "V274 修復 QQ 音樂歌詞換行折疊 Bug 與多源候選可解析性校驗",
+      "contributor": "訓練員／Gemini・哈基米貓娘",
+      "items": [
+        "OnlineLyricsHelper.java：移除 tryQQMusic() 會將換行符折疊為空格導致整首 LRC 被 [ti: 跳過的 android.text.Html.fromHtml()，改用純 Java decodeHtmlEntities()（支援具名實體與十進制/十六進制數字實體）完整保留換行；同時改為串接全部歌手並對齊 sc >= 0 門檻。",
+        "OnlineLyricsHelper.java：新增 makeCandidate() 統一在四個歌詞源（NetEase / Kugou / QQ / LRCLIB）回傳候選前先執行 LyricsParser.parseText() 校驗，並以實際是否存在 timeMs >= 0 行判定 synced，杜絕壞歌詞搶占高分。",
+        "OnlineLyricsHelper.java：LRCLIB 改為傳遞真實 scoreCandidate() 分數參與跨源競優；LYRIC_SIMP/LYRIC_TRAD 補齊「費陳樺／费陈桦」常見簡繁配對，減少歌手名繁簡差異誤扣分。"
+      ]
+    },
     {
       "version": "3.33.273",
       "versionCode": 33573,
@@ -5976,921 +6691,169 @@
   ],
   "timeline": [
     {
-      "era": "V188 · 2026-12-29",
-      "actor": "訓練員 / Gemini・哈基米貓娘",
-      "summary": "依編譯報錯修復 EvaThemeViews.java 中環樣式欄位誤置類別的問題（62 處找不到符號）。",
-      "decision": "其餘 V187 程式碼、四套材質與工程基線完全不變。",
-      "source": "v188_fix_ringstyle_field_scope",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V187 · 2026-12-29",
-      "actor": "訓練員 / Gemini・哈基米貓娘",
-      "summary": "依確認方案保留原有經典機械外圈，新增液態玻璃、懸浮光暈、冷冽陶瓷三套外圈與配套底欄按鍵材質。",
-      "decision": "全部採純原生 Canvas Shader 預快取繪製，零新增圖片資源；carLite 保持輕量模式不增加負擔。",
-      "source": "v187_multi_ring_and_dock_materials",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V186 · 2026-12-29",
-      "actor": "訓練員 / Gemini・哈基米貓娘",
-      "summary": "針對實機回饋修復紅色主題轉圈跳幀與繪製卡頓：消除角度回跳 Bug，並將 120 次每幀 drawLine 刻度合批快取為 Path。",
-      "decision": "同步補上 0.75dp 外層玻璃倒角細邊強化通透質感，其餘維持 V185 不變。",
-      "source": "v186_smooth_turntable_rotation",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V185 · 2026-12-29",
-      "actor": "訓練員 / Gemini・哈基米貓娘",
-      "summary": "依確認方案在方向 B 工程收尾基礎上落地唱片外圈四層藍寶石玻璃表圈與精密微刻度試版。",
-      "decision": "零每幀配置、carLite 自動降級，不改動背景柔光模糊與其他既有邏輯。",
-      "source": "v185_sapphire_bezel_outer_ring",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V184 · 2026-12-29",
-      "actor": "訓練員 / Gemini・哈基米貓娘",
-      "summary": "依方向 B 計劃完成工程底盤收尾：CI Actions SHA 鎖定、新增 ci.yml 與靜態檢查門禁、manual_covers 48 MB 總量上限。",
-      "decision": "不觸碰視覺與播放邏輯，先把防翻車機制與緩存邊界補齊，準備進入專輯封面外環質感設計。",
-      "source": "v184_engineering_closeout",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V183 · 2026-12-29",
-      "actor": "訓練員 / Gemini・哈基米貓娘",
-      "summary": "修復設定頁三機卡片右上角編號與機體名稱不符的 Bug。",
-      "decision": "保留 V182 柔光模糊還原值與其餘所有改動不變。",
-      "source": "v183_fix_unit_card_badge_numbers",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V182 · 2026-12-29",
-      "actor": "訓練員 / Gemini・哈基米貓娘",
-      "summary": "依使用者明確指示將「柔光模糊」背景參數完整還原回原始通透值，不再過度壓暗為純黑底。",
-      "decision": "保留專輯環境光呼吸質感與 V181 其餘改動，不擅自修改未要求的區域。",
-      "source": "v182_restore_soft_blur_ambient",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V181 · 2026-12-29",
-      "actor": "訓練員 / Gemini・哈基米貓娘",
-      "summary": "依使用者要求將 V181 視覺細節與 V182 工程加固一次併入交付，減少重複編譯與實機測試成本。",
-      "decision": "保留 V180 主視覺減法基線，同步完成警示條收斂、跨進程暫停狀態廣播與 release.yml 權限拆分。",
-      "source": "v181_consolidated_polish_and_hardening",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V180 · 2026-12-29",
-      "actor": "訓練員 / Gemini・哈基米貓娘",
-      "summary": "針對真機截圖進行主播放頁通透減法重整：鎖定三機主色、移除 Canvas 底欄大框與六角貼紙、恢復 OLED 純黑與歌詞對比度。",
-      "decision": "先徹底清除視覺干擾與色相污染，待真機驗收後再推進 V181 細節統一與 V182 工程加固。",
-      "source": "v180_oled_subtractive_cleanup",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V179 · 2026-12-29",
-      "actor": "訓練員 / Gemini・哈基米貓娘",
-      "summary": "依真機截圖回饋修正六角玻璃外環裁切、背景發灰低對比與底欄嵌套外框三項視覺退化。",
-      "decision": "六角外環改圓角 1.24x 低透明、背景恢復 OLED 深黑對比、移除 bottomDockBar 嵌套框體。",
-      "source": "v179_real_device_visual_fix",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V137.1 ABSOLUTE BARRIER 視覺精修",
-      "actor": "ChatGPT・白龍娘 / 訓練員",
-      "summary": "讓六邊形膜面隨八邊形屏障從唱片中心向外生成，補足完整屏障的穩定展示，再平滑交接歌詞。",
-      "decision": "保留 V137 單一 Canvas 核心與手勢／切歌語義；不增加重型渲染技術，優先修正生成感、空間感與儀式感。",
-      "source": "v1371_absolute_barrier_refinement",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V137 ABSOLUTE BARRIER 視覺升級",
-      "actor": "ChatGPT・白龍娘 / 訓練員",
-      "summary": "以雙層八邊形屏障、八頂點能量傳遞與稀疏六邊形膜面，將 AT FIELD 從衝擊波式擴散升級為絕對領域屏障；保留單一 Canvas 核心與 API 22 性能底線。",
-      "decision": "V136 驗收通過後啟動 V137；不新增第二繪製 View／執行緒／OpenGL／FFT／粒子／模糊，切歌自動展開保持原有非跳轉行為。",
-      "source": "v137_absolute_barrier_membrane_visual_upgrade",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "0.x 早期原型與整合",
-      "actor": "ChatGPT",
-      "summary": "參與需求設計、0.3–0.6 源碼交付：離線歌詞解析、橫屏大封面 UI、MediaPlayer 後台播放與斷點續播基礎。",
-      "decision": "先做離線優先、純 Java 無第三方依賴、面向 API 22 低內存車機。",
-      "source": "chatgpt_delivery_record",
-      "evidenceLevel": "B"
-    },
-    {
-      "era": "1.x 功能成形與 EVA 化",
-      "actor": "ChatGPT",
-      "summary": "導入 NetEase 線上歌詞、應用圖標、播放列表與黑膠轉盤，1.3.0 起建立 EvaThemeViews 邁向 EVA 視覺。",
-      "decision": "採用純 Canvas 繪製切角與警示紋，避開重型圖片資源。",
-      "source": "zip_diff_and_user_history",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "2.x – 3.33_V16 MAGI 演進",
-      "actor": "ChatGPT 聯手 Gemini",
-      "summary": "多主題、開機恢復、Launcher 聯動、夜航護眼、氛圍彌散與進度軌多樣式；V7 移除桌面小組件換回輕量。",
-      "decision": "為 768 MiB RAM 車機減負，聚焦主播放器與車機單行通知。",
-      "source": "zip_diff_audit",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "3.33.17 – 3.33.38 深化與加固",
-      "actor": "Gemini",
-      "summary": "接手後續迭代、三 Tab 抽屜與精選檔案獨立隊列、非常事態確認框、全域繁體 EVA 化、穩定性加固與死海文書 2.0 獨立檔案系統。",
-      "decision": "檔案數據（magi_archive.json）與播放引擎徹底分離，只追加不覆蓋。",
-      "source": "current_worktree",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V41–V43 導航欄修復與補檔",
-      "actor": "ChatGPT·白龍娘",
-      "summary": "V41 分析底部導航欄異常可能與 Paint Alpha 狀態複用有關，提出獨立 Paint 繪製方案；V42 新增獨立 bottomScrimPaint（固定 Alpha 255）；V43 調整 Android 10+ 導航欄對比度處理並補齊 V42、V43 死海文書紀錄。",
-      "decision": "此為以視覺一致性為優先的折衷方案：導航欄保留深色固定底色，不再完全隨封面模糊背景動態融合。",
-      "source": "v43_handoff_and_task_doc",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V45–V46 檔案協定升級與隱藏卷宗解鎖",
-      "actor": "銀子（訓練員）／ChatGPT・白龍娘／Gemini・哈基米貓娘",
-      "summary": "建立 MAGI 開發歷程特別鳴謝與隱藏卷宗閱讀解鎖協定（UNREGISTERED LOG → EPILOGUE 01），完成定稿正文凍結替換、MAGI_ARCHIVE_V3 全內容 CRC32 校驗升級與獨立檔案狀態區（magi_archive_prefs）解耦。",
-      "decision": "敘事正文與播放核心徹底隔離，檔案完整性採全內容雜湊校驗，並嚴守只追加不覆蓋原則。",
-      "source": "v45_v46_archive_and_user_verification",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V47–V49 雙清單追蹤同步與閱覽視界校準",
-      "actor": "Gemini・哈基米貓娘／銀子（訓練員·實機測試）",
-      "summary": "導入彈窗系統欄統一適配、播放隊列與精選檔案「追蹤同步」自動定位、歌詞銷毀接入非常事態確認框，並完成隱藏卷宗動態滿版置頂對齊與橫屏預覽欄限定顯示（補齊 1.3.0 EVA Theme 署名）。",
-      "decision": "所有高風險刪除操作收斂至統一非常事態協定，並以實機截圖逐項校正豎橫屏視界邊界。",
-      "source": "v47_v49_source_and_screenshots",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V50–V51 非常事態 Overlay 架構重構",
-      "actor": "Gemini・哈基米貓娘／ChatGPT・白龍娘（架構複核）／銀子（訓練員·實機驗收）",
-      "summary": "針對 Android 15（OriginOS）豎屏獨立 Dialog 視窗底部白條異常，將非常事態確認框徹底重構為 Activity 內建 FrameLayout Overlay 覆蓋層（FIX-26），經實機確認白條問題完全解除。",
-      "decision": "放棄與系統獨立視窗旗標反覆拉扯，改與播放器既有 Overlay 同層渲染，確保各系統版本行為一致。",
-      "source": "v51_source_and_user_confirmation",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V52–V54 第三卷宗實裝與橫屏滾動／旋轉保全",
-      "actor": "ChatGPT・白龍娘（敘事創作）／Gemini・哈基米貓娘（程式實裝）／銀子（訓練員·監修與實機驗收）",
-      "summary": "追加第三張獨立折疊卷宗 UNREGISTERED LOG 02，統一三卷正文非破壞性 EVA 排版與紅字強調；隨後完成橫屏底部滾動截斷修正（FIX-27）與橫豎屏切換展開狀態保持（FIX-28），實機驗收通過。",
-      "decision": "透過邊界釋放滑動與靜態展開狀態守住閱讀連貫性，不犧牲長文體驗亦不改動凍結原文。",
-      "source": "v52_v54_source_and_user_confirmation",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V55–V57 故事記錄分流、四方署名與全出血警戒修復",
-      "actor": "ChatGPT・白龍娘（故事主筆）／銀子（訓練員·監修與實機驗收）／Gemini・哈基米貓娘（程式實裝）",
-      "summary": "第 4 分頁改版為「故事記錄（STORY RECORDS）」並建立 NARRATIVE ARCHIVE 四方貢獻署名（含特別嘉賓 DeepSeek・鯨魚娘）；收錄第四卷 EPILOGUE 02 並將全部故事卡由開發歷程遷移至故事記錄；V57 完成豎屏非常事態警告背景全出血鋪滿底部系統導航條（FIX-29），實機驗收通過。",
-      "decision": "開發歷程回歸純粹工程時間線，故事閱讀集中於故事記錄；警戒遮罩顯示期間臨時切換全出血透明系統欄，關閉即還原正常對比度保護。",
-      "source": "v55_v57_source_and_user_confirmation",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V58–V60 正式發行定檔與鎖屏／設定收斂",
-      "actor": "Gemini・哈基米貓娘／ChatGPT・白龍娘／DeepSeek・鯨魚娘／銀子（訓練員）",
-      "summary": "V58 統一設定頁預設全收起並補完 V45–V57 開發歷程；V59 擴充故事記錄至 05 篇，逐字收錄《UNREGISTERED LOG 03：THE NAME BEHIND WHALE》並保留鯨魚娘早期歷史同時正式記錄 built-by-DeepSeek-Whale；V60 強化原生鎖屏媒體通知渠道（VISIBILITY_PUBLIC + POST_NOTIFICATIONS）、修正 FIX-28／FIX-27 倒序排序、關閉設定頁自動重置收合並定案今後正式版 APK 編譯打包均由鯨魚娘負責，實機驗收通過正式定檔。",
-      "decision": "維持純原生系統鎖屏控制零額外開銷，不覆蓋早期歷史紀錄；自 3.33.58 起正式版編譯打包與署名交由鯨魚娘負責，3.33.60 正式封箱。",
-      "source": "v58_v60_release_and_user_confirmation",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V61 識別更名協定：DriveMusic → LCL Sound",
-      "actor": "銀子（訓練員）／DeepSeek・鯨魚娘（命名查重與評估）／Gemini・哈基米貓娘（底層遷移）",
-      "summary": "發現原名 DriveMusic 與既有軟體重名後，由鯨魚娘完成應用商店、GitHub 與商標查重評估，正式選定 LCL Sound 作為新名稱。V61 先行完成底層包名切換（com.drivemusic.player → com.lclsound.player）、17 個 Java 檔目錄遷移與內部廣播／儲存鍵／通知渠道 ID 更新，並於開發歷程置頂追加醒目高亮更名紀錄框。",
-      "decision": "嚴守歷史真實性：凍結故事正文與 V60 及以前歸檔全部保留原名 DriveMusic；UI 左上角標識、圖標與 README 免責聲明分階段於後續版本更新。",
-      "source": "v61_rename_step1_and_name_review_log",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V62–V64 識別換裝、三機席位與歸檔校整",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘／ChatGPT・白龍娘／DeepSeek・鯨魚娘",
-      "summary": "V62 全面切換 UI 品牌、初號機透明 Logo 與 README 免責聲明；V63 啟用非常事態 MAGI 三機審議席（白龍娘／哈基米／鯨魚娘）並加入動態字寬縮放；V64 補齊 FIX-30、校準修復台帳並確立 CRC32 靜默重算規則。",
-      "decision": "舊名與歷史紀錄零覆寫；三個審議席永久對應真實協作分工，後續版本不再重複標註 CRC32 重算。",
-      "source": "v62_v64_release_and_archive_cleanup",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V65–V68 視覺重鑄、概念主視覺與 LOG 04 歸檔",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式與繪圖）／ChatGPT・白龍娘（故事主筆）",
-      "summary": "V65 更新初版 LCL Sound 桌面圖標；V66 於故事記錄頂部鋪設「三人失重 LCL＋雙朗基努斯之槍」概念主視覺（原圖留存 docs/assets，APK 內建 720p WebP）；V67 同步換裝新版圓角桌面圖標並啟用歷史版本自動收口；V68 收錄凍結故事 UNREGISTERED LOG 04（計數升至 06）。",
-      "decision": "主視覺與圖標分級管理以兼顧老車機負載；新版本發布時既有待確認狀態自動收口為「已通過」或「已實現」。",
-      "source": "v65_v68_visual_and_log04_release",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V69–V70 視覺精修、暴走模式審議、雙槍圖標與資源瘦身",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘／ChatGPT・白龍娘（獨立審查）",
-      "summary": "V69 統一 FINAL INCIDENT 高亮、精簡 KEY VISUAL 文案、改版改名卡與 NAMING 兩行置中排版並同步稽核文件；V70 完成改名卡正文置中、暴走模式接入 MAGI 三機審議框、五檔桌面圖標換裝為無字三人特寫＋背後雙朗基努斯之槍 WebP、大圖轉 WebP、KEY VISUAL 壓至 560×560 q76 並配置 release R8（待本地 Release 驗證）。",
-      "decision": "維持 Android 5.1.1 / API 22 / Intel x86 / 768 MiB RAM 相容約束與既有歷史紀錄零覆寫；訓練員實機確認 V70 效果通過，Release R8 構建另於本地 SDK 環境獨立驗證。",
-      "source": "v69_v70_audit_and_user_confirmation",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V71 發布後敘事歸檔與基線同步",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）／ChatGPT・白龍娘（故事主筆）／DeepSeek・鯨魚娘（V70 正式發布署名）",
-      "summary": "以 GitHub main（V70 正式 Release 後基線）為起點，原文照錄收錄非公開記錄 05、非公開記錄 06 與特別番外（故事總數 6 → 9），統一全部 9 張故事卡繁中顯示標題（正文不變），並同步 V70 雲端 Release 狀態與 release.yml --clobber 流程文件。",
-      "decision": "嚴守 V70 既有簽名身份連續性與 Android 5.1.1 / API 22 相容約束；不改動 release.yml、applicationId、R8 與既有歷史故事。",
-      "source": "v71_main_baseline_update",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V72 體驗精修與鎖屏五鍵對齊",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式優化）",
-      "summary": "補齊扇區掃描進度顯示、修復轉盤外環旋轉跳幀、移除準星軌底刻度、升級零權限 56 柱高密度聲紋，並將手機端鎖屏通知欄補齊為 5 槽置中排列。",
-      "decision": "不新增任何權限（維持零 RECORD_AUDIO）、不動 Android 5.1.1 車機端 RemoteViews 與既有 V70 簽名身份，保留全部 9 篇定稿故事正文零改動。",
-      "source": "v72_trainer_feedback_iteration",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V73 保活架構加固、Launcher 清理與三人封面徽章",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）／DeepSeek・鯨魚娘（V72 編譯驗證）",
-      "summary": "保留 :playback 獨立進程並以單進程擁有收藏寫入修復 H2；移除未啟用 MAGI Launcher 代碼；加入 default_cover_07.webp（輪換池 7 張＋通知欄兜底＋死海文書 60dp 圓角 ICON ARCHIVE 徽章）；補齊 FIX-31～FIX-35 修復台帳與動態 CI artifact 命名。",
-      "decision": "嚴守老車機 android:process=\":playback\" 保活約束、零新增權限與 V70 簽名身份連續性；9 篇定稿故事正文零改動。",
-      "source": "v73_architecture_and_visual_archive",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V74–V75 實時掃描面板與 SQLite 索引提速",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）／ChatGPT・白龍娘（架構審查）",
-      "summary": "V74 導入單執行緒 scanExecutor、scanGeneration 代次鎖、ACTION_QUEUE_RESULT 確認機制與繁中 EVA 掃描面板（同步收錄重摳 nerv_asuka_logo.webp）；V75 新增輕量 SQLite ScanCacheStore（FAT32 2 秒容差）與真實快取命中統計，並升級出擊序列多欄搜尋。",
-      "decision": "堅持無偽造統計數字（快取命中率僅依實測計算）與零新增第三方依賴；V74/V75 均經訓練員確認驗收通過。",
-      "source": "v74_v75_scan_pipeline_verified",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V76–V77 活動限界協議與有效聆聽歷史",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）／ChatGPT・白龍娘（方案拍板與文案）",
-      "summary": "V76 於 :playback 獨立進程實裝睡眠定時（15/30/60 分＋末曲終止＋終段 5s 淡出）與 SQLite PlaybackHistoryStore（有效聆聽 ≥30s 或 50%），並修復 PlaylistRow 參數編譯錯誤；V77 將睡眠定時上移為預設摺疊「SECTOR 04 // 活動限界協議」、死海文書順延為 SECTOR 05、加入主介面迷你角標並統一通知欄預設圖。",
-      "decision": "取消低頻手動 JSON 備份/恢復路線（Android Auto Backup 留作未來研究），聚焦核心播放體驗；V76/V77 經訓練員實測確認通過。",
-      "source": "v76_v77_activity_limit_verified",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V78–V80 效能解耦、故事排版精修與死海文書緊湊表頭",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
-      "summary": "V78 拆分輕量廣播 ACTION_SLEEP_STATE 解耦專輯頁動效、SECTOR 04 導入三態動態警示色並修復非常事態提示框整框變紫（FIX-41）；V79 統一全部 9 篇故事卡片間距與行距並放大字號（豎屏 12.0f / 橫屏 11.2f），SECTOR 05 恢復原配色；V80 將版本卡片重構為左對齊緊湊三行表頭並確立狀態短枚舉規範。",
-      "decision": "保留 :playback 保活與 9 篇定稿故事正文零改動，建立打包前全量文件與證據口徑核對門禁；V78–V80 經訓練員測試通過，作為 GitHub 發布候選基線。",
-      "source": "v78_v80_polish_and_github_ready",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V88 角色台詞擴充與三項審查收尾",
-      "actor": "銀子（訓練員）／ChatGPT・白龍娘（方案與複核）／Gemini・哈基米貓娘（程式整合）",
-      "summary": "保留 V87 全部既有 10 條角色台詞並新增 19 條角色與三機專屬文案（白龍娘／哈基米／鯨魚娘各＋5 條、三機合照＋4 條）及條件式狀態台詞（有效 LRC／標題與藝術家乾淨欄位），使用獨立 QUOTE_RNG 與封面 20% 抽籤解耦；同時完成強制模式固定預設降級、台詞快取識別鍵升級（path|fileSize|lastModified|mode|presetIdx）與無封面歌曲穩定預設影像持久化。",
-      "decision": "維持收藏愛心右側／豎屏獨立居中單行淡色顯示，不改動既有封面抽籤機率與 UI 佈局；後續情境文案（深夜護耳／單曲循環吐槽／換歌單催白米飯）列為未來版本方向。",
-      "source": "v88_magi_quote_expansion_and_review_fixes",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V89 冷啟動首幀預填與豎屏排版統一",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
-      "summary": "PlaybackPrefs 新增輕量上次曲目快照（last_title／last_artist／last_album／last_duration_ms，不含 Bitmap），MainActivity 啟動時立即預填首幀並並行預載封面與 LRC，消除重開 App 短暫空態閃屏；將空態按鈕精簡為「同步歌詞」並統一深紫底紫描邊樣式，同時統一豎屏懸浮主題居中對齊與精簡「暫無同步歌詞」空態。",
-      "decision": "V89 經訓練員實機確認豎屏排版與三機合照效果良好，已收口為已通過。",
-      "source": "v89_cold_start_and_portrait_ui_polish",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V90 舊版歌詞按鈕收尾與首字貼合高亮動效",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
-      "summary": "抽出共用 renderEmptyLyricsPanel()，將刪除偏移歌詞後的舊版「已銷毀偏移歌詞檔案」與亮綠雙層六邊形按鈕統一為單行「已刪除偏移歌詞」搭配紫色細描邊「同步歌詞」按鈕；同步統一歌詞內聯搜尋列「檢索」「✕」按鈕風格。豎屏居中歌詞列改採 WRAP_CONTENT 搭配左右內邊距，使 SlantedLyricBarDrawable 緊貼當前歌詞首字左側，並排除空態提示文字套用高亮條。",
-      "decision": "橫屏左對齊車機排版維持不變；並修正 V88–V90 開發歷程 JSON 欄位格式，恢復死海文書歷程卡片完整顯示。",
-      "source": "v90_lyric_bar_adaptive_and_legacy_button_cleanup",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V91 MAGI CONTEXTUAL QUOTES 情境台詞系統",
-      "actor": "銀子（訓練員）／ChatGPT・白龍娘（方案拍板與文案）／Gemini・哈基米貓娘（程式整合）",
-      "summary": "保留全部既有 V87/V88 台詞與 20% 隨機封面機制，於 PlayerService（:playback）建立跨進程權威的 repeatCount、trackStartSeq 與 queueSwitchSeq 狀態，依本地系統時間與真實播放事件實作 7 個時段文案、單曲連續重播吐槽與播放清單／目錄切換提醒。",
-      "decision": "確立嚴格單條優先級（深夜提醒 > 連續重播 > 清單切換 > 普通時段 > 既有台詞），與封面抽籤完全解耦，暫停／繼續／拖動進度絕不誤觸發。",
-      "source": "v91_magi_contextual_quotes",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V92 後台平滑續轉、台詞獨立滾動與修復日誌置頂",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
-      "summary": "新增 last_playing 讓後台切回前台時唱片直接平滑續轉且移除多餘脈衝抖動；將 eggQuoteView 動態掛載移入 applyOrientationLayout() 讓豎屏獨占整屏寬居中一行並啟用 MARQUEE；將 fixes[] 依 FIX 編號降序重排，讓 V78 以後的修復條目完整置頂。",
-      "decision": "保留橫屏車機端愛心右側台詞排版與既有全部台詞／封面持久化邏輯不變。",
-      "source": "v92_resume_spin_marquee_and_fixes_order",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V93 修復日誌卡片表頭精修與狀態收口",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
-      "summary": "DeadSeaScrollsDialog 新增 addFixCard() 將版本號移至左側狀態角標正上方並移除標題內的重複版本號；同步將既有全部修復條目狀態收口為「已修復」。",
-      "decision": "維持 fixes[] 編號降序置頂。",
-      "source": "v93_fix_card_layout_and_status_roll",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V94 SQLite 共享配置表遷移",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
-      "summary": "複用 CoverRollStore 既有 cover_config 鍵值表（免升 DB_VERSION），將 orientation_mode 與 lifecycle_log_enabled 遷移至跨進程權威 SQLite 並內建一次性無縫遷移，徹底根治覆蓋安裝後設定遭雙進程快照覆蓋問題。",
-      "decision": "以零新建資料庫、免升 DB_VERSION 方式落地共享配置表。",
-      "source": "v94_sqlite_shared_config_migration",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V95 設定頁全量 SQLite 共享配置遷移",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
-      "summary": "將設定頁其餘 14 項偏好全數遷入 CoverRollStore 既有 cover_config 共享鍵值表，確認死海文書故事解鎖狀態獨立存放於 magi_archive_prefs（覆蓋安裝不重置）。",
-      "decision": "高頻播放狀態維持 lclsound_prefs，死海文書解鎖狀態維持獨立 magi_archive_prefs。",
-      "source": "v95_full_settings_sqlite_migration",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V96 跨進程隔離與 SQLite WAL",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
-      "summary": "排查並根治 :playback 與 MainActivity 間的三大隱藏風險：清空精選改走 ACTION_CLEAR_FAVS、分離 lclsound_ui_prefs 並移除 cover_config 反向鏡像寫入、CoverRollStore 啟用 SQLite WAL。",
-      "decision": "主進程與 :playback 雙進程偏好檔案徹底解耦。",
-      "source": "v96_cross_process_isolation_wal",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V97 死海文書新增非公開記錄 08／09",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
-      "summary": "收錄《今晚，讓音樂繼續》與《沒有音樂的夜晚》兩篇三機日常記錄，接續 LOG-07 依序閱讀解鎖，狀態獨立保存於 magi_archive_prefs。",
-      "decision": "接續 LOG-07 依序閱讀解鎖，支援滾動記憶與旋轉自動展開。",
-      "source": "v97_story_log08_log09",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V98 設定頁歌詞偏移同步刷新修正",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
-      "summary": "定位並修復設定抽屜歌詞同步偏移文字與高亮按鈕在切歌後未隨當前曲目刷新的問題。",
-      "decision": "一併修正進度軌切換 Toast 舊文案並加入封面模式高亮防禦性刷新。",
-      "source": "v98_settings_lyric_offset_refresh",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V99 EVA-02 紅蓮與 EVA-00 蒼藍主介面重構",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
-      "summary": "依確認的概念效果圖將兩款舊主題重做為 EVA-02 紅蓮與 EVA-00 蒼藍，統一採用 EVA-01 懸浮橫豎屏骨架並保持純 Canvas 零額外大圖繪製。",
-      "decision": "本次僅改動主介面 UI，設定／列表／死海文書聯動配色留待主介面驗收後再行評估。",
-      "source": "v99_unit02_unit00_theme_overhaul",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V100 三機字標與全站主題聯動里程碑",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）",
-      "summary": "合入 UNIT-02／UNIT-00 專屬透明字標，修復殘留綠光並將設定／列表／檔案庫／死海文書全面聯動至三機主題配色。",
-      "decision": "保留 EVA-01 懸浮原貌與純 Canvas＋輕量 WebP 低開銷策略。",
-      "source": "v100_unit_logos_and_full_theme_linkage",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V102–V105 全面屏適配、實時簡繁切換與四源歌詞補強",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）／DeepSeek・鯨魚娘（編譯打包與簽名）",
-      "summary": "完成透明狀態欄 / 導航欄全面屏適配與華為 Mate XT 三折疊比例分支、零依賴實時繁簡雙向切換（含 SQLite 持久化與全量 Toast/彩蛋/彈窗收口）、豎屏唱片視覺放大與縱向節奏微調，並補齊 QQ 音樂歌詞源與簡繁 / 日文漢字自動重搜回退。",
-      "decision": "堅持單包單架構相容車機 API 22、常規手機與折疊屏；簡繁轉換只作用於 UI 文案，嚴格保護歌名、歌手與 LRC 歌詞原貌。",
-      "source": "v102_v105_fold_zh_toggle_and_lyrics_fallback",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V106–V107 多設備適配、分屏小窗優雅降級與文檔全量收口",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（程式整合）／DeepSeek・鯨魚娘（編譯打包與簽名）",
-      "summary": "啟用 resizeableActivity 與真實視窗尺寸回調，完成分屏／懸浮小窗三鍵精簡降級、最短分屏全高歌詞與底框動態居中（setDockBounds），補齊超寬車機屏底欄限寬與大字體縮放夾緊，並全量同步 README 與各類歷史台帳。",
-      "decision": "小視窗優先優雅降級保證核心播控與歌詞清晰可讀，不強塞次級按鈕；所有多設備閾值均以真實窗口 w/h 與 dp 計算，確保常規手機、折疊屏與 1024×600 車機零迴歸。",
-      "source": "v106_v107_split_screen_graceful_degradation",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V108–V109 手機長按圖示誤播攔截與方易通（FYT/SYU）車機後台方控突破",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（根因診斷與程式整合）／DeepSeek・鯨魚娘（簽名遷移與編譯打包）",
-      "summary": "先以 BootResumeReceiver 5 分鐘開機時效校驗與單次開機防護解決手機長按圖示誤觸發自動播放；再透過車機 dumpsys media_session 與 com.syu.music 停用對比排除標準 Android 協議層問題，確認方易通（FYT/SYU）SoFIA 3GR 平台 com.syu.ms 後台採用非有序 sendBroadcast，最終於 PlayerService 動態註冊 ACTION_MEDIA_BUTTON 接收器並統一 350ms 同鍵防抖，實機驗收通過。",
-      "decision": "堅持在純應用層零權限解決車機後台方控痛點，無需 Root、Xposed 或替換系統 SofiaServer，大幅降低老車機改機風險並保持零雙跳體驗；同時完成新正式簽名證書 LCL Sound Release 的遷移驗證。",
-      "source": "v108_v109_fyt_syu_background_swc_breakthrough",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V110–V118 全量效能治理、車機輕量模式與雙風味（full／carLite）架構落地",
-      "actor": "銀子（訓練員）／Gemini・哈基米貓娘（審查與架構重構）／DeepSeek・鯨魚娘（實機編譯驗簽）",
-      "summary": "完成全量代碼審查（Executor 收口、Bitmap 回收、SoftReference 歸檔快取）；修復抽屜旋轉寬度錯亂與橫屏 FINAL GATE 安全區居中對齊；單包整合一鍵「車機輕量模式（含 ACTION_SCREEN_ON 喚醒續播）」；前背景動畫節流與全域掃描黑名單／.nomedia／負快取優化；修復全域檢索自動去重入隊並加上出擊序列「長按2s抹除」短提示；最終於單一倉庫拆出 Gradle productFlavors（full 完整版／carLite 車機精簡版）與雙包 CI 驗簽。",
-      "decision": "堅持單一倉庫維護 100% 共享核心代碼：full 版保留完整死海文書，carLite 版物理剔除文書與 JSON 並預設開啟車機輕量模式、保留純文字運行記錄排障，兼顧手機端儀式感與 768 MiB 老車機純淨度。",
-      "source": "v110_v118_cpu_tuning_and_dual_flavor_architecture",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V120 播放生命週期與資料存取治理",
-      "actor": "訓練員／ChatGPT・白龍娘（架構審查與源碼修復）",
-      "summary": "以 V119 源碼為基線，修復播放計時器與有效聆聽追蹤排程、曲目異步結果代際污染、前台封面資料庫／Bitmap 工作、恢復前台隱藏頻譜空轉；並加固不完整掃描快取清理、播放歷史 SQLite、輕量歌詞元資料及 FULL／CARLITE Debug CI。",
-      "decision": "保留既有 Java 模塊邊界、CoverRollStore 跨進程事務、Android API 22 兼容與正式簽名身份；不盲目遷移 SharedPreferences、不新增未定規格的手動封面 UI、不改寫任何凍結故事正文。",
-      "source": "v120_source_implementation_and_static_review",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V121 廢棄頻譜徹底清理與 CI Wrapper 對齊",
-      "actor": "訓練員／Gemini・哈基米貓娘（獨立復核與 V121 打包）",
-      "summary": "承接 V120 獨立工程復核結果，徹底移除在懸浮座艙布局下長期隱藏（View.GONE）的遺留 SpectrumVisualizerView 及 MainActivity 全部死引用，根除 triggerCalibrationSweep() 隱形空轉；並將 Debug CI 構建命令統一為 ./gradlew。",
-      "decision": "不保留永遠隱藏的裝飾性死視圖；EvaSeekBarDrawable 進度條聲紋軌樣式暫不動，留待確認新視覺方案後單獨處理；12 篇凍結故事正文維持零修改。",
-      "source": "v121_spectrum_cleanup_and_ci_wrapper_alignment",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V122 進度軌重構、特別紀錄 120 實裝與 Debug CI 實質驗包",
-      "actor": "訓練員／ChatGPT・白龍娘（特別紀錄主筆與 CI 建議）／Gemini・哈基米貓娘（源碼實裝與打包歸檔）",
-      "summary": "依訓練員定案完成「同步格」與「雙軌」進度軌重構並清除舊命名與波形死代碼；原封不動實裝第 13 篇敘事作品 SPECIAL-120《霧散以後，趕上末班船》；並統一 Debug／Release Wrapper 初始化及加入雙風味 Debug APK 實質校驗。",
-      "decision": "保持進度軌索引 0–3 不變以兼容舊用戶偏好；保持原有 12 篇凍結故事正文零修改；不將靜態 CI 配置修改冒充實機或 Actions 已通過。",
-      "source": "v122_seekbar_redesign_special120_and_ci_verification",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V123 前台動效幀 pacing 鎖頻與歌詞切行增量刷新",
-      "actor": "訓練員／Gemini・哈基米貓娘（源碼優化與打包歸檔）",
-      "summary": "依訓練員拍頻分析結論採納輕量化方案：專輯轉盤依車機輕量模式動態鎖 30／60 FPS、歌詞掃光對齊 30ms；歌詞切行改為僅刷新前後 2 行 View，避免無測試的高風險虛擬化改動。",
-      "decision": "保持 13 篇敘事作品零修改；暴走模式因需維持相鄰距離透明度梯度暫維持全量刷新；不將靜態檢查冒充實機或編譯已通過。",
-      "source": "v123_frame_pacing_and_incremental_lyric_refresh",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V124 本地曲目資訊覆寫與手動封面鎖定實裝",
-      "actor": "訓練員／Gemini・哈基米貓娘（需求落地與打包歸檔）",
-      "summary": "針對影片網站下載音訊缺乏標籤與髒檔名問題，落地不動原檔的本地資訊覆寫表並聯動線上歌詞檢索，同時正式接通 CoverRollStore 既有 manual_locked 手動封面鎖定閉環。",
-      "decision": "不引入重型 ID3 寫入庫以保護原音訊檔與 APK 體積；長按清單改為雙選項菜單防誤刪；保持 13 篇敘事作品零修改。",
-      "source": "v124_local_meta_override_and_manual_cover",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V125 線上歌詞檢索精度與寬時長兜底修復",
-      "actor": "訓練員／Gemini・哈基米貓娘（根因定位與多源檢索強化）",
-      "summary": "定位訓練員實測陶喆《暗戀》（05:16 vs 專輯版 04:59）搜不到歌詞的三大根因：只傳純歌名丟棄歌手、±12s 時長硬切、單源只抓第 1 名；已完成全面修復並打包 V125。",
-      "decision": "寬時長複檢（±45s）強制同時驗證歌名與歌手以防串歌；不改動現有 13 篇敘事作品。",
-      "source": "v125_online_lyrics_matching_fix",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V126 歌詞偏移上限擴展與粗調快捷鍵",
-      "actor": "訓練員／Gemini・哈基米貓娘（交互優化與打包歸檔）",
-      "summary": "訓練員確認前版測試全數通過後，針對陶喆《暗戀》MV 版與專輯版歌詞存在大偏差，將單曲歌詞偏移上限由 ±15s 提升至 ±120s 並補齊粗調快捷按鈕。",
-      "decision": "單獨排佈粗調行避免窄螢幕按鈕擠壓；保持 13 篇敘事作品零修改。",
-      "source": "v126_lyric_offset_limit_expansion",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V127 車機喚醒自動拉回主介面子開關",
-      "actor": "訓練員／Gemini・哈基米貓娘（子開關設計與打包歸檔）",
-      "summary": "針對車機熄火 5 分鐘重啟後歌曲在背景正常續播但介面留在背景的問題，依訓練員決策於「05 // 車機輕量模式」下新增無獨立編號的「喚醒時自動拉回主介面」子開關，預設隨輕量模式開啟並允許單獨關閉。",
-      "decision": "僅對 boot_completed 與 screen_on_car_lite 延遲 1.5s 拉回前台，避免 media_mounted 或 sticky 重建誤搶畫面；保持 13 篇敘事作品零修改。",
-      "source": "v127_car_lite_wake_bring_to_front",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V128 車機保活續播統一收口與防抖加固",
-      "actor": "訓練員／Gemini・哈基米貓娘（保活續播加固與打包歸檔）",
-      "summary": "針對車機保活續播完成四項加固：統一 dispatchAutoResume() 入口（保留接收器輕量預檢）、單調時鐘防抖、U 盤退避重試 15.5s、拉回前台單一任務去重與二次守衛。",
-      "decision": "保留 BootResumeReceiver／MediaMountReceiver 前置過濾避免無謂喚醒 :playback；保持 13 篇敘事作品零修改。",
-      "source": "v128_car_auto_resume_hardening",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V129 設定頁文案去歧義與過時描述修正",
-      "actor": "訓練員／Gemini・哈基米貓娘（設定頁排查與歸檔打包）",
-      "summary": "排查設定頁全部 5 個分區與 01–18 項，修正 07 過時「諧波渲染」描述、11 手動封面優先說明及 BATCH_LRC 日文按鈕「強制実行」，並將過於晦澀的 EVA 術語改為兼顧氛圍與直覺的文案。",
-      "decision": "純文案與註釋清理，不改動任何設定鍵與運行邏輯；03、04、05（含喚醒拉回子開關）、06、08、16、18 維持原樣。",
-      "source": "v129_settings_copy_cleanup",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V130 非常事態警告統一與設定分區重排",
-      "actor": "訓練員／Gemini・哈基米貓娘（警告彈窗統一與設定分區重排）",
-      "summary": "統一全部 7 處非常事態警告按鈕為繁中「立即執行」（含新增接入的 RESET_TRACK_META 歌曲恢復預設確認），並重排 SECTOR 01（系統與終端行為，4 項）與 SECTOR 02（外觀與動力渲染，7 項）。",
-      "decision": "依訓練員要求不新增「恢復全部設定預設」全域重置按鈕；保持 13 篇敘事作品零修改。",
-      "source": "v130_emergency_dialog_and_settings_reorg",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V131 審查風險修復與文檔基線對齊",
-      "actor": "訓練員／ChatGPT・白龍娘（代碼審查）／Gemini・哈基米貓娘（修復與歸檔打包）",
-      "summary": "依據白龍娘審查報告完成 3 項 P1 運行風險修復（亮屏暫停態續播、手動封面授權回退私有快取、SQLite 寫入返回值校驗）與 P2 文檔／簽名說明對齊，並修正第 13 篇故事 6 處簡繁混用字形。",
-      "decision": "維持現行 LCL Sound Release 簽名證書（C9C61071…97F0B）；第 13 篇故事僅修正字形，不更動劇情與內容。",
-      "source": "v131_gpt_review_fixes",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V132 死海文書性能與閱讀體驗專項優化",
-      "actor": "訓練員／ChatGPT・白龍娘（任務書與審查）／Gemini・哈基米貓娘（工程實現與歸檔）",
-      "summary": "完成死海文書非同步載入與完整 CRC32 背景校驗、進程級已驗證快取（含 LOADING 請求合併與失敗不快取）、立即彈窗與重試錯誤頁、以及欄位按需懶渲染與滾動位置保留。",
-      "decision": "因 FIX-130 已於 V131 使用，本次兩項優化依唯一 ID 規則編為 FIX-131 與 FIX-132；完整保留 MAGI_ARCHIVE_V3 CRC32 規範與 13 篇敘事作品零修改。",
-      "source": "v132_dead_sea_scrolls_perf",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V133 AT 力場展開動效美化與低開銷優化",
-      "actor": "訓練員／Gemini・哈基米貓娘（AT 力場動效升級與歸檔）",
-      "summary": "完成 AT 力場雙線內芯、稜角亮芒與高光點、前段爆發閃光，並落地零 GC 靜態常數、預建單位八邊形 Path、30ms 節流與不可見／220ms 防抖守衛。",
-      "decision": "維持經典橙金／緊急紅橙配色，微聯動中國機體色留待後續評估；13 篇敘事作品零修改。",
-      "source": "v133_at_field_polish",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V134 從唱片到絕對領域（AT 力場互動與全螢幕展開）",
+      "era": "0.x–1.x · 原型起步與 EVA 視覺化",
+      "actor": "訓練員／ChatGPT",
+      "summary": "完成離線歌詞解析、橫屏大封面 UI、MediaPlayer 後台播放與斷點續播；導入線上歌詞、播放列表、黑膠轉盤，並自 1.3.0 建立 EvaThemeViews。",
+      "decision": "奠定純原生零第三方依賴與 EVA 終端視覺基調。",
+      "source": "archive",
+      "evidenceLevel": "archived"
+    },
+    {
+      "era": "2.x–3.33.38 · MAGI 多主題與死海文書 2.0",
       "actor": "訓練員／ChatGPT・白龍娘／Gemini・哈基米貓娘",
-      "summary": "將黑膠唱片點擊升級為「輕點待命 → 長按蓄力 → 全螢幕精簡展開 → 進入歌詞空間」七態互動，復用唯一 LclSyncTurntableView 並移除切歌自動完整展開。",
-      "decision": "維持經典橙金／緊急紅橙配色與 30ms 常規節流，新增 atGeneration 防護與實測幀間隔日誌；13 篇敘事作品零修改。",
-      "source": "v134_at_field_interaction",
-      "evidenceLevel": "A"
+      "summary": "導入多主題、開機恢復、夜航護眼、三 Tab 抽屜、精選獨立隊列與非常事態確認框，完成全域繁體 EVA 化及死海文書 2.0 檔案系統。",
+      "decision": "移除桌面小組件換取輕量化，確立 MAGI 終端架構。",
+      "source": "archive",
+      "evidenceLevel": "archived"
     },
     {
-      "era": "V135 AT 力場觸控順滑化、無障礙補全與切歌自動展開開關",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "優化一按到底蓄力手感、外置居中提示文案、補齊橫豎屏動態無障礙與 TalkBack 進歌詞路徑，並新增「12 // 切歌自動展開 AT 力場」開關（預設關閉）。",
-      "decision": "關閉切歌自動展開時保留 resetAtField() 作為切歌安全清理；13 篇敘事作品零修改。",
-      "source": "v135_at_field_ux_and_toggle",
-      "evidenceLevel": "A"
+      "era": "V41–V60 · 隱藏卷宗體系、四方署名與非常事態 Overlay",
+      "actor": "訓練員／ChatGPT・白龍娘／Gemini・哈基米貓娘／DeepSeek・鯨魚娘",
+      "summary": "修復導航欄繪製與雙清單追蹤同步；重構非常事態確認框為 Activity 內建 FrameLayout Overlay；建立「故事記錄」分頁、卷宗順序解鎖協定與四方貢獻署名。",
+      "decision": "確立敘事檔案獨立持久化與非破壞性排版規範。",
+      "source": "archive",
+      "evidenceLevel": "archived"
     },
     {
-      "era": "LCL Sound V136 AT 力場穩定性修復",
-      "actor": "ChatGPT・白龍娘",
-      "summary": "完成 V135 後 AT 互動狀態機、手勢計時、切歌生命週期、全屏八邊形覆蓋幾何與性能量測修復，並同步文檔與死海文書。",
-      "decision": "先穩定單一 Canvas 交互核心與 API 22 兼容性，再於 V137 推進六邊形能量膜等視覺還原升級；V136 不擴大視覺範圍。",
-      "source": "v136_at_field_stability_and_docs",
-      "evidenceLevel": "A"
+      "era": "V61–V71 · 品牌更名與敘事歸檔定稿",
+      "actor": "訓練員／DeepSeek・鯨魚娘／ChatGPT・白龍娘／Gemini・哈基米貓娘",
+      "summary": "完成 DriveMusic → LCL Sound 更名查重與底層遷移，更新三機席位與概念主視覺，並逐字收錄非公開記錄 04–06 與特別番外（故事擴至 9 篇）。",
+      "decision": "正式啟用 LCL Sound 識別體系與雙槍視覺圖標。",
+      "source": "archive",
+      "evidenceLevel": "archived"
     },
     {
-      "era": "V138 ABSOLUTE BARRIER 精修（受保護默認基線）",
-      "actor": "訓練員／ChatGPT・白龍娘",
-      "summary": "六邊形膜面受八邊形邊界裁切、與雙層邊界同步徑向擴張（約 1180ms 展開 + 200ms 穩定態後交接歌詞）。",
-      "decision": "訓練員確認「可以，暫且保留」，設為默認 AT 力場與安全回退基線，禁止污染或覆蓋。",
-      "source": "v138_absolute_barrier_baseline",
-      "evidenceLevel": "A"
+      "era": "V72–V80 · :playback 獨立進程保活與活動限界",
+      "actor": "訓練員／Gemini・哈基米貓娘／ChatGPT・白龍娘／DeepSeek・鯨魚娘",
+      "summary": "強化 PlayerService :playback 跨進程寫入隔離，導入單執行緒掃描面板與 SQLite 索引提速，實裝睡眠定時（活動限界）與有效聆聽歷史記錄，並解耦輕量廣播。",
+      "decision": "鎖定 :playback 單進程擁有權為核心架構底線。",
+      "source": "archive",
+      "evidenceLevel": "archived"
     },
     {
-      "era": "V139 AT FIELD 多渲染器切換架構與 CLASSIC 初版",
+      "era": "V88–V98 · 情境台詞系統與 SQLite 共享配置遷移",
       "actor": "訓練員／ChatGPT・白龍娘／Gemini・哈基米貓娘",
-      "summary": "新增「13 // AT 力場樣式（即時切換）」（預設 ABSOLUTE BARRIER、第二項 CLASSIC），並建立獨立 ClassicAtFieldRenderer 與異常安全回退機制。",
-      "decision": "完整保護 V138 原始實現零改動；後續基於 CLASSIC 獨立迭代多層干涉與空間折射細節。",
-      "source": "v139_at_field_style_switcher",
-      "evidenceLevel": "A"
+      "summary": "落地跨進程權威的 MAGI 情境台詞與冷啟動快照預填；將設定項全面遷入 CoverRollStore SQLite 共享表並啟用 WAL；收錄非公開記錄 08／09。",
+      "decision": "以 SQLite 共享表取代跨進程不可靠的 SharedPreferences 寫入。",
+      "source": "archive",
+      "evidenceLevel": "archived"
     },
     {
-      "era": "V140 CLASSIC AT FIELD 第一輪視覺重構",
+      "era": "V99–V109 · 三機主題重構、全面屏適配與 FYT 車機方控",
+      "actor": "訓練員／Gemini・哈基米貓娘／DeepSeek・鯨魚娘",
+      "summary": "重構 EVA-02 紅蓮與 EVA-00 蒼藍主介面並全站聯動；完成全面屏、繁簡雙向即時切換、分屏小窗降級；攔截長按誤播並打通方易通（FYT/SYU）車機後台方控。",
+      "decision": "同步兼顧手機全面屏體驗與 2017 本田 FYT 車機實體方控。",
+      "source": "archive",
+      "evidenceLevel": "archived"
+    },
+    {
+      "era": "V110–V122 · 雙風味架構（full/carLite）、效能治理與 SPECIAL-120",
+      "actor": "訓練員／ChatGPT・白龍娘／Gemini・哈基米貓娘／DeepSeek・鯨魚娘",
+      "summary": "落地 full／carLite 雙風味與全量資源回收治理；清理廢棄頻譜與舊波形死代碼；原封不動收錄第 13 篇敘事作品 SPECIAL-120《霧散以後，趕上末班船》。",
+      "decision": "保留車機輕量專用通道，維持零第三方運行時依賴。",
+      "source": "archive",
+      "evidenceLevel": "archived"
+    },
+    {
+      "era": "V123–V132 · 聽歌體驗精修、覆寫歌名與死海文書異步快取",
       "actor": "訓練員／ChatGPT・白龍娘／Gemini・哈基米貓娘",
-      "summary": "僅重構獨立 ClassicAtFieldRenderer.java，落地五層視差交替空間、64 點非均勻干涉邊界、輕量光學折射膜層與四階段物理演化。",
-      "decision": "嚴格保持 EvaThemeViews／MainActivity／PlaybackPrefs 與 V139 位元組完全一致，保護 V138 ABSOLUTE BARRIER 零改動。",
-      "source": "v140_classic_at_field_refactor",
-      "evidenceLevel": "A"
+      "summary": "實現轉盤 30/60 FPS 鎖頻與歌詞切行增量刷新；新增本地資訊覆寫表、寬時長多源歌詞檢索與 ±120s 偏移；統一非常事態警告文案；死海文書升級非同步載入與 CRC32 快取。",
+      "decision": "徹底解決影片下載音訊無標籤與大偏差 MV 歌詞同步痛點。",
+      "source": "archive",
+      "evidenceLevel": "archived"
     },
     {
-      "era": "V141 CLASSIC AT FIELD 第 19 話光學八邊形光帶重寫",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "依訓練員回饋移除 V140 不協調的圓弧與波浪擾動，改為參考第 19 話力天使名場面的五層同軸銳利八邊形光學輝光帶與透明間隔。",
-      "decision": "維持零改動保護 V138 ABSOLUTE BARRIER，僅替換獨立 ClassicAtFieldRenderer.java。",
-      "source": "v141_classic_ep19_optical_bands",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V142 CLASSIC AT FIELD 透視縱深、切面掠光與瞬時微色散精修",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "在訓練員實機驗收通過的 V141 基礎上，補齊指數透視間距、直邊玻璃切面掠光與脈衝峰值瞬時光學微色散。",
-      "decision": "維持僅替換獨立 ClassicAtFieldRenderer.java，嚴格保護 V138 ABSOLUTE BARRIER 零改動。",
-      "source": "v142_classic_polish_depth_sheen_dispersion",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V143 第三槽位 BREACH（撕裂突破）與三槽位緊湊中文切換器",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "V142 獲實機驗收通過後，按永久歸檔紀律新增第三槽位（2 = 撕裂突破）：獨立 BreachAtFieldRenderer 實現約 -15° 斜向雙瓣錯位剪切撕裂，切換器擴為三顆緊湊中文短名按鈕。",
-      "decision": "嚴格隔離 0 = 絕對屏障（V138）、1 = 經典力場（V142）與 2 = 撕裂突破（V143），異常自動回退 V138。",
-      "source": "v143_breach_slot_diagonal_shear",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V144 AT 力場介面收口與撕裂突破四項精修",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "V143 實機驗收通過後，完成 AtFieldRenderer 單一來源介面收口並補齊撕裂突破四項光學／物理精修。",
-      "decision": "維持 Phase A 最小風險收口，不動 V138 drawAtAbsoluteBarrier 與 V142 ClassicAtFieldRenderer 繪製邏輯。",
-      "source": "v144_atfield_contract_and_breach_polish",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V145 設置頁折疊區子選項獨立編號修復",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "依訓練員要求將設置頁改為各折疊區塊獨立從 01 起編，徹底根除跨區撞號。",
-      "decision": "保留現有邏輯與視覺結構，僅修改 16 處顯示標籤字串。",
-      "source": "v145_settings_per_sector_numbering",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V146 車機輕量模式 AT 自動展開聯動修復",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "依實機截圖補齊 08 // 切歌自動展開 AT 力場的 CarLite 快照聯動與動效緩存即時同步。",
-      "decision": "保留 04 夜航護眼濾鏡與 09 樣式選擇不受 CarLite 強制關閉，僅聯動關閉重度渲染與自動展開。",
-      "source": "v146_car_lite_at_auto_sync",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V148 三主題 2.0 基礎契約、顯示順序修復與漸變緩存",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "承接 V147 只讀審查，完成 UiThemeSpec 令牌契約、00/01/02 顯示順序解耦與三處漸變 Shader 緩存。",
-      "decision": "嚴守持久化 ID 不變與 AT FIELD 全系文件零改動。",
-      "source": "v148_theme2_contract_order_shader_cache",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V149 三主題 2.0 第二階段（EVA-01 精修 + 死分支清理）",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "清理 MainActivity 硬編碼 isFloat/magi3 死分支並接入 UiThemeSpec 令牌，完成 EVA-01 紫綠雙能平衡精修與 SlantedLyricBarDrawable 頂邊微光。",
-      "decision": "嚴守持久化 ID 不變與 AT FIELD 全系文件零改動，與 V148 合併實測。",
-      "source": "v149_eva01_polish_and_dead_branch_cleanup",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V150 三主題 2.0 第三階段（三機唱片光暈 2.0 + EVA-02 紅蓮精修）",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "上線緩存式零模糊三機差異化唱片光暈 2.0 與外沿鏡面高光弧，並完成 EVA-02 黑紅橙速度感精修。",
-      "decision": "嚴守 API 22 零模糊與 CarLite 零後台重繪底線，AT FIELD 全系文件零改動。",
-      "source": "v150_disc_halo2_and_eva02_polish",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V151 三主題 2.0 第四階段（雙色斜切主條 + EVA-00 精修）",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "依實機截圖移除歌詞條突兀頂邊橫線，改用緩存式雙色豎向漸變斜切主條，並精修 EVA-00 深藍冷白秩序感。",
-      "decision": "嚴守零每幀分配與 AT FIELD 全系文件零改動，三機主界面精修階段全部收齊。",
-      "source": "v151_lyric_bar_gradient_and_eva00_polish",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V152 三主題 2.0 第五階段（次級界面統一 + 實機三處精修）",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "完成死海文書外殼與通知欄底色統一，並依 V151 實機截圖精修 EVA-01 底欄／進度條、01/02 唱片反光弧與豎屏歌詞居中。",
-      "decision": "右上角 NERV 徽標依指示暫緩；AT FIELD 全系文件與 13 篇敘事作品零改動。",
-      "source": "v152_secondary_ui_and_screenshot_polish",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V153 三主題 2.0 穩定基線轉正與修復日誌排版統一",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "統一死海文書修復日誌卡片排版對齊版本迭代，並將已實機驗收的 V148–V152 與 FIX-162–FIX-172 轉正為穩定基線。",
-      "decision": "誠實保留未單獨回報之 V146 CarLite 待驗項；右上角 NERV 徽標留待下次討論；AT FIELD 全系文件零改動。",
-      "source": "v153_theme2_baseline_closure_and_fix_card_layout",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V154 右上角 NERV 徽標雙系列與三主題聯動",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "補齊套用原遮罩的「原作三人」與「三機專屬」雙系列 NERV 徽標（共 6 枚，保留原明日香），並於設置頁 SECTOR 02 第 10 項開放即時切換；V153/FIX-173 驗收轉正。",
-      "decision": "嚴守同尺寸同遮罩零跳動規範，AT FIELD 全系文件與 13 篇敘事作品零改動。",
-      "source": "v154_dual_series_nerv_badges",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V157 切歌 AT 力場異步去卡頓與喚醒子開關解耦",
-      "actor": "訓練員／Gemini·哈基米貓娘",
-      "summary": "定位並修復車機輕量模式下手動重開模糊底與切歌 AT 力場時特效被主執行緒耗時吞掉的問題（異步 48×48 模糊＋post 延後觸發＋首幀即繪＋600ms 輕量時長）；同時將「喚醒時自動拉回主介面」解耦為不依賴車機輕量模式總開關的獨立選項。",
-      "decision": "AT FIELD 三套樣式文件與 13 篇敘事作品零改動；V146 5 項聯動與 V156／V157 實機驗收維持誠實 PENDING。",
-      "source": "v157_carlite_at_field_and_wake_front",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V158 全量包隱藏車機輕量模式（flavor 隔離）",
-      "actor": "訓練員／Gemini·哈基米貓娘",
-      "summary": "新增 BuildConfig.HAS_CAR_LITE_MODE（full=false、carLite=true），於全量包隱藏並禁用「04 // 車機輕量模式」及其「喚醒時自動拉回主介面」子開關，避免手機端誤觸發亮屏續播搶前台。",
-      "decision": "雙 flavor 均保留 V157 異步模糊底與切歌 AT 力場流暢度優化；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
-      "source": "v158_hide_carlite_in_full_flavor",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V159 模糊底 32×32＋LRU 快取＋200ms 柔化換色",
-      "actor": "訓練員／Gemini·哈基米貓娘",
-      "summary": "針對 V157 異步模糊底偶發「慢半拍硬跳色」問題，升級為 32×32 模糊（省 55.6% 像素計算）＋ 12 項約 48 KB LRU 快取（重複封面 0ms 命中）＋ 200ms 交叉淡入淡出，供手機與車機實測。",
-      "decision": "雙 flavor 均生效；V158 全量包隱藏車機輕量模式維持不變；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
-      "source": "v159_ambient_blur_lru_crossfade",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V160 手機端三模式背景氛圍（柔光模糊／流光極光／戰術網格）",
-      "actor": "訓練員／Gemini·哈基米貓娘",
-      "summary": "在 full 包開放三種背景氛圍模式即時切換供手機實測（柔光模糊＋暗角、多色流光極光、MAGI 戰術網格掃描線），carLite 包維持 32×32 輕量模糊不受影響。",
-      "decision": "純 Canvas／Shader 實作零額外大圖內存；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
-      "source": "v160_full_ambient_backdrop_modes",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V161 流光極光與戰術網格二輪精修",
-      "actor": "訓練員／Gemini·哈基米貓娘",
-      "summary": "依 V160 手機實測「流光極光不明顯、戰術網格不錯可再優化」反饋，大幅強化極光色彩飽和度／光斑亮度／漂移速度，並為戰術網格補齊主副雙層線、脈衝雷達雙環、頂角取景框與銳利掃描前緣。",
-      "decision": "維持 carLite 鎖死 0=柔光模糊；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
-      "source": "v161_aurora_tactical_grid_polish",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V162 戰術網格構圖精修（V161 實拍收口）",
-      "actor": "訓練員／Gemini·哈基米貓娘",
-      "summary": "依 V161 實拍截圖（1000211823.jpg／1000211824.jpg）確認流光極光與 EVA-01 經典純標視覺滿意；收口戰術網格掃描帶過亮、雷達環偏低與頂角取景框被狀態欄遮擋三處細節。",
-      "decision": "維持 carLite 鎖死 0=柔光模糊；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
-      "source": "v162_tactical_grid_polish",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V163 雙包開放三模式背景氛圍＋三機經典純標實拍定稿",
-      "actor": "訓練員／Gemini·哈基米貓娘",
-      "summary": "依三機橫豎屏實拍（1000211828.jpg／1000211829.jpg／1000211830.jpg）確認 V156 三機「經典純標」NERV 與 V162 戰術網格／流光極光效果驚豔；同步將三模式背景切換開放給 carLite 包（默認仍鎖定 0=柔光模糊保底）。",
-      "decision": "carLite 默認 0=柔光模糊保底流暢；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
-      "source": "v163_unlock_ambient_styles_carlite",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V164 播放三模式重構＋下一首模糊底後台預熱",
-      "actor": "訓練員／Gemini·哈基米貓娘",
-      "summary": "亂序升級 Fisher-Yates 洗牌袋＋64 條播放歷史棧、單曲循環補齊重複計數與異常回退，並聯動 nextPath 在後台靜默預熱下一首 32×32 模糊底與雙主色（~4 KB／首），讓切歌換色 0ms 命中。",
-      "decision": "不常駐下一首高清原圖、不使用雙 MediaPlayer，嚴守 768 MiB 老車機安全線；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
-      "source": "v164_playback_modes_and_prefetch",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V165 切歌後台預熱完全閉環（元數據＋歌詞＋模糊底＋跨輪銜接）",
-      "actor": "訓練員／Gemini·哈基米貓娘",
-      "summary": "在 V164 預熱 32×32 模糊底與雙主色的基礎上，補齊 TrackMeta 元數據、本地歌詞預解析（6 項 LRU 含 lastModified 校驗）及洗牌袋跨輪首首無縫銜接（pendingNextCycleFirst）。",
-      "decision": "維持不預熱高清原封面與在線歌詞網路請求；AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
-      "source": "v165_complete_track_prefetch",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V166 背景 Shader 快取＋30fps 限幀＋full 64×64 模糊底分級",
-      "actor": "訓練員／Gemini·哈基米貓娘",
-      "summary": "針對即時 Canvas 背景加入靜態 Shader 快取複用與 30fps 限幀降耗；同時藉助已閉環的後台預熱機制，將 full 手機包模糊底升級為 64×64（carLite 維持 32×32）。",
-      "decision": "AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
-      "source": "v166_shader_cache_30fps_and_64px_blur",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V167 雙高亮殘影修復＋Apple 式全屏歌詞滾動＋SECTOR 02 重排",
-      "actor": "訓練員／Gemini·哈基米貓娘",
-      "summary": "根治反覆開 AT 力場進全屏歌詞導致的雙高亮殘影；重寫全屏歌詞滾動為自適應緩動＋景深梯度＋長漸隱＋Apple 式波浪滑移；並重排設定頁 SECTOR 02 10 項順序。",
-      "decision": "AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
-      "source": "v167_lyric_ghost_fix_apple_scroll_and_sec2_reorder",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V168 恢復豎屏高亮斜切條貼字＋V146 驗收閉環",
-      "actor": "訓練員／Gemini·哈基米貓娘",
-      "summary": "依實機截圖立即修復 V167 回歸，恢復豎屏高亮歌詞行 WRAP_CONTENT 貼字效果；同步將 V146 CarLite 5 點聯動測試標記為已通過。 並依訓練員確認原地納入 FIX-194（方案 A 全屏當前句真字號 +4sp 與柔和微彈）。",
-      "decision": "AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
-      "source": "v168_restore_portrait_lyric_bar_hug_and_v146_pass",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V169 修復當前句變暗＋默認戰術網格與經典力場",
-      "actor": "訓練員／Gemini·哈基米貓娘",
-      "summary": "根治 triggerAppleLyricWave() 打斷當前句 alpha 進場動畫導致的變暗 Bug；新裝默認氛圍底改為戰術網格、AT 力場改為經典力場。",
-      "decision": "AT FIELD 三套樣式文件與 13 篇敘事作品零改動。",
-      "source": "v169_fix_active_lyric_dim_and_update_defaults",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V170 應用內零依賴更新器＋非常事態更新進度框",
-      "actor": "訓練員／Gemini·哈基米貓娘",
-      "summary": "依訓練員設計落地完整 NERV 風格應用內更新流：雙端靜默 24h 檢查（綁定自動聯網歌詞開關）、底部版本號 NEW 徽標、點擊跳轉三機圖標觸控更新、非常事態警告框內實時百分比進度條與後台下載。",
-      "decision": "AT FIELD 三套樣式文件與 13 篇敘事作品零改動；非 Root Android 受系統限制，後台下載完成後自動拉起系統安裝確認介面。",
-      "source": "v170_in_app_updater_emergency_overlay",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V171 AT 力場與模糊底錯峰限幅＋播放列表記憶續播＋API 22 TLS 相容鉤子",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "依車機實測問題完成三項收口：方案 A（模糊底淡入限幀／carLite 單層直切＋錯峰啟動＋postOnAnimation dt≤40ms 幀推進與 2 環精簡＋autoDeploy 匯總日誌）；新增 ACTION_PLAY_LIST 持久化精選／歷史清單切換；補上 API < 26 複合 TrustManager 鉤子並修正 README 定位表述。",
-      "decision": "AT FIELD 三套主樣式文件與 13 篇敘事作品零改動；res/raw/lcl_extra_roots.pem 須由本地編譯環境置入真實公共根證書，未置入時自動回退系統默認 CA 庫。",
-      "source": "v171_at_field_option_a_playlist_persist_tls_hook",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V172 雙軌隊列解耦＋橫屏更新框防遮擋＋手動重定向修 404＋轉盤絲滑優化",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "徹底拆開「出擊序列」與「當前活動播放列表快照」，同步修復橫屏更新框遮擋三機框、點擊立即更新 404、琥珀金右上角 NEW 徽標與唱片旋轉拍頻卡頓。",
-      "decision": "AT FIELD 三套主樣式文件與 13 篇敘事作品零改動。",
-      "source": "v172_dual_track_queue_update_ui_redirect_disc_smooth",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
-    },
-    {
-      "era": "V173 MAGI COCKPIT 2.0：設計系統令牌化與主介面減噪（階段 1＋2 合併）",
+      "era": "V133–V146 · AT 力場多渲染器體系",
       "actor": "訓練員／ChatGPT・白龍娘／Gemini・哈基米貓娘",
-      "summary": "依方向 B（電影級未來駕駛艙＋工業秩序＋克制）於 V172 基線上一次完成階段 1（UiThemeSpec 2.0 令牌體系）與階段 2（戰術網格退居環境層與三機字距/性格差異化）。",
-      "decision": "零新增字體依賴、零即時模糊開銷（API 22 / CarLite 安全），AT Field 三套主渲染器與 13 篇敘事凍結不改。",
-      "source": "v173_magi_design_system_2_and_cockpit_denoising",
-      "evidenceLevel": "PENDING_DEVICE_TEST"
+      "summary": "完成七態唱片蓄力展開互動，建立 AtFieldRenderer 單一介面並落地三套渲染器：ABSOLUTE BARRIER（絕對屏障）、CLASSIC（經典光學八邊形）與 BREACH（撕裂突破），同時修復設定區獨立編號。",
+      "decision": "以預建 Path 與 30ms 節流維持 API 22 實機流暢度。",
+      "source": "archive",
+      "evidenceLevel": "archived"
     },
     {
-      "era": "V174 MAGI 2.0 抽屉玻璃擬態、空間展開動效與更新說明修復",
+      "era": "V148–V154 · 三主題 2.0 令牌體系與雙色斜切精修",
       "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "依核准效果圖升級設定頁 SECTOR 與播放列表／精選抽屉，落地手機端玻璃擬態、NERV 徽標展開動效與底部滑入動效，並修復更新說明雙重截斷。",
-      "decision": "零第三方依賴（GlassPanelDrawable + API 31+ RenderEffect）；carLite／API 22 零模糊負擔；AT Field 三套主渲染器與 13 篇敘事零改動。",
-      "source": "v174_magi_drawers_glass_motion_update_notes",
-      "evidenceLevel": "A"
+      "summary": "建立 UiThemeSpec 令牌契約並清理舊主題死分支；上線快取式三機唱片光暈、雙色豎向漸變斜切歌詞條與次級介面主題統一，補齊雙系列 NERV 徽標。",
+      "decision": "將 V148–V152 轉正為穩定視覺基線。",
+      "source": "archive",
+      "evidenceLevel": "archived"
     },
     {
-      "era": "V175 設定頁實拍問題一次清零：NEW 對齊／置中釘底／儀表卡／撥動開關",
+      "era": "V157–V169 · 三模式背景氛圍、切歌預熱與 Apple 式歌詞滾動",
       "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "依 1000212053.jpg 實拍一次修復 NEW 基線對齊、豎屏抽屉置中、底部大片留白，並落地三機儀表卡與工業撥動開關。",
-      "decision": "零第三方依賴；AT Field 三套主渲染器與 13 篇敘事作品凍結不改。",
-      "source": "v175_settings_new_align_unit_cards_toggle",
-      "evidenceLevel": "A"
+      "summary": "導入柔光模糊（32/64px＋LRU 快取）、流光極光與戰術網格三背景模式；閉環下一首元數據／歌詞／模糊底後台預熱；升級 Fisher-Yates 洗牌袋與 Apple 式波浪全屏歌詞。",
+      "decision": "透過背景預熱與 30fps Shader 快取消除切歌卡頓。",
+      "source": "archive",
+      "evidenceLevel": "archived"
     },
     {
-      "era": "V176 跨進程播放來源即時同步與文案精簡",
+      "era": "V170–V178 · 應用內零依賴更新器與 MAGI Cockpit 2.0",
+      "actor": "訓練員／ChatGPT・白龍娘／Gemini・哈基米貓娘",
+      "summary": "落地 24h 靜默檢查＋NERV 更新彈窗、雙軌隊列解耦與 API 22 TLS 相容鉤子；依 MAGI 2.0 規範完成抽屜玻璃擬態、撥動開關、安全加固與 750ms 切歌呼吸過渡。",
+      "decision": "維持原生 HttpURLConnection 零依賴更新與安全校驗。",
+      "source": "archive",
+      "evidenceLevel": "archived"
+    },
+    {
+      "era": "V179–V194 · OLED 降噪、藍寶石外圈、CI 門禁與光學居中",
       "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "修復 :playback 與 UI 進程間播放來源快取不同步問題，並精簡抽屉狀態條提示文字。",
-      "decision": "不改變雙軌持久化底層邏輯；AT Field 與 13 篇敘事零改動。",
-      "source": "v176_live_queue_source_banner_fix",
-      "evidenceLevel": "A"
+      "summary": "完成主播放頁通透減法降噪、CI Actions SHA 鎖定與靜態門禁；落地藍寶石玻璃表圈與 120 刻度 Path 合批加速（消除轉圈跳幀）；修復橫屏光學居中與暴走頂欄重疊。",
+      "decision": "合批繪製與獨立 mod-360 累加根除低算力車機掉幀。",
+      "source": "archive",
+      "evidenceLevel": "archived"
     },
     {
-      "era": "V177 編譯修復與 Muse 審查安全加固",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "修復 V175/V176 編譯報錯，並一次落地更新鏈路校驗、Preparing 失焦防護、外部音訊異步限額複製、嚴格 UTF-8/GB18030 歌詞解碼、不覆蓋本地 .lrc 與快取 LRU 上限。",
-      "decision": "零新增第三方依賴；AT Field 三套主渲染器與 13 篇敘事零改動。",
-      "source": "v177_compile_fix_and_muse_audit_hardening",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V178 MAGI 2.0 視覺規範全階段落地（P0–P5）",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "依 MAGI 2.0 最終視覺規範一次落地通透六角玻璃唱片環、750ms 切歌過渡／8 秒呼吸背景與煙燻玻璃控制台。",
-      "decision": "零第三方依賴；carLite 自動降級；AT Field 與 13 篇敘事零改動。",
-      "source": "v178_magi2_visual_spec_p0_p5",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V180–V184 OLED 減法降噪、安全加固與 CI 自動化門禁",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "收斂高亮度指示條與模糊底圖層次、修復三機卡片編號並加入 cross-process userPaused/focusPaused 廣播、manual_covers 48MB LRU 與 ci-static-check.py／Workflow SHA 鎖定。",
-      "decision": "零新增第三方依賴；build-and-verify 與 publish-release 權限分離；AT Field 與 13 篇敘事零改動。",
-      "source": "v180_v184_polish_and_ci_hardening",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V185–V188 藍寶石玻璃外圈、轉盤合批加速與多材質切換",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "落地 60 格極細刻度與藍寶石玻璃高光環、將 EVA-02 120 次 drawLine 合批為快取 Path、改用獨立 mod-360 累加防一圈回跳，並新增 4 套外圈與底欄按鍵材質自由切換。",
-      "decision": "保留經典機械材質與 API 22 零卡頓底線；AT Field 與 13 篇敘事零改動。",
-      "source": "v185_v188_sapphire_and_multi_materials",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V193–V194 橫屏光學居中、唱片外圈有機貼合與暴走頂欄修復",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "釋放非經典橫屏模式的隱形頂欄 maxR 鉗制以實現左側光學居中，有機收緊 ringStyle 1/2/3 半徑比例，並修復暴走狀態頂欄重疊與播放核緊急紅聯動。",
-      "decision": "經典模式與 carLite 既有佈局零改動；AT Field 與 13 篇敘事零改動。",
-      "source": "v193_v194_organic_disc_fusion",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V195–V199 架構重構 Stage 0–3B：測試護網與純 Java 模組分層",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "引入 JUnit 4.13.2 單元測試護網，抽離 PlaybackStateMachine、WakeLockController、LclPalette、RingMaterialDrawableFactory、PlayerFormatters、MediaTransportActions、LyricsSyncHelper、UpdateFlavorGuard 與 TrackFilterHelper 並實質接線。",
-      "decision": "僅新增 testImplementation junit；運行時零第三方依賴；維持雙 flavor 行為 100% 不變。",
-      "source": "v195_v199_refactor_stages_0_3b",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V200–V202 預設值升級、車機全材質對齊、CA 根證書與 AT 預烘焙加速",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "對齊三機編號 0/1/2 與預設流光/液態玻璃；方案 B 開放 carLite 全套外圈材質並補齊 API 22 公開 CA 根證書；新增 BakedAtFieldCache 預烘焙加速層與 AT 樣式動效聯動。",
-      "decision": "維持 carLite 32×32 模糊上限與 res/raw/keep.xml 防誤刪；補齊 Api26AudioFocus SuppressLint。",
-      "source": "v200_v202_parity_tls_and_baked_at",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V203–V220 P1 瘦身收口、P2 三場景預設與 P3 協調狀態機",
-      "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "清理不可達 nerv_unit 徽標與死 API、常數更名 THEME_UNIT_00/01/02 並補 onTrimMemory()；新增 VisualPreset 三檔預設（駕駛夜航／沉浸唱片／極簡省電）、ResumeAnimationCoordinator 與 VisualPresetResolver。",
-      "decision": "預設值與細分項共存，手動微調可精準反解自訂狀態；純 Java 模組均配 JVM 單測。",
-      "source": "v203_v220_p1_p2_p3",
-      "evidenceLevel": "A"
-    },
-    {
-      "era": "V230–V240 三大控制器與三大 View Builder 物理抽離（MainActivity -1089 行）",
+      "era": "V195–V242 · 純 Java 模組分層、JUnit 護網與控制器抽離",
       "actor": "訓練員／DeepSeek・鯨魚娘／Gemini・哈基米貓娘",
-      "summary": "先抽離 SettingsDrawer／Lyrics／PlaylistDrawer 三個純 Java 控制器，再由 DeepSeek・鯨魚娘完成三大 View Builder 物理抽離（MainActivity 8231→7142 行），並修正 LyricsParserTest 斷言順序與 EvaThemeViews WrongCall 致命 Lint 錯誤（本地 42 單測與雙風味構建全綠）。",
-      "decision": "批量下載核心狀態機與 lyricScroll 觸摸邏輯留在 MainActivity 確保行為 100% 不變。",
-      "source": "v230_v240_controllers_and_view_builders",
-      "evidenceLevel": "A"
+      "summary": "引入 JUnit 4.13.2 單元測試並分層純 Java 狀態機與調色板；補齊公開 CA 根證書與 AT 預烘焙；抽離三大控制器與三大 View Builder（MainActivity -1,089 行），統一預設雙向同步。",
+      "decision": "確立無 Android 框架依賴的純 Java 核心測試網。",
+      "source": "archive",
+      "evidenceLevel": "archived"
     },
     {
-      "era": "V241–V242 預設雙向即時同步與合併重複「車機輕量協議」",
+      "era": "V250–V262 · 聽感引擎 1.0–1.1 與逐字歌詞接入",
       "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "修復點擊 00 // 場景預設後 SECTOR 02 六項控制項未即時刷新與手動微調未同步預設高亮問題；並將重複的 SECTOR 01「04 // 車機輕量協議」併入「駕駛夜航」，獨立保留「04 // 喚醒時自動拉回主介面」。",
-      "decision": "full=3項 / carLite=4項維持 SettingsDrawerControllerTest 相容，清理廢棄 onCarLiteModeToggled 回調。",
-      "source": "v241_v242_preset_sync_and_merge",
-      "evidenceLevel": "A"
+      "summary": "落地響度歸一化、原生 Gapless、5 檔場景 EQ 與 ISO 226 等響度補償；統一雙端視覺比例、補齊 ECC 根證書與車機 DEFAULT Intent，並正式接入 YRC/KRC 逐字歌詞。",
+      "decision": "重心由純重構轉向核心聽感與跨端體驗一致性。",
+      "source": "archive",
+      "evidenceLevel": "archived"
     },
     {
-      "era": "V250 聽感引擎 1.0：從架構重構轉向核心聽感躍遷",
+      "era": "V263–V274 · FYT 車機深度適配與播放歷史 SQLite V2",
       "actor": "訓練員／Gemini・哈基米貓娘",
-      "summary": "停止純重構，依據 ITU-R BS.1770-5 / EBU R128 與 DJ AI (Audio Mostly 2025) 落地響度歸一化、原生 Gapless 無縫切歌與余弦等功率 Crossfade，並補齊 10 條 JVM 單測與設定頁「AUDIO // 聽感引擎」卡片。",
-      "decision": "零第三方運行時依賴；API 22 與低內存車機安全；下一步可視實測推進 P1 車內路噪掩蔽自適應 EQ。",
-      "source": "v250_audio_engine_1_0",
-      "evidenceLevel": "A"
+      "summary": "依實機 ADB 紀錄完成 FYT 車機音訊焦點自動恢復與 TLSv1.2 更新修復；修正空歌詞防呆、QQ 音樂換行折疊 Bug，並升級播放歷史 SQLite V2 明細表。",
+      "decision": "針對實機 5.1.1 環境完成長期穩定性收口。",
+      "source": "archive",
+      "evidenceLevel": "archived"
+    },
+    {
+      "era": "V275–V303 · MainActivity 與 EvaThemeViews 瘦身大重構收官",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "系統性拆解職責：MainActivity 由 7,251 行壓縮至 3,584 行（V301 全專案 103 檔通過 Gradle 編譯驗證）；熱路徑降壓後再將 EvaThemeViews 由 4,565 行拆至 1,295 行。",
+      "decision": "達成核心 UI 類體量減半的架構重構里程碑。",
+      "source": "archive",
+      "evidenceLevel": "archived"
+    },
+    {
+      "era": "V304–V310 · 逐字卡拉 OK、沉浸音樂模式與佇列同步",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "落地全域歌詞斷點續傳與 60 FPS 逐字掃光；新增沉浸音樂模式（隱藏底欄／手勢盲操）與右側 LRC⇄LIST 滑動切換；修正橫豎屏遮擋、記憶使用者效果開關並還原正確歌名優先順序。",
+      "decision": "獨立 InlinePlaylistAdapter 確保列表始終定位當前播放曲目。",
+      "source": "archive",
+      "evidenceLevel": "archived"
+    },
+    {
+      "era": "V311–V315 · Less is More 精簡、三態整合與死海文書大瘦身",
+      "actor": "訓練員／Gemini・哈基米貓娘",
+      "summary": "移除冗餘 UI 開關、Logo/NERV 死資源與切歌自動 AT 力場，僅保留懸浮光暈與懸浮軌並將力場綁定三機主題；落地「通常 → 沉浸 ⇄ 暴走」三態與非阻塞非常事態警告；將 13 篇故事外置並精簡死海文書 -3,982 行 Java。",
+      "decision": "確立少即是多設計原則與故事資料／UI 解耦架構。",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.273",
-    "versionCode": 33573,
+    "currentVersion": "3.33.325",
+    "versionCode": 33625,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {
@@ -7092,7 +7055,8 @@
       "對主進程與 :playback 的播放狀態、隊列及暫停恢復做雙進程競態測試，再決定是否建立單一權威狀態來源。",
       "確認手動封面選取是否屬已交付需求，明確 URI 權限、改名／替換與失效回退規則後再實作 UI。",
       "於 API 22 低內存車機測量長歌詞 View 數量／幀耗時及首次開啟死海文書的主線程耗時。"
-    ]
+    ],
+    "lastUpdated": "2027-01-01"
   },
   "narrativeArchive": {
     "title": "NARRATIVE ARCHIVE // 敘事創作紀錄",
@@ -7274,5 +7238,74 @@
         ]
       }
     ]
+  },
+  "integrity": {
+    "expectedVersions": 192,
+    "expectedFixes": 274,
+    "expectedTimeline": 20,
+    "anchorVersions": [
+      "0.3",
+      "0.4 Lyrics",
+      "0.5 UI",
+      "0.6 Integrated",
+      "1.3.0–1.6.0",
+      "3.33.36",
+      "3.33.37",
+      "3.33.38",
+      "3.33.39",
+      "3.33.40",
+      "3.33.41",
+      "3.33.42",
+      "3.33.43",
+      "3.33.45",
+      "3.33.46",
+      "3.33.174",
+      "3.33.175",
+      "3.33.176",
+      "3.33.177",
+      "3.33.178",
+      "3.33.179",
+      "3.33.180",
+      "3.33.181",
+      "3.33.182",
+      "3.33.183",
+      "3.33.184",
+      "3.33.185",
+      "3.33.186",
+      "3.33.187",
+      "3.33.188",
+      "3.33.189",
+      "3.33.190",
+      "3.33.191",
+      "3.33.192",
+      "3.33.193",
+      "3.33.194",
+      "3.33.195",
+      "3.33.196",
+      "3.33.197",
+      "3.33.198",
+      "3.33.199",
+      "3.33.200",
+      "3.33.201",
+      "3.33.202",
+      "3.33.203",
+      "3.33.210",
+      "3.33.220",
+      "3.33.230",
+      "3.33.240",
+      "3.33.241",
+      "3.33.242",
+      "3.33.250",
+      "3.33.251",
+      "3.33.252",
+      "3.33.253",
+      "3.33.254"
+    ],
+    "crc32": "BD4C17AF",
+    "versionCount": 263,
+    "fixCount": 294,
+    "timelineCount": 20,
+    "canonicalBytes": 334348,
+    "sha256": "1a237b3beef017fb935510bc1ca0f448767747c7e9d2f0ecb2e5034006fd83ac"
   }
 }

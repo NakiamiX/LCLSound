@@ -847,6 +847,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         int target = Math.max(0, Math.min(selected, paths.size() - 1));
         PlaybackPrefs.saveActiveTempQueue(this, source, paths, target);
         playAt(target, 0, true);
+        sendState(true);
     }
 
     public void playList(ArrayList<String> list, int selected) {

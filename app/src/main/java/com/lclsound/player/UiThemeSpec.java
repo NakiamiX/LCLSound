@@ -38,8 +38,8 @@ public final class UiThemeSpec {
     final String label;
     public final String toastName;
     final int bgBase;
-    final int panelFill;
-    final int panelStroke;
+    public final int panelFill;
+    public final int panelStroke;
     public final int primary;
     final int secondary;
     final int dimStroke;
@@ -48,11 +48,11 @@ public final class UiThemeSpec {
     final int pillInactiveStroke;
     final int seekStart;
     final int seekEnd;
-    final boolean roundPlayButton;
+    public final boolean roundPlayButton;
 
     // MAGI Design System 2.0 structural, typography, restraint & motion tokens
-    final float titleLetterSpacing;
-    final float subtitleLetterSpacing;
+    public final float titleLetterSpacing;
+    public final float subtitleLetterSpacing;
     final float telemetryLetterSpacing;
     public final int panelChamferDp;
     public final float panelStrokeDp;
@@ -64,9 +64,9 @@ public final class UiThemeSpec {
     final int tacCornerAlpha;
     final float tacStrokeScale;
     final float energyPulseScale;
-    final int motionFastMs;
-    final int motionStdMs;
-    final int motionSlowMs;
+    public final int motionFastMs;
+    public final int motionStdMs;
+    public final int motionSlowMs;
 
     private UiThemeSpec(
             int id, String label, String toastName,

@@ -55,17 +55,19 @@ public final class OnlineLyricsHelper {
         final String source;
         final int matchScore;
         final boolean synced;
+        final boolean wordTimed;
 
         LyricCandidate(String content, String title, String source) {
-            this(content, title, source, 0, false);
+            this(content, title, source, 0, false, false);
         }
 
-        LyricCandidate(String content, String title, String source, int matchScore, boolean synced) {
+        LyricCandidate(String content, String title, String source, int matchScore, boolean synced, boolean wordTimed) {
             this.content = content;
             this.title = title;
             this.source = source;
             this.matchScore = matchScore;
             this.synced = synced;
+            this.wordTimed = wordTimed;
         }
     }
 
@@ -181,9 +183,9 @@ public final class OnlineLyricsHelper {
 
     // Lyrics-only S<->T + common J-Pop Kanji pairs (keeps UI ZhConverter table minimal & untouched)
     private static final String LYRIC_SIMP =
-            "梦恋泪樱风云爱叶声红苍华岁蓝银镜雾阳鸟龙剑战断灭响静残忆愿伤离归遥还终绝续语说话诗词书画见观觉闻听门开闭问间长电车东马鱼飞点齐齿忧怀温湿满浅灯烧热烟辉闪绘乐转传黑学气实杀无过这来里个时对国发经为现与说产";
+            "梦恋泪樱风云爱叶声红苍华岁蓝银镜雾阳鸟龙剑战断灭响静残忆愿伤离归遥还终绝续语说话诗词书画见观觉闻听门开闭问间长电车东马鱼飞点齐齿忧怀温湿满浅灯烧热烟辉闪绘乐转传黑学气实杀无过这来里个时对国发经为现与说产费陈桦";
     private static final String LYRIC_TRAD =
-            "夢戀淚櫻風雲愛葉聲紅蒼華歲藍銀鏡霧陽鳥龍劍戰斷滅響靜殘憶願傷離歸遙還終絕續語說話詩詞書畫見觀覺聞聽門開閉問間長電車東馬魚飛點齊齒憂懷溫濕滿淺燈燒熱煙輝閃繪樂轉傳黑學氣實殺無過這來裡個時對國發經為現與說產";
+            "夢戀淚櫻風雲愛葉聲紅蒼華歲藍銀鏡霧陽鳥龍劍戰斷滅響靜殘憶願傷離歸遙還終絕續語說話詩詞書畫見觀覺聞聽門開閉問間長電車東馬魚飛點齊齒憂懷溫濕滿淺燈燒熱煙輝閃繪樂轉傳黑學氣實殺無過這來裡個時對國發經為現與說產費陳樺";
     private static final String KANJI_VAR  = "涙桜葉絵楽転伝黒学気戦実歳";
     private static final String KANJI_SIMP = "泪樱叶绘乐转传黑学气战实岁";
 
@@ -241,12 +243,13 @@ public final class OnlineLyricsHelper {
         if (next == null || next.content == null || next.content.trim().isEmpty()) return current;
         if (current == null) return next;
         if (next.synced != current.synced) return next.synced ? next : current;
+        // Always prioritize word-by-word (karaoke) lyrics over line-level synced lyrics.
+        if (next.wordTimed != current.wordTimed) return next.wordTimed ? next : current;
         return next.matchScore > current.matchScore ? next : current;
     }
 
-    private static boolean isStrongSyncedMatch(LyricCandidate c, int durationMs) {
-        if (c == null || !c.synced) return false;
-        // High score means synced + exact title + matching artist + duration within ~1.5s
+    private static boolean isStrongWordTimedMatch(LyricCandidate c, int durationMs) {
+        if (c == null || !c.synced || !c.wordTimed) return false;
         return durationMs > 0 ? c.matchScore >= 260 : c.matchScore >= 195;
     }
 
@@ -256,12 +259,12 @@ public final class OnlineLyricsHelper {
                                                     boolean enableLrcLib, boolean hasCustom) {
         LyricCandidate best = null;
         best = pickBetterCandidate(best, tryNetEase(query, targetTitle, cleanedArtist, durationMs, maxDurationDiffMs, requireArtistMatch));
-        if (isStrongSyncedMatch(best, durationMs)) return best;
+        if (isStrongWordTimedMatch(best, durationMs)) return best;
         best = pickBetterCandidate(best, tryKugou(query, targetTitle, cleanedArtist, durationMs, maxDurationDiffMs, requireArtistMatch));
-        if (isStrongSyncedMatch(best, durationMs)) return best;
+        if (isStrongWordTimedMatch(best, durationMs)) return best;
         best = pickBetterCandidate(best, tryQQMusic(query, targetTitle, cleanedArtist, durationMs, maxDurationDiffMs, requireArtistMatch));
-        if (isStrongSyncedMatch(best, durationMs)) return best;
-        if (enableLrcLib) {
+        if (isStrongWordTimedMatch(best, durationMs)) return best;
+        if (enableLrcLib && (best == null || !best.synced)) {
             best = pickBetterCandidate(best, tryLrcLib(targetTitle, cleanedArtist, durationMs, query, hasCustom, maxDurationDiffMs, requireArtistMatch));
         }
         return best;
@@ -412,6 +415,7 @@ public final class OnlineLyricsHelper {
                 }
             }
             Collections.sort(refs);
+            LyricCandidate bestCand = null;
             for (int i = 0; i < Math.min(refs.size(), MAX_CANDIDATE_FETCHES); i++) {
                 ScoredRef ref = refs.get(i);
                 String lrcUrl = "https://music.163.com/api/song/lyric?os=pc&id=" + ref.id + "&lv=-1&kv=-1&tv=-1&yv=-1";
@@ -423,17 +427,21 @@ public final class OnlineLyricsHelper {
                 if (yrcObj != null) {
                     String yrcRaw = yrcObj.optString("lyric", "");
                     String enhanced = LyricsParser.convertYrcToEnhancedLrc(yrcRaw);
-                    if (isValidText(enhanced)) {
-                        return new LyricCandidate(enhanced, ref.name, "NetEase·逐字", ref.score + 15, true);
+                    LyricCandidate yrcCand = makeCandidate(enhanced, ref.name, "NetEase·逐字", ref.score + 40);
+                    if (yrcCand != null) {
+                        bestCand = pickBetterCandidate(bestCand, yrcCand);
+                        if (yrcCand.wordTimed) return yrcCand;
                     }
                 }
                 JSONObject lrcObj = lrcRoot.optJSONObject("lrc");
                 if (lrcObj == null) continue;
                 String lyric = lrcObj.optString("lyric", "");
-                if (!isValidText(lyric)) continue;
-                return new LyricCandidate(lyric.trim(), ref.name, "NetEase", ref.score, lyric.contains("["));
+                LyricCandidate lrcCand = makeCandidate(lyric, ref.name, "NetEase", ref.score);
+                if (lrcCand != null) {
+                    bestCand = pickBetterCandidate(bestCand, lrcCand);
+                }
             }
-            return null;
+            return bestCand;
         } catch (Exception ignored) {
             return null;
         }
@@ -484,8 +492,8 @@ public final class OnlineLyricsHelper {
                 if (!isValidText(b64)) continue;
                 byte[] decoded = Base64.decode(b64, Base64.DEFAULT);
                 String content = new String(decoded, Charset.forName("UTF-8")).trim();
-                if (content.isEmpty()) continue;
-                return new LyricCandidate(content, ref.name.isEmpty() ? targetTitle : ref.name, "Kugou", ref.score, content.contains("["));
+                LyricCandidate kgCand = makeCandidate(content, ref.name.isEmpty() ? targetTitle : ref.name, "Kugou", ref.score);
+                if (kgCand != null) return kgCand;
             }
             return null;
         } catch (Exception ignored) {
@@ -515,15 +523,17 @@ public final class OnlineLyricsHelper {
                 String name = item.optString("songname", "");
                 if (mid.isEmpty() || name.isEmpty()) continue;
                 long durMs = item.optLong("interval", 0L) * 1000L;
-                String singerName = "";
+                StringBuilder singerSb = new StringBuilder();
                 JSONArray singers = item.optJSONArray("singer");
-                if (singers != null && singers.length() > 0) {
-                    JSONObject s0 = singers.optJSONObject(0);
-                    if (s0 != null) singerName = s0.optString("name", "");
+                if (singers != null) {
+                    for (int s = 0; s < singers.length(); s++) {
+                        JSONObject so = singers.optJSONObject(s);
+                        if (so != null) singerSb.append(so.optString("name", "")).append(' ');
+                    }
                 }
-                int sc = scoreCandidate(targetTitle, targetArtist, durationMs, name, singerName, durMs,
+                int sc = scoreCandidate(targetTitle, targetArtist, durationMs, name, singerSb.toString(), durMs,
                         true, maxDurationDiffMs, requireArtistMatch);
-                if (sc >= 60) {
+                if (sc >= 0) {
                     refs.add(new ScoredRef(sc, mid, "", name));
                 }
             }
@@ -537,10 +547,10 @@ public final class OnlineLyricsHelper {
                 JSONObject lrcRoot = new JSONObject(lrcBody);
                 String lrc = lrcRoot.optString("lyric", "");
                 if (lrc != null && !lrc.isEmpty()) {
-                    lrc = android.text.Html.fromHtml(lrc).toString();
+                    lrc = decodeHtmlEntities(lrc);
                 }
-                if (!isValidText(lrc)) continue;
-                return new LyricCandidate(lrc, ref.name, "QQ音樂", ref.score, lrc.contains("["));
+                LyricCandidate qqCand = makeCandidate(lrc, ref.name, "QQ音樂", ref.score);
+                if (qqCand != null) return qqCand;
             }
             return null;
         } catch (Throwable ignored) {
@@ -566,7 +576,11 @@ public final class OnlineLyricsHelper {
                     long durMs = Math.round(obj.optDouble("duration", 0) * 1000.0);
                     if (isDurationCompatible(durationMs, durMs, STRICT_DURATION_DIFF_MS)
                             && isTitleCompatible(targetTitle, obj.optString("trackName", targetTitle))) {
-                        LyricCandidate cand = extractLrcLibCandidate(obj, targetTitle);
+                        int exactScore = scoreCandidate(targetTitle, targetArtist, durationMs,
+                                obj.optString("trackName", targetTitle),
+                                obj.optString("artistName", targetArtist),
+                                durMs, true, STRICT_DURATION_DIFF_MS, false);
+                        LyricCandidate cand = extractLrcLibCandidate(obj, targetTitle, exactScore >= 0 ? exactScore : 210);
                         if (cand != null) return cand;
                     }
                 }
@@ -618,23 +632,81 @@ public final class OnlineLyricsHelper {
             }
         }
         if (bestObj == null || bestScore < 0) return null;
-        return extractLrcLibCandidate(bestObj, targetTitle);
+        return extractLrcLibCandidate(bestObj, targetTitle, bestScore);
     }
 
-    private static LyricCandidate extractLrcLibCandidate(JSONObject obj, String fallbackTitle) {
+    private static LyricCandidate extractLrcLibCandidate(JSONObject obj, String fallbackTitle, int score) {
         String synced = obj.optString("syncedLyrics", "");
-        if (isValidText(synced)) {
-            return new LyricCandidate(synced.trim(), obj.optString("trackName", fallbackTitle), "LRCLIB", 210, true);
-        }
+        LyricCandidate syncedCand = makeCandidate(synced, obj.optString("trackName", fallbackTitle), "LRCLIB", score);
+        if (syncedCand != null) return syncedCand;
         String plain = obj.optString("plainLyrics", "");
-        if (isValidText(plain)) {
-            return new LyricCandidate(plain.trim(), obj.optString("trackName", fallbackTitle), "LRCLIB", 60, false);
-        }
-        return null;
+        return makeCandidate(plain, obj.optString("trackName", fallbackTitle), "LRCLIB", Math.min(score, 60));
     }
 
     private static boolean isValidText(String s) {
         return s != null && !s.trim().isEmpty() && !"null".equalsIgnoreCase(s.trim());
+    }
+
+    private static LyricCandidate makeCandidate(String content, String title, String source, int score) {
+        if (!isValidText(content)) return null;
+        String trimmed = content.trim();
+        List<LyricLine> parsed = LyricsParser.parseText(trimmed);
+        if (parsed == null || parsed.isEmpty()) return null;
+        boolean hasTimed = false;
+        boolean hasWordTimed = false;
+        for (int i = 0; i < parsed.size(); i++) {
+            LyricLine line = parsed.get(i);
+            if (line.timeMs >= 0L) hasTimed = true;
+            if (line.hasWordTimings()) {
+                hasWordTimed = true;
+                break;
+            }
+        }
+        return new LyricCandidate(trimmed, title, source, score, hasTimed, hasWordTimed);
+    }
+
+    /** Decodes common XML/HTML entities (including numeric &#...; / &#x...;) without collapsing LRC newlines. */
+    static String decodeHtmlEntities(String input) {
+        if (input == null || input.isEmpty()) return "";
+        String normalized = input.replace("\r\n", "\n").replace('\r', '\n');
+        if (normalized.indexOf('&') < 0) return normalized;
+        StringBuilder sb = new StringBuilder(normalized.length());
+        int len = normalized.length();
+        for (int i = 0; i < len; ) {
+            char ch = normalized.charAt(i);
+            if (ch == '&') {
+                int semi = normalized.indexOf(';', i + 1);
+                if (semi > i + 1 && semi - i <= 12) {
+                    String ent = normalized.substring(i + 1, semi);
+                    String rep = null;
+                    if ("apos".equals(ent)) rep = "'";
+                    else if ("quot".equals(ent)) rep = "\"";
+                    else if ("lt".equals(ent)) rep = "<";
+                    else if ("gt".equals(ent)) rep = ">";
+                    else if ("nbsp".equals(ent)) rep = " ";
+                    else if ("amp".equals(ent)) rep = "&";
+                    else if (ent.startsWith("#x") || ent.startsWith("#X")) {
+                        try {
+                            int cp = Integer.parseInt(ent.substring(2), 16);
+                            if (cp > 0 && cp <= 0x10FFFF) rep = new String(Character.toChars(cp));
+                        } catch (Exception ignored) {}
+                    } else if (ent.startsWith("#")) {
+                        try {
+                            int cp = Integer.parseInt(ent.substring(1), 10);
+                            if (cp > 0 && cp <= 0x10FFFF) rep = new String(Character.toChars(cp));
+                        } catch (Exception ignored) {}
+                    }
+                    if (rep != null) {
+                        sb.append(rep);
+                        i = semi + 1;
+                        continue;
+                    }
+                }
+            }
+            sb.append(ch);
+            i++;
+        }
+        return sb.toString();
     }
 
     private static String httpGet(String urlStr, String referer) {

@@ -63,6 +63,6 @@ public final class SettingsDrawerController {
     }
 
     public static String sectorTwoCountLabel(boolean hasCarLiteMode) {
-        return hasCarLiteMode ? "8項" : "7項";
+        return hasCarLiteMode ? "4項" : "3項";
     }
 }

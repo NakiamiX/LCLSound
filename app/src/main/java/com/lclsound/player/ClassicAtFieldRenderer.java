@@ -127,16 +127,16 @@ final class ClassicAtFieldRenderer implements AtFieldRenderer {
         final int[] glowPalette = emergencyMode ? GLOW_RGB_EMERGENCY : GLOW_RGB_NORMAL;
         final int[] dispPalette = emergencyMode ? DISPERSION_RGB_EMERGENCY : DISPERSION_RGB_NORMAL;
 
-        if (atState == EvaThemeViews.LclSyncTurntableView.AT_RIPPLE) {
+        if (atState == LclSyncTurntableView.AT_RIPPLE) {
             drawRipple(canvas, atFieldProgress, cx, cy, coverR, dp, corePalette, glowPalette, dispPalette);
-        } else if (atState == EvaThemeViews.LclSyncTurntableView.AT_ARMED) {
+        } else if (atState == LclSyncTurntableView.AT_ARMED) {
             drawArmed(canvas, cx, cy, coverR, outerR, bottomLimit, dp, corePalette, glowPalette, dispPalette, holdHintText);
-        } else if (atState == EvaThemeViews.LclSyncTurntableView.AT_CHARGING
-                || atState == EvaThemeViews.LclSyncTurntableView.AT_CONTRACTING) {
+        } else if (atState == LclSyncTurntableView.AT_CHARGING
+                || atState == LclSyncTurntableView.AT_CONTRACTING) {
             drawCharge(canvas, atChargeProgress, cx, cy, coverR, dp, corePalette, glowPalette, dispPalette);
-        } else if (atState == EvaThemeViews.LclSyncTurntableView.AT_DEPLOYING) {
+        } else if (atState == LclSyncTurntableView.AT_DEPLOYING) {
             drawBarrier(canvas, atFieldProgress, cx, cy, coverR, maxExpand, dp, corePalette, glowPalette, dispPalette, true);
-        } else if (atState == EvaThemeViews.LclSyncTurntableView.AT_AUTO_DEPLOY) {
+        } else if (atState == LclSyncTurntableView.AT_AUTO_DEPLOY) {
             drawBarrier(canvas, atFieldProgress, cx, cy, coverR, maxExpand, dp, corePalette, glowPalette, dispPalette, false);
         }
     }

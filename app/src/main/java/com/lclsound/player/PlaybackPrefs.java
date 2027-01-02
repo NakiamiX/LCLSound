@@ -722,23 +722,24 @@ public final class PlaybackPrefs {
     public static final int RING_STYLE_FLOATING_HALO = 2;
     public static final int RING_STYLE_CERAMIC = 3;
 
-    /** Turntable outer ring & matching dock button material: 0=經典機械, 1=液態玻璃 (default), 2=懸浮光暈, 3=冷冽陶瓷. */
+    /** V311 Less is More: ring material locked to 懸浮光暈 (RING_STYLE_FLOATING_HALO = 2). */
     public static int getRingStyle(Context ctx) {
-        return getSharedConfigInt(ctx, KEY_RING_STYLE, RING_STYLE_LIQUID_GLASS, 0, 3);
+        return RING_STYLE_FLOATING_HALO;
     }
 
     public static void setRingStyle(Context ctx, int style) {
-        setSharedConfigInt(ctx, KEY_RING_STYLE, style, 0, 3);
+        setSharedConfigInt(ctx, KEY_RING_STYLE, RING_STYLE_FLOATING_HALO, 0, 3);
     }
 
     private static final String KEY_AT_AUTO_DEPLOY = "at_field_auto_deploy";
 
+    /** V313: Track-switch AT Field auto-deploy removed. */
     public static boolean isAtFieldAutoDeployEnabled(Context ctx) {
-        return getSharedConfigBool(ctx, KEY_AT_AUTO_DEPLOY, false);
+        return false;
     }
 
     public static void setAtFieldAutoDeployEnabled(Context ctx, boolean enabled) {
-        setSharedConfigBool(ctx, KEY_AT_AUTO_DEPLOY, enabled);
+        // Removed in V313 — no-op
     }
 
     public static final int AT_FIELD_STYLE_ABSOLUTE_BARRIER = 0;
@@ -746,8 +747,15 @@ public final class PlaybackPrefs {
     public static final int AT_FIELD_STYLE_BREACH = 2;
     private static final String KEY_AT_FIELD_STYLE = "at_field_style";
 
+    /** V311 Less is More: AT Field style bound to EVA unit theme (01=絕對屏障, 02=撕裂突破, 00=經典力場). */
+    public static int atFieldStyleForTheme(int themeId) {
+        if (themeId == EvaThemeViews.THEME_UNIT_01) return AT_FIELD_STYLE_ABSOLUTE_BARRIER;
+        if (themeId == EvaThemeViews.THEME_UNIT_02) return AT_FIELD_STYLE_BREACH;
+        return AT_FIELD_STYLE_CLASSIC;
+    }
+
     public static int getAtFieldStyle(Context ctx) {
-        return getSharedConfigInt(ctx, KEY_AT_FIELD_STYLE, AT_FIELD_STYLE_CLASSIC, 0, 2);
+        return atFieldStyleForTheme(getUiTheme(ctx));
     }
 
     public static void setAtFieldStyle(Context ctx, int style) {
@@ -756,12 +764,13 @@ public final class PlaybackPrefs {
 
     private static final String KEY_SEEKBAR_STYLE = "seekbar_style";
 
+    /** V311 Less is More: seek bar style locked to 懸浮軌 (0). */
     public static int getSeekBarStyle(Context ctx) {
-        return getSharedConfigInt(ctx, KEY_SEEKBAR_STYLE, 0, 0, 3);
+        return 0;
     }
 
     public static void setSeekBarStyle(Context ctx, int style) {
-        setSharedConfigInt(ctx, KEY_SEEKBAR_STYLE, style, 0, 3);
+        setSharedConfigInt(ctx, KEY_SEEKBAR_STYLE, 0, 0, 3);
     }
 
     private static final String KEY_LAST_VER_CODE = "last_seen_ver_code";
@@ -871,5 +880,71 @@ public final class PlaybackPrefs {
 
     public static void setIso226LoudnessEnabled(Context ctx, boolean enabled) {
         setSharedConfigBool(ctx, KEY_ISO226_LOUDNESS, enabled);
+    }
+
+    private static final String KEY_IMMERSIVE_MUSIC_MODE = "immersive_music_mode";
+    private static final String KEY_RIGHT_PANEL_PAGE = "right_panel_page";
+
+    public static boolean isImmersiveMusicMode(Context ctx) {
+        return prefs(ctx).getBoolean(KEY_IMMERSIVE_MUSIC_MODE, false);
+    }
+
+    public static void setImmersiveMusicMode(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean(KEY_IMMERSIVE_MUSIC_MODE, enabled).apply();
+    }
+
+    public static int getRightPanelPage(Context ctx) {
+        int v = prefs(ctx).getInt(KEY_RIGHT_PANEL_PAGE, 0);
+        return (v == 1) ? 1 : 0;
+    }
+
+    public static void setRightPanelPage(Context ctx, int page) {
+        prefs(ctx).edit().putInt(KEY_RIGHT_PANEL_PAGE, page == 1 ? 1 : 0).apply();
+    }
+
+    private static final String KEY_LIST_SWITCH_ANIM = "inline_list_switch_anim";
+
+    /** 0=A(雷達鎖定), 1=B(能量橫掃), 2=C(終端微彈), 3=A+B(雙重鎖定) */
+    public static int getInlineListSwitchAnim(Context ctx) {
+        int v = prefs(ctx).getInt(KEY_LIST_SWITCH_ANIM, 0);
+        return (v >= 0 && v <= 3) ? v : 0;
+    }
+
+    public static void setInlineListSwitchAnim(Context ctx, int mode) {
+        int m = (mode >= 0 && mode <= 3) ? mode : 0;
+        prefs(ctx).edit().putInt(KEY_LIST_SWITCH_ANIM, m).apply();
+    }
+
+    private static final String KEY_DISC_SWIPE_ANIM = "disc_swipe_anim";
+
+    /** 0=粒子消散, 1=絲滑滾走 */
+    public static int getDiscSwipeAnim(Context ctx) {
+        int v = prefs(ctx).getInt(KEY_DISC_SWIPE_ANIM, 0);
+        return (v == 1) ? 1 : 0;
+    }
+
+    public static void setDiscSwipeAnim(Context ctx, int mode) {
+        prefs(ctx).edit().putInt(KEY_DISC_SWIPE_ANIM, mode == 1 ? 1 : 0).apply();
+    }
+
+    private static final String KEY_USER_EFFECT_OVERRIDES = "user_effect_overrides";
+
+    public static boolean isEffectCustomized(Context ctx, String effectKey) {
+        if (effectKey == null || effectKey.isEmpty()) return false;
+        String raw = prefs(ctx).getString(KEY_USER_EFFECT_OVERRIDES, "");
+        if (raw == null || raw.isEmpty()) return false;
+        String[] parts = raw.split(",");
+        for (String p : parts) {
+            if (effectKey.equals(p)) return true;
+        }
+        return false;
+    }
+
+    public static void markEffectCustomized(Context ctx, String effectKey) {
+        if (effectKey == null || effectKey.isEmpty()) return;
+        if (isEffectCustomized(ctx, effectKey)) return;
+        String raw = prefs(ctx).getString(KEY_USER_EFFECT_OVERRIDES, "");
+        String next = (raw == null || raw.isEmpty()) ? effectKey : (raw + "," + effectKey);
+        prefs(ctx).edit().putString(KEY_USER_EFFECT_OVERRIDES, next).apply();
     }
 }
