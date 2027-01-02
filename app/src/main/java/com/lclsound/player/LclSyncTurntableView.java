@@ -916,7 +916,7 @@ public final class LclSyncTurntableView extends View {
         float bracketPad = altLandNoTopBar ? 14f * dp : ((ultraShortSplit || compactPortraitSplit) ? 6f * dp : 10f * dp);
         float maxR = Math.max(32f * dp, availH * 0.5f - bracketPad);
         float leftZoneStart = safeLeft + (altLandNoTopBar ? 24f * dp : 10f * dp);
-        float leftZoneEnd = w * (wideLandDisc ? 0.43f : 0.415f) - 18f * dp;
+        float leftZoneEnd = w * (wideLandDisc ? 0.43f : 0.425f) - 16f * dp;
         if (altLandNoTopBar) {
             float maxRByWidth = Math.max(32f * dp, (leftZoneEnd - leftZoneStart) * 0.5f);
             maxR = Math.min(maxR, maxRByWidth);

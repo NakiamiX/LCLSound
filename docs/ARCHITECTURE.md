@@ -1,6 +1,6 @@
-# LCL Sound 架构与模块边界（V328 基线）
+# LCL Sound 架构与模块边界（V329 基线）
 
-> 当前基线：**V328 (`3.33.328` / `33628`)** · `MainActivity.java`: **3,590 行**（较 V275 峰值 `7,251` 累计 **`-3,661`** 行）· `EvaThemeViews.java`: **1,295 行**（较 V302 `4,565` **`-3,270`** 行，已独立拆出 `MagiHudBackgroundView` / `LclSyncTurntableView` / `EvaEmergencyAlertBackdropView`）· Java 源码文件：**106 个**
+> 当前基线：**V329 (`3.33.329` / `33629`)** · `MainActivity.java`: **3,590 行**（较 V275 峰值 `7,251` 累计 **`-3,661`** 行）· `EvaThemeViews.java`: **1,295 行**（较 V302 `4,565` **`-3,270`** 行，已独立拆出 `MagiHudBackgroundView` / `LclSyncTurntableView` / `EvaEmergencyAlertBackdropView`）· Java 源码文件：**106 个**
 
 ## 依赖方向
 ```text

@@ -99,7 +99,7 @@ public final class ProgressLyricSyncer {
                 host.setLastUiSyncRatioTenths(tenths);
                 syncRatioView.setText(String.format(Locale.US, "SYNC RATIO  %04.1f%%  //  BERSERK MODE", pct));
                 boolean night = PlaybackPrefs.isNightMode(ctx);
-                syncRatioView.setTextColor(night ? Color.argb(180, 124, 214, 120) : Color.argb(190, 112, 224, 96));
+                syncRatioView.setTextColor(night ? Color.argb(210, 128, 224, 124) : Color.argb(235, 118, 240, 104));
             }
         }
 

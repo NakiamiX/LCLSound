@@ -2,9 +2,24 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.328",
-  "currentVersionCode": 33628,
+  "currentVersion": "3.33.329",
+  "currentVersionCode": 33629,
   "versions": [
+    {
+      "version": "3.33.329",
+      "versionCode": 33629,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "優化車機橫屏暴走模式左右排版比例與日間強光可讀性",
+      "items": [
+        "ProportionalHudLayer 與 LclSyncTurntableView 對齊橫屏暴走分界（0.415f→0.425f，右側收至 0.945f，垂直框微調至 0.145f–0.865f），平衡左側唱片與右側歌詞區留白。",
+        "CombatStateApplier 放大橫屏暴走標題（12sp→15sp）與 SYNC RATIO 狀態列（10sp→11sp）並收緊歌詞上下內距。",
+        "ProgressLyricSyncer 提升 SYNC RATIO 文字在強光／夜間環境下的對比度（日間 alpha 190→235，夜間 180→210）。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
     {
       "version": "3.33.328",
       "versionCode": 33628,
@@ -6896,8 +6911,8 @@
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.328",
-    "versionCode": 33628,
+    "currentVersion": "3.33.329",
+    "versionCode": 33629,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {
@@ -7345,11 +7360,11 @@
       "3.33.253",
       "3.33.254"
     ],
-    "crc32": "7D392BC0",
-    "versionCount": 266,
+    "crc32": "ED891F43",
+    "versionCount": 267,
     "fixCount": 294,
     "timelineCount": 20,
-    "canonicalBytes": 336400,
+    "canonicalBytes": 337002,
     "sha256": "1a237b3beef017fb935510bc1ca0f448767747c7e9d2f0ecb2e5034006fd83ac"
   }
 }

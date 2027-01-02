@@ -198,12 +198,20 @@ public final class CombatStateApplier {
         if (syncRatioView != null) syncRatioView.setVisibility(combat ? View.VISIBLE : View.GONE);
 
         if (combatMiniTitleView != null) {
-            combatMiniTitleView.setPadding(host.dp(10), host.dp(combat && portrait ? 6 : 2), host.dp(10), host.dp(combat && portrait ? 4 : 6));
-            combatMiniTitleView.setTextSize(host.hudText(combat && portrait ? 13.5f : 12f));
+            combatMiniTitleView.setPadding(
+                    host.dp(10),
+                    host.dp(combat ? (portrait ? 6 : 8) : 2),
+                    host.dp(10),
+                    host.dp(combat ? (portrait ? 4 : 4) : 6));
+            combatMiniTitleView.setTextSize(host.hudText(combat ? (portrait ? 13.5f : 15f) : 12f));
+        }
+        if (syncRatioView != null && combat) {
+            syncRatioView.setTextSize(host.hudText(portrait ? 10f : 11f));
+            syncRatioView.setPadding(host.dp(8), 0, host.dp(8), host.dp(portrait ? 4 : 8));
         }
         ScrollView lyricScroll = refs.lyricScroll;
         if (lyricScroll != null) {
-            lyricScroll.setPadding(0, combat ? host.dp(portrait ? 6 : 10) : 0, 0, combat ? host.dp(portrait ? 6 : 10) : 0);
+            lyricScroll.setPadding(0, combat ? host.dp(portrait ? 6 : 4) : 0, 0, combat ? host.dp(portrait ? 6 : 6) : 0);
             lyricScroll.setClipToPadding(true);
         }
         if (trackTitleView != null && trackTitleView.getParent() instanceof View) {

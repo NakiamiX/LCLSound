@@ -133,10 +133,10 @@ public final class ProportionalHudLayer extends FrameLayout {
             boolean wideLandM = (w >= h * 1.9f);
             boolean dockHiddenM = (bottomPanel == null || bottomPanel.getVisibility() == View.GONE);
             float lRightW = combatExpanded
-                    ? ((wideLandM ? 0.94f : 0.955f) - (wideLandM ? 0.44f : 0.415f))
+                    ? ((wideLandM ? 0.935f : 0.945f) - (wideLandM ? 0.44f : 0.425f))
                     : (isFloat ? ((wideLandM ? 0.90f : 0.935f) - (wideLandM ? 0.44f : 0.415f)) : (0.975f - 0.665f));
             float lRightH = combatExpanded
-                    ? (dockHiddenM ? (0.880f - 0.155f) : (0.735f - 0.205f))
+                    ? (dockHiddenM ? (0.865f - 0.145f) : (0.735f - 0.195f))
                     : (isFloat ? (dockHiddenM ? (0.880f - 0.145f) : (0.735f - 0.414f)) : (0.725f - 0.27f));
             rightPanel.measure(
                     MeasureSpec.makeMeasureSpec(Math.round(w * (portrait ? 0.88f : lRightW)), MeasureSpec.EXACTLY),
@@ -325,10 +325,10 @@ public final class ProportionalHudLayer extends FrameLayout {
             } else if (combatExpanded) {
                 boolean wideLandC = (w >= h * 1.9f);
                 boolean dockHiddenC = (bottomPanel == null || bottomPanel.getVisibility() == View.GONE);
-                int cLeft = Math.round(w * (wideLandC ? 0.44f : 0.415f));
-                int cRight = Math.min(Math.round(w * (wideLandC ? 0.94f : 0.955f)), w - pR - Math.round(14f * dpLocal));
-                int cTop = dockHiddenC ? Math.max(Math.round(h * 0.155f), pT + Math.round(12f * dpLocal)) : Math.round(h * 0.205f);
-                int cBot = dockHiddenC ? Math.round(h * 0.880f) : Math.round(h * 0.735f);
+                int cLeft = Math.round(w * (wideLandC ? 0.44f : 0.425f));
+                int cRight = Math.min(Math.round(w * (wideLandC ? 0.935f : 0.945f)), w - pR - Math.round(16f * dpLocal));
+                int cTop = dockHiddenC ? Math.max(Math.round(h * 0.145f), pT + Math.round(12f * dpLocal)) : Math.round(h * 0.195f);
+                int cBot = dockHiddenC ? Math.round(h * 0.865f) : Math.round(h * 0.735f);
                 layoutExact(rightPanel, cLeft, cTop, cRight, cBot);
             } else if (isFloat) {
                 if (rightPanel.getVisibility() != View.VISIBLE) rightPanel.setVisibility(View.VISIBLE);
