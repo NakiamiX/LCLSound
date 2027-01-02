@@ -37,6 +37,14 @@ public final class ProportionalHudLayer extends FrameLayout {
         }
     }
     private boolean combatExpanded = false;
+    private boolean portraitCombatActive = false;
+
+    public void setPortraitCombatActive(boolean active) {
+        if (this.portraitCombatActive != active) {
+            this.portraitCombatActive = active;
+            requestLayout();
+        }
+    }
     private LayoutModeListener layoutModeListener;
     private Boolean lastNotifiedPortrait;
     private Boolean lastNotifiedNarrowDock;
@@ -121,7 +129,7 @@ public final class ProportionalHudLayer extends FrameLayout {
                     MeasureSpec.makeMeasureSpec(Math.round(h * mh), MeasureSpec.EXACTLY));
         }
         if (rightPanel != null) {
-            float pRightH = portraitLyricsExpanded ? 0.640f : (isFloat ? 0.165f : 0.145f);
+            float pRightH = portraitLyricsExpanded ? 0.640f : (portraitCombatActive ? 0.330f : (isFloat ? 0.165f : 0.145f));
             boolean wideLandM = (w >= h * 1.9f);
             boolean dockHiddenM = (bottomPanel == null || bottomPanel.getVisibility() == View.GONE);
             float lRightW = combatExpanded
@@ -239,6 +247,8 @@ public final class ProportionalHudLayer extends FrameLayout {
         if (midPanel != null) {
             if (ultraShortSplit || rightPanelListMode) {
                 midPanel.setVisibility(View.GONE);
+            } else if (combatExpanded || (portrait && portraitCombatActive)) {
+                midPanel.setVisibility(View.INVISIBLE);
             } else {
                 if (midPanel.getVisibility() != View.VISIBLE) midPanel.setVisibility(View.VISIBLE);
             }
@@ -284,13 +294,21 @@ public final class ProportionalHudLayer extends FrameLayout {
                         ? Math.round(h * 0.895f)
                         : Math.min(Math.round(h * (widePortraitFold ? 0.768f : (compactPortraitSplit ? 0.758f : 0.762f))), pDockTop - Math.round(6f * dpLocal));
                 if (compactPortraitSplit) {
-                    int rTop = (portraitLyricsExpanded || rightPanelListMode)
-                            ? (rightPanelListMode ? Math.round(h * 0.405f) : Math.round(h * 0.100f))
-                            : Math.min(rSafeBot, Math.max(Math.round(h * 0.566f), computedMidBot + Math.round(4f * dpLocal)));
+                    int rTop = portraitLyricsExpanded
+                            ? Math.round(h * 0.100f)
+                            : (rightPanelListMode
+                                    ? Math.round(h * 0.405f)
+                                    : (portraitCombatActive
+                                            ? Math.round(h * 0.382f)
+                                            : Math.min(rSafeBot, Math.max(Math.round(h * 0.566f), computedMidBot + Math.round(4f * dpLocal)))));
                     layoutExact(rightPanel, Math.round(w * 0.05f), rTop,
                             Math.round(w * 0.95f), rSafeBot);
                 } else if (widePortraitFold) {
-                    int rTop = portraitLyricsExpanded ? Math.round(h * 0.115f) : (rightPanelListMode ? Math.round(h * 0.480f) : Math.round(h * 0.566f));
+                    int rTop = portraitLyricsExpanded
+                            ? Math.round(h * 0.115f)
+                            : (rightPanelListMode
+                                    ? Math.round(h * 0.480f)
+                                    : (portraitCombatActive ? Math.round(h * 0.452f) : Math.round(h * 0.566f)));
                     layoutExact(rightPanel, Math.round(w * 0.10f), rTop,
                             Math.round(w * 0.90f), Math.max(rTop + Math.round(40f * dpLocal), rSafeBot));
                 } else {
@@ -298,7 +316,9 @@ public final class ProportionalHudLayer extends FrameLayout {
                             ? Math.round(h * 0.120f)
                             : (rightPanelListMode
                                     ? Math.round(h * 0.468f)
-                                    : Math.min(rSafeBot, Math.max(Math.round(h * (isFloat ? 0.568f : 0.615f)), computedMidBot + Math.round(6f * dpLocal))));
+                                    : (portraitCombatActive
+                                            ? Math.round(h * 0.432f)
+                                            : Math.min(rSafeBot, Math.max(Math.round(h * (isFloat ? 0.568f : 0.615f)), computedMidBot + Math.round(6f * dpLocal)))));
                     layoutExact(rightPanel, Math.round(w * 0.06f), rTop,
                             Math.round(w * 0.94f), rSafeBot);
                 }

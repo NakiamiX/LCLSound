@@ -215,6 +215,7 @@ final class MainActivityHosts {
             @Override public void setHudLayerCombatAndPortrait(boolean combatExpand, boolean portraitFull) {
                 if (a.hudLayer != null) {
                     a.hudLayer.setCombatExpanded(combatExpand);
+                    a.hudLayer.setPortraitCombatActive(a.isPortraitUi && a.uiCombatModeCached);
                     a.hudLayer.setPortraitLyricsExpanded(portraitFull);
                 }
             }

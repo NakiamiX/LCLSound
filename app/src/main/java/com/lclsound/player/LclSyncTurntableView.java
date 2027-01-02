@@ -79,32 +79,21 @@ public final class LclSyncTurntableView extends View {
     private Bitmap bitmap;
     private float discRotation = 0f;
 
-    // V324 Directional disc swipe transition (0=particle dissolve, 1=smooth roll), zero-GC per frame
-    private static final int SWIPE_PARTICLE_COUNT = 64;
+    // V326 Enhanced silky directional roll transition (zero-GC per frame)
     private static final int SWIPE_SNAP_SIZE = 256;
     private boolean swipeActive = false;
-    private int swipeStyle = 0;
     private float swipeDirX = 1f;
     private float swipeDirY = 0f;
     private float swipeProgress = 0f;
-    private float swipeStartRotation = 0f;
     private android.animation.ValueAnimator swipeAnimator;
     private Bitmap outgoingSnap;
     private android.graphics.Canvas outgoingSnapCanvas;
     private android.graphics.BitmapShader outgoingSnapShader;
     private final Paint outgoingSnapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint incomingCoverPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private final Paint swipeParticlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint swipeParticleGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint swipeFxPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint swipeTrailPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.Matrix swipeMatrix = new android.graphics.Matrix();
-    private final java.util.Random swipeRng = new java.util.Random(324L);
-    private final float[] spNx = new float[SWIPE_PARTICLE_COUNT];
-    private final float[] spNy = new float[SWIPE_PARTICLE_COUNT];
-    private final float[] spVx = new float[SWIPE_PARTICLE_COUNT];
-    private final float[] spVy = new float[SWIPE_PARTICLE_COUNT];
-    private final float[] spSize = new float[SWIPE_PARTICLE_COUNT];
-    private final float[] spDelay = new float[SWIPE_PARTICLE_COUNT];
-    private final int[] spColor = new int[SWIPE_PARTICLE_COUNT];
     private float lastRawRotation = 0f;
     private float outerArcAngle = 0f;
     private float tickAngle = 0f;
@@ -804,7 +793,7 @@ public final class LclSyncTurntableView extends View {
         swipeProgress = 0f;
     }
 
-    public void triggerDiscSwipeTransition(float dirX, float dirY, int style) {
+    public void triggerDiscSwipeTransition(float dirX, float dirY) {
         if (!PlaybackPrefs.isAnimationsEnabled(getContext())) {
             cancelSwipeTransition();
             invalidate();
@@ -842,61 +831,19 @@ public final class LclSyncTurntableView extends View {
             outgoingSnapCanvas.drawBitmap(bitmap, swipeMatrix, incomingCoverPaint);
             outgoingSnapCanvas.restore();
         } else {
-            swipeParticlePaint.setStyle(Paint.Style.FILL);
-            swipeParticlePaint.setColor(Color.rgb(24, 18, 42));
-            outgoingSnapCanvas.drawCircle(SWIPE_SNAP_SIZE * 0.5f, SWIPE_SNAP_SIZE * 0.5f, SWIPE_SNAP_SIZE * 0.48f, swipeParticlePaint);
+            swipeFxPaint.setStyle(Paint.Style.FILL);
+            swipeFxPaint.setColor(Color.rgb(24, 18, 42));
+            outgoingSnapCanvas.drawCircle(SWIPE_SNAP_SIZE * 0.5f, SWIPE_SNAP_SIZE * 0.5f, SWIPE_SNAP_SIZE * 0.48f, swipeFxPaint);
         }
 
-        swipeStyle = (style == 1) ? 1 : 0;
         swipeDirX = dirX;
         swipeDirY = dirY;
-        swipeStartRotation = discRotation;
         swipeProgress = 0f;
         swipeActive = true;
 
-        if (swipeStyle == 0) {
-            boolean isUnit02 = (themeMode == EvaThemeViews.THEME_UNIT_02);
-            boolean isUnit00 = (themeMode == EvaThemeViews.THEME_UNIT_00);
-            int fallbackColor = emergencyMode ? Color.rgb(255, 78, 66)
-                    : (isUnit02 ? Color.rgb(255, 138, 102)
-                    : (isUnit00 ? Color.rgb(96, 214, 255)
-                    : Color.rgb(186, 138, 255)));
-            float perpX = -dirY;
-            float perpY = dirX;
-            for (int i = 0; i < SWIPE_PARTICLE_COUNT; i++) {
-                float a = swipeRng.nextFloat() * (float) (Math.PI * 2.0);
-                float rr = (float) Math.sqrt(swipeRng.nextFloat()) * 0.94f;
-                float nx = (float) Math.cos(a) * rr;
-                float ny = (float) Math.sin(a) * rr;
-                spNx[i] = nx;
-                spNy[i] = ny;
-                float proj = nx * dirX + ny * dirY; // -1..1 along swipe direction
-                float along = 1.05f + swipeRng.nextFloat() * 1.45f;
-                float spread = (swipeRng.nextFloat() - 0.5f) * 1.15f;
-                spVx[i] = dirX * along + perpX * spread;
-                spVy[i] = dirY * along + perpY * spread;
-                spSize[i] = 2.6f + swipeRng.nextFloat() * 4.8f;
-                // Leading edge dissolves first!
-                spDelay[i] = Math.max(0f, Math.min(0.36f, (1f - proj) * 0.18f + swipeRng.nextFloat() * 0.08f));
-                int px = Math.max(0, Math.min(SWIPE_SNAP_SIZE - 1, Math.round((nx * 0.5f + 0.5f) * SWIPE_SNAP_SIZE)));
-                int py = Math.max(0, Math.min(SWIPE_SNAP_SIZE - 1, Math.round((ny * 0.5f + 0.5f) * SWIPE_SNAP_SIZE)));
-                int sampled = outgoingSnap.getPixel(px, py);
-                if (Color.alpha(sampled) < 80) {
-                    spColor[i] = fallbackColor;
-                } else {
-                    // Gently brighten toward accent for crisp luminous particle feel
-                    int r = Math.min(255, (Color.red(sampled) * 3 + Color.red(fallbackColor)) / 4 + 18);
-                    int g = Math.min(255, (Color.green(sampled) * 3 + Color.green(fallbackColor)) / 4 + 18);
-                    int b = Math.min(255, (Color.blue(sampled) * 3 + Color.blue(fallbackColor)) / 4 + 18);
-                    spColor[i] = Color.rgb(r, g, b);
-                }
-            }
-        }
-
-        final long dur = (swipeStyle == 0) ? 520L : 440L;
         swipeAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f);
-        swipeAnimator.setDuration(dur);
-        swipeAnimator.setInterpolator(new android.view.animation.DecelerateInterpolator(swipeStyle == 0 ? 1.8f : 2.2f));
+        swipeAnimator.setDuration(460L);
+        swipeAnimator.setInterpolator(new android.view.animation.DecelerateInterpolator(2.6f));
         swipeAnimator.addUpdateListener(anim -> {
             swipeProgress = (Float) anim.getAnimatedValue();
             invalidate();
@@ -1098,122 +1045,114 @@ public final class LclSyncTurntableView extends View {
         float coverR = outerR * 0.960f;
         if (swipeActive && outgoingSnap != null && !outgoingSnap.isRecycled() && outgoingSnapShader != null) {
             float p = swipeProgress;
-            if (swipeStyle == 1) {
-                // Smooth directional roll/slide out & in
-                float outTx = swipeDirX * coverR * 2.15f * p;
-                float outTy = swipeDirY * coverR * 2.15f * p;
-                float outScale = 1f - 0.14f * p;
-                float outRot = (swipeDirX != 0f ? swipeDirX * 145f : -swipeDirY * 95f) * p;
-                int outAlpha = Math.max(0, Math.round(255f * (1f - p * 1.15f)));
+            int fxColor = emergencyMode ? Color.rgb(255, 78, 66)
+                    : (isUnit02 ? Color.rgb(255, 138, 102)
+                    : (isUnit00 ? Color.rgb(96, 214, 255)
+                    : Color.rgb(186, 138, 255)));
+            int fr = Color.red(fxColor), fg = Color.green(fxColor), fb = Color.blue(fxColor);
 
-                float inTx = -swipeDirX * coverR * 2.15f * (1f - p);
-                float inTy = -swipeDirY * coverR * 2.15f * (1f - p);
-                float inScale = 0.86f + 0.14f * p;
-                float inRot = (swipeDirX != 0f ? -swipeDirX * 145f : swipeDirY * 95f) * (1f - p);
-                int inAlpha = Math.min(255, Math.round(255f * Math.min(1f, p * 1.25f)));
+            // Subtle recoil expansion wave around the disc center peaking at p=0.35
+            float recoilEnv = (float) Math.sin(Math.min(1f, p * 1.15f) * Math.PI);
+            float recoilR = coverR * (1.0f + 0.055f * recoilEnv + 0.04f * p);
+            swipeFxPaint.setStyle(Paint.Style.STROKE);
+            swipeFxPaint.setStrokeWidth((2.6f - 1.6f * p) * dp);
+            swipeFxPaint.setColor(Color.argb(Math.round(95f * recoilEnv * (1f - p * 0.4f)), fr, fg, fb));
+            canvas.drawCircle(cx, cy, recoilR, swipeFxPaint);
 
-                // Outgoing cover
-                if (outAlpha > 2) {
-                    canvas.save();
-                    canvas.translate(cx + outTx, cy + outTy);
-                    canvas.scale(outScale, outScale);
-                    canvas.rotate(outRot);
-                    float ss = (coverR * 2f) / SWIPE_SNAP_SIZE;
-                    swipeMatrix.reset();
-                    swipeMatrix.setScale(ss, ss);
-                    swipeMatrix.postTranslate(-coverR, -coverR);
-                    outgoingSnapShader.setLocalMatrix(swipeMatrix);
-                    outgoingSnapPaint.setAlpha(outAlpha);
-                    canvas.drawCircle(0f, 0f, coverR, outgoingSnapPaint);
-                    canvas.restore();
-                }
+            // Smooth directional roll/slide out & in with depth scaling
+            float outTx = swipeDirX * coverR * 2.22f * p;
+            float outTy = swipeDirY * coverR * 2.22f * p;
+            float outScale = 1f - 0.16f * p;
+            float outRot = (swipeDirX != 0f ? swipeDirX * 155f : -swipeDirY * 105f) * p;
+            int outAlpha = Math.max(0, Math.round(255f * (1f - p * 1.20f)));
 
-                // Incoming cover
-                if (inAlpha > 2) {
-                    canvas.save();
-                    canvas.translate(cx + inTx, cy + inTy);
-                    canvas.scale(inScale, inScale);
-                    canvas.rotate(discRotation + inRot);
-                    if (bitmap != null && !bitmap.isRecycled() && coverPaint.getShader() != null) {
-                        float scale = Math.max((coverR * 2f) / bitmap.getWidth(), (coverR * 2f) / bitmap.getHeight());
-                        matrix.reset();
-                        matrix.setScale(scale, scale);
-                        matrix.postTranslate(-(bitmap.getWidth() * scale) * 0.5f, -(bitmap.getHeight() * scale) * 0.5f);
-                        coverPaint.getShader().setLocalMatrix(matrix);
-                        coverPaint.setAlpha(inAlpha);
-                        canvas.drawCircle(0f, 0f, coverR, coverPaint);
-                        coverPaint.setAlpha(255);
-                    } else {
-                        paint.setStyle(Paint.Style.FILL);
-                        paint.setColor(Color.argb(inAlpha, 18, 14, 32));
-                        canvas.drawCircle(0f, 0f, coverR, paint);
-                    }
-                    canvas.restore();
-                }
-            } else {
-                // Particle dissolve out + soft glide in
-                float inP = Math.max(0f, Math.min(1f, (p - 0.16f) / 0.84f));
-                float inTx = -swipeDirX * coverR * 0.42f * (1f - inP);
-                float inTy = -swipeDirY * coverR * 0.42f * (1f - inP);
-                float inScale = 0.84f + 0.16f * inP;
-                int inAlpha = Math.round(255f * inP);
-                if (inAlpha > 2) {
-                    canvas.save();
-                    canvas.translate(cx + inTx, cy + inTy);
-                    canvas.scale(inScale, inScale);
-                    canvas.rotate(discRotation);
-                    if (bitmap != null && !bitmap.isRecycled() && coverPaint.getShader() != null) {
-                        float scale = Math.max((coverR * 2f) / bitmap.getWidth(), (coverR * 2f) / bitmap.getHeight());
-                        matrix.reset();
-                        matrix.setScale(scale, scale);
-                        matrix.postTranslate(-(bitmap.getWidth() * scale) * 0.5f, -(bitmap.getHeight() * scale) * 0.5f);
-                        coverPaint.getShader().setLocalMatrix(matrix);
-                        coverPaint.setAlpha(inAlpha);
-                        canvas.drawCircle(0f, 0f, coverR, coverPaint);
-                        coverPaint.setAlpha(255);
-                    } else {
-                        paint.setStyle(Paint.Style.FILL);
-                        paint.setColor(Color.argb(inAlpha, 18, 14, 32));
-                        canvas.drawCircle(0f, 0f, coverR, paint);
-                    }
-                    canvas.restore();
-                }
+            float inTx = -swipeDirX * coverR * 2.22f * (1f - p);
+            float inTy = -swipeDirY * coverR * 2.22f * (1f - p);
+            float inScale = 0.84f + 0.16f * p;
+            float inRot = (swipeDirX != 0f ? -swipeDirX * 155f : swipeDirY * 105f) * (1f - p);
+            int inAlpha = Math.min(255, Math.round(255f * Math.min(1f, p * 1.32f)));
 
-                // Outgoing fading disc shell
-                float outP = Math.min(1f, p / 0.48f);
-                int outAlpha = Math.round(255f * (1f - outP));
-                if (outAlpha > 2) {
-                    canvas.save();
-                    canvas.translate(cx + swipeDirX * coverR * 0.28f * outP, cy + swipeDirY * coverR * 0.28f * outP);
-                    float outScale = 1f - 0.10f * outP;
-                    canvas.scale(outScale, outScale);
-                    float ss = (coverR * 2f) / SWIPE_SNAP_SIZE;
-                    swipeMatrix.reset();
-                    swipeMatrix.setScale(ss, ss);
-                    swipeMatrix.postTranslate(-coverR, -coverR);
-                    outgoingSnapShader.setLocalMatrix(swipeMatrix);
-                    outgoingSnapPaint.setAlpha(outAlpha);
-                    canvas.drawCircle(0f, 0f, coverR, outgoingSnapPaint);
-                    canvas.restore();
-                }
+            // Kinetic glowing light trail behind incoming disc along swipe axis
+            if (p > 0.04f && p < 0.96f) {
+                float trailAlpha = (float) Math.sin(p * Math.PI);
+                float trailLen = coverR * 1.15f * trailAlpha;
+                float tx1 = cx + inTx;
+                float ty1 = cy + inTy;
+                float tx0 = tx1 - swipeDirX * trailLen;
+                float ty0 = ty1 - swipeDirY * trailLen;
+                swipeTrailPaint.setStyle(Paint.Style.STROKE);
+                swipeTrailPaint.setStrokeCap(Paint.Cap.ROUND);
+                swipeTrailPaint.setStrokeWidth(coverR * 1.48f * inScale);
+                swipeTrailPaint.setShader(new android.graphics.LinearGradient(
+                        tx0, ty0, tx1, ty1,
+                        new int[]{
+                                Color.argb(0, fr, fg, fb),
+                                Color.argb(Math.round(52f * trailAlpha), fr, fg, fb),
+                                Color.argb(0, fr, fg, fb)
+                        },
+                        new float[]{0f, 0.72f, 1f},
+                        android.graphics.Shader.TileMode.CLAMP));
+                canvas.drawLine(tx0, ty0, tx1, ty1, swipeTrailPaint);
+                swipeTrailPaint.setShader(null);
+            }
 
-                // Luminous cover-tinted particles launching along swipe vector
-                swipeParticlePaint.setStyle(Paint.Style.FILL);
-                swipeParticleGlowPaint.setStyle(Paint.Style.FILL);
-                for (int i = 0; i < SWIPE_PARTICLE_COUNT; i++) {
-                    float localP = (p - spDelay[i]) / (1f - spDelay[i]);
-                    if (localP <= 0f || localP >= 1f) continue;
-                    float ease = 1f - (1f - localP) * (1f - localP);
-                    float px = cx + spNx[i] * coverR + spVx[i] * coverR * ease * 0.95f;
-                    float py = cy + spNy[i] * coverR + spVy[i] * coverR * ease * 0.95f;
-                    float rad = spSize[i] * dp * (1f - 0.55f * localP);
-                    int alpha = Math.round(240f * (1f - localP * localP));
-                    int col = spColor[i];
-                    swipeParticleGlowPaint.setColor(Color.argb(alpha / 3, Color.red(col), Color.green(col), Color.blue(col)));
-                    canvas.drawCircle(px, py, rad * 2.1f, swipeParticleGlowPaint);
-                    swipeParticlePaint.setColor(Color.argb(alpha, Color.red(col), Color.green(col), Color.blue(col)));
-                    canvas.drawCircle(px, py, rad, swipeParticlePaint);
+            // Outgoing cover rolling away
+            if (outAlpha > 2) {
+                canvas.save();
+                canvas.translate(cx + outTx, cy + outTy);
+                canvas.scale(outScale, outScale);
+                canvas.rotate(outRot);
+                float ss = (coverR * 2f) / SWIPE_SNAP_SIZE;
+                swipeMatrix.reset();
+                swipeMatrix.setScale(ss, ss);
+                swipeMatrix.postTranslate(-coverR, -coverR);
+                outgoingSnapShader.setLocalMatrix(swipeMatrix);
+                outgoingSnapPaint.setAlpha(outAlpha);
+                canvas.drawCircle(0f, 0f, coverR, outgoingSnapPaint);
+                // Soft luminous edge ring on rolling outgoing disc
+                swipeFxPaint.setStyle(Paint.Style.STROKE);
+                swipeFxPaint.setStrokeWidth(1.5f * dp);
+                swipeFxPaint.setColor(Color.argb(Math.round(outAlpha * 0.45f), fr, fg, fb));
+                canvas.drawCircle(0f, 0f, coverR, swipeFxPaint);
+                canvas.restore();
+            }
+
+            // Incoming cover rolling smoothly into center
+            if (inAlpha > 2) {
+                canvas.save();
+                canvas.translate(cx + inTx, cy + inTy);
+                canvas.scale(inScale, inScale);
+                canvas.rotate(discRotation + inRot);
+                if (bitmap != null && !bitmap.isRecycled() && coverPaint.getShader() != null) {
+                    float scale = Math.max((coverR * 2f) / bitmap.getWidth(), (coverR * 2f) / bitmap.getHeight());
+                    matrix.reset();
+                    matrix.setScale(scale, scale);
+                    matrix.postTranslate(-(bitmap.getWidth() * scale) * 0.5f, -(bitmap.getHeight() * scale) * 0.5f);
+                    coverPaint.getShader().setLocalMatrix(matrix);
+                    coverPaint.setAlpha(inAlpha);
+                    canvas.drawCircle(0f, 0f, coverR, coverPaint);
+                    coverPaint.setAlpha(255);
+                } else {
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setColor(Color.argb(inAlpha, 18, 14, 32));
+                    canvas.drawCircle(0f, 0f, coverR, paint);
                 }
+                // Crisp glowing rim on rolling incoming disc
+                swipeFxPaint.setStyle(Paint.Style.STROKE);
+                swipeFxPaint.setStrokeWidth(1.8f * dp);
+                swipeFxPaint.setColor(Color.argb(Math.round(inAlpha * 0.55f), fr, fg, fb));
+                canvas.drawCircle(0f, 0f, coverR, swipeFxPaint);
+                canvas.restore();
+            }
+
+            // Brief specular lock-in flash when incoming cover settles at center
+            if (p > 0.68f) {
+                float lp = (p - 0.68f) / 0.32f;
+                float flashEnv = (float) Math.sin(lp * Math.PI);
+                swipeFxPaint.setStyle(Paint.Style.STROKE);
+                swipeFxPaint.setStrokeWidth((2.4f + 1.8f * flashEnv) * dp);
+                swipeFxPaint.setColor(Color.argb(Math.round(160f * flashEnv), 255, 255, 255));
+                canvas.drawCircle(cx, cy, coverR + 1.2f * dp, swipeFxPaint);
             }
         } else {
             canvas.save();

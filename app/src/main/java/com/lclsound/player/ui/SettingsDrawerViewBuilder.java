@@ -494,52 +494,6 @@ public final class SettingsDrawerViewBuilder {
                     });
         }
 
-        addSettingLabel(sec2, "05 // 列表切歌動效");
-        {
-            LinearLayout listFxRow = new LinearLayout(ctx);
-            listFxRow.setOrientation(LinearLayout.HORIZONTAL);
-            final String[] listFxLabels = {"雷達", "橫掃", "微彈", "雙重"};
-            final Button[] listFxBtns = new Button[4];
-            for (int i = 0; i < 4; i++) {
-                final int idx = i;
-                listFxBtns[i] = host.makeHexPillButton(ZhConverter.tr(listFxLabels[i]), Color.rgb(22, 18, 38), Color.rgb(112, 78, 178), v -> {
-                    PlaybackPrefs.setInlineListSwitchAnim(ctx, idx);
-                    host.refreshOptionGroup(listFxBtns, idx);
-                    Toast.makeText(ctx, ZhConverter.tr("列表切歌動效：" + listFxLabels[idx]), Toast.LENGTH_SHORT).show();
-                });
-                listFxBtns[i].setTextSize(host.stText(10.5f));
-                listFxBtns[i].setSingleLine(true);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, host.dp(34), 1f);
-                if (i < 3) lp.rightMargin = host.dp(6);
-                listFxRow.addView(listFxBtns[i], lp);
-            }
-            host.refreshOptionGroup(listFxBtns, PlaybackPrefs.getInlineListSwitchAnim(ctx));
-            sec2.addView(listFxRow, new LinearLayout.LayoutParams(-1, -2));
-        }
-
-        addSettingLabel(sec2, "06 // 唱片切歌動效");
-        {
-            LinearLayout discFxRow = new LinearLayout(ctx);
-            discFxRow.setOrientation(LinearLayout.HORIZONTAL);
-            final String[] discFxLabels = {"粒子消散", "絲滑滾走"};
-            final Button[] discFxBtns = new Button[2];
-            for (int i = 0; i < 2; i++) {
-                final int idx = i;
-                discFxBtns[i] = host.makeHexPillButton(ZhConverter.tr(discFxLabels[i]), Color.rgb(22, 18, 38), Color.rgb(112, 78, 178), v -> {
-                    PlaybackPrefs.setDiscSwipeAnim(ctx, idx);
-                    host.refreshOptionGroup(discFxBtns, idx);
-                    Toast.makeText(ctx, ZhConverter.tr("唱片切歌動效：" + discFxLabels[idx]), Toast.LENGTH_SHORT).show();
-                });
-                discFxBtns[i].setTextSize(host.stText(10.5f));
-                discFxBtns[i].setSingleLine(true);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, host.dp(34), 1f);
-                if (i == 0) lp.rightMargin = host.dp(6);
-                discFxRow.addView(discFxBtns[i], lp);
-            }
-            host.refreshOptionGroup(discFxBtns, PlaybackPrefs.getDiscSwipeAnim(ctx));
-            sec2.addView(discFxRow, new LinearLayout.LayoutParams(-1, -2));
-        }
-
         // === SECTION III: 言语同调与解析模块（默认收起，点击展开） ===
         // SECTOR 03 unified collapsible card
 

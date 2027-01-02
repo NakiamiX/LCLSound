@@ -322,12 +322,16 @@ public class MainActivity extends Activity {
         }
     };
     private boolean inlineUserTouching = false;
+    private boolean inlineProgrammaticScroll = false;
+    private long inlineProgrammaticUntilMs = 0L;
     private long inlineLastUserScrollMs = 0L;
     private String inlineAnimTargetPath = "";
     private long inlineAnimExpireMs = 0L;
     private String inlineLastAutoScrollPath = "";
+    private Runnable inlinePendingScrollRunnable;
     private static final long INLINE_MANUAL_SCROLL_GUARD_MS = 3500L;
-    private final java.util.WeakHashMap<View, android.animation.ValueAnimator> inlineRowAnimators = new java.util.WeakHashMap<>();
+    private final java.util.WeakHashMap<View, android.animation.ValueAnimator> inlineRowBounceAnimators = new java.util.WeakHashMap<>();
+    private final java.util.WeakHashMap<View, android.animation.ValueAnimator> inlineRowSweepAnimators = new java.util.WeakHashMap<>();
     private final java.util.WeakHashMap<View, android.graphics.drawable.Drawable> inlineRowSweepDrawables = new java.util.WeakHashMap<>();
     final ArrayList<PlaylistRow> filteredFavRows = new ArrayList<>();
     int activeDrawerTab = 0;
@@ -835,14 +839,36 @@ public class MainActivity extends Activity {
             final android.widget.ListView inlineList = lrRes.inlinePlaylistView;
             inlinePlaylistAdapter = new InlinePlaylistAdapter();
             inlineList.setAdapter(inlinePlaylistAdapter);
+            inlineList.setOnTouchListener((v, ev) -> {
+                int act = ev.getActionMasked();
+                if (act == android.view.MotionEvent.ACTION_DOWN || act == android.view.MotionEvent.ACTION_MOVE) {
+                    inlineUserTouching = true;
+                    inlineProgrammaticScroll = false;
+                    inlineLastUserScrollMs = android.os.SystemClock.uptimeMillis();
+                } else if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL) {
+                    inlineUserTouching = false;
+                    inlineLastUserScrollMs = android.os.SystemClock.uptimeMillis();
+                }
+                return false;
+            });
             inlineList.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
                 @Override public void onScrollStateChanged(android.widget.AbsListView view, int scrollState) {
-                    if (scrollState == SCROLL_STATE_TOUCH_SCROLL || scrollState == SCROLL_STATE_FLING) {
+                    long now = android.os.SystemClock.uptimeMillis();
+                    if (scrollState == SCROLL_STATE_TOUCH_SCROLL) {
                         inlineUserTouching = true;
-                        inlineLastUserScrollMs = android.os.SystemClock.uptimeMillis();
+                        inlineProgrammaticScroll = false;
+                        inlineLastUserScrollMs = now;
+                    } else if (scrollState == SCROLL_STATE_FLING) {
+                        if (!inlineProgrammaticScroll && now > inlineProgrammaticUntilMs) {
+                            inlineLastUserScrollMs = now;
+                        }
                     } else if (scrollState == SCROLL_STATE_IDLE) {
                         inlineUserTouching = false;
-                        inlineLastUserScrollMs = android.os.SystemClock.uptimeMillis();
+                        if (inlineProgrammaticScroll || now <= inlineProgrammaticUntilMs) {
+                            inlineProgrammaticScroll = false;
+                        } else {
+                            inlineLastUserScrollMs = now;
+                        }
                     }
                 }
                 @Override public void onScroll(android.widget.AbsListView view, int firstVisibleItem, int visibleItemCount, int totalItemCount) {
@@ -917,7 +943,7 @@ public class MainActivity extends Activity {
             @Override public void onNextTrack() { sendPlayerAction(PlayerService.ACTION_NEXT); }
             @Override public void onDiscSwipe(float dirX, float dirY, boolean isNext) {
                 if (discView != null && PlaybackPrefs.isAnimationsEnabled(MainActivity.this)) {
-                    discView.triggerDiscSwipeTransition(dirX, dirY, PlaybackPrefs.getDiscSwipeAnim(MainActivity.this));
+                    discView.triggerDiscSwipeTransition(dirX, dirY);
                 }
                 sendPlayerAction(isNext ? PlayerService.ACTION_NEXT : PlayerService.ACTION_PREV);
             }
@@ -1450,7 +1476,11 @@ public class MainActivity extends Activity {
         boolean narrowDock = portrait || curW < dp(560);
         applyDockLayout(narrowDock);
 
-        if (hudLayer != null) hudLayer.setCombatExpanded(!portrait && PlaybackPrefs.isCombatMode(this));
+        if (hudLayer != null) {
+            boolean combatNow = PlaybackPrefs.isCombatMode(this);
+            hudLayer.setCombatExpanded(!portrait && combatNow);
+            hudLayer.setPortraitCombatActive(portrait && combatNow);
+        }
         applyCombatAndEmergencyState();
         if (trackTitleView != null) {
             trackTitleView.setTextSize(isCompactSplitUi ? (portrait ? 17f : 16.5f) : (portrait ? 21 : 24));
@@ -1528,7 +1558,13 @@ public class MainActivity extends Activity {
             hudLayer.setRightPanelListMode(showList);
         }
         if (midPanelRef != null) {
-            midPanelRef.setVisibility(showList ? View.GONE : View.VISIBLE);
+            if (showList) {
+                midPanelRef.setVisibility(View.GONE);
+            } else if (PlaybackPrefs.isCombatMode(this) || (isPortraitUi && portraitLyricsExpanded)) {
+                midPanelRef.setVisibility(View.INVISIBLE);
+            } else {
+                midPanelRef.setVisibility(View.VISIBLE);
+            }
         }
         if (hudBg != null) {
             boolean combatHide = PlaybackPrefs.isCombatMode(this) && !isPortraitUi;
@@ -3006,7 +3042,7 @@ public class MainActivity extends Activity {
         } else if (inlinePlaylistAdapter != null) {
             inlinePlaylistAdapter.notifyDataSetChanged();
         }
-        if (path != null && !path.isEmpty() && !path.equals(inlineLastAutoScrollPath)) {
+        if (path != null && !path.isEmpty()) {
             inlineLastAutoScrollPath = path;
             smoothScrollAndAnimateInlineCurrent(path, false);
         }
@@ -3837,15 +3873,22 @@ public class MainActivity extends Activity {
         boolean skipAutoScroll = !forceScroll && (inlineUserTouching || sinceManual < INLINE_MANUAL_SCROLL_GUARD_MS);
 
         if (!skipAutoScroll) {
-            inlinePlaylistView.post(() -> {
+            if (inlinePendingScrollRunnable != null) {
+                inlinePlaylistView.removeCallbacks(inlinePendingScrollRunnable);
+            }
+            inlinePendingScrollRunnable = () -> {
+                inlinePendingScrollRunnable = null;
                 if (inlinePlaylistView == null || targetPos < 0 || targetPos >= inlineActiveRows.size()) return;
                 int centerOffset = Math.max(0, (inlinePlaylistView.getHeight() - dp(54)) / 2);
+                inlineProgrammaticScroll = true;
+                inlineProgrammaticUntilMs = android.os.SystemClock.uptimeMillis() + 520L;
                 if (PlaybackPrefs.isAnimationsEnabled(MainActivity.this)) {
-                    inlinePlaylistView.smoothScrollToPositionFromTop(targetPos, centerOffset, 320);
+                    inlinePlaylistView.smoothScrollToPositionFromTop(targetPos, centerOffset, 280);
                 } else {
                     inlinePlaylistView.setSelectionFromTop(targetPos, centerOffset);
                 }
-            });
+            };
+            inlinePlaylistView.post(inlinePendingScrollRunnable);
         }
 
         if (alreadyVisible && PlaybackPrefs.isAnimationsEnabled(this)) {
@@ -3864,137 +3907,121 @@ public class MainActivity extends Activity {
 
     private void playInlineRowEffect(final View rowView, final int accentColor) {
         if (rowView == null || !PlaybackPrefs.isAnimationsEnabled(this)) return;
-        android.animation.ValueAnimator prevAnim = inlineRowAnimators.remove(rowView);
-        if (prevAnim != null) prevAnim.cancel();
+        android.animation.ValueAnimator prevBounce = inlineRowBounceAnimators.remove(rowView);
+        if (prevBounce != null) prevBounce.cancel();
+        android.animation.ValueAnimator prevSweepAnim = inlineRowSweepAnimators.remove(rowView);
+        if (prevSweepAnim != null) prevSweepAnim.cancel();
         if (Build.VERSION.SDK_INT >= 18) {
             android.graphics.drawable.Drawable prevSweep = inlineRowSweepDrawables.remove(rowView);
             if (prevSweep != null) rowView.getOverlay().remove(prevSweep);
         }
         rowView.animate().cancel();
         rowView.setTranslationX(0f);
-        rowView.setScaleX(1f);
-        rowView.setScaleY(1f);
-        rowView.setAlpha(1f);
+        rowView.setScaleX(0.96f);
+        rowView.setScaleY(0.96f);
+        rowView.setAlpha(0.55f);
 
-        int mode = PlaybackPrefs.getInlineListSwitchAnim(this); // 0=A, 1=B, 2=C, 3=A+B
-        if (mode == 0 || mode == 3) {
-            rowView.setTranslationX(-dp(12));
-            rowView.setAlpha(0.72f);
-            rowView.animate()
-                    .translationX(0f)
-                    .alpha(1f)
-                    .setDuration(260L)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator(2.0f))
-                    .start();
-        }
-        if (mode == 2) {
-            rowView.setScaleX(0.96f);
-            rowView.setScaleY(0.96f);
-            rowView.setAlpha(0.55f);
-            final android.animation.ValueAnimator bounce = android.animation.ValueAnimator.ofFloat(0f, 1f);
-            bounce.setDuration(300L);
-            bounce.addUpdateListener(anim -> {
-                float t = (Float) anim.getAnimatedValue();
-                float s;
-                float a;
-                if (t < 0.6f) {
-                    float p = t / 0.6f;
-                    s = 0.96f + (1.015f - 0.96f) * p;
-                    a = 0.55f + 0.45f * p;
-                } else {
-                    float p = (t - 0.6f) / 0.4f;
-                    s = 1.015f - (1.015f - 1.0f) * p;
-                    a = 1.0f;
-                }
-                rowView.setScaleX(s);
-                rowView.setScaleY(s);
-                rowView.setAlpha(a);
-            });
-            bounce.addListener(new android.animation.AnimatorListenerAdapter() {
-                @Override public void onAnimationEnd(android.animation.Animator animation) {
-                    rowView.setScaleX(1f);
-                    rowView.setScaleY(1f);
-                    rowView.setAlpha(1f);
-                    inlineRowAnimators.remove(rowView);
-                }
-                @Override public void onAnimationCancel(android.animation.Animator animation) {
-                    rowView.setScaleX(1f);
-                    rowView.setScaleY(1f);
-                    rowView.setAlpha(1f);
-                    inlineRowAnimators.remove(rowView);
-                }
-            });
-            inlineRowAnimators.put(rowView, bounce);
-            bounce.start();
-        }
-        if (mode == 1 || mode == 3) {
-            if (Build.VERSION.SDK_INT >= 18) {
-                final int w = rowView.getWidth();
-                final int h = rowView.getHeight();
-                if (w > 0 && h > 0) {
-                    final float beamW = Math.max(dp(36), w * 0.28f);
-                    final float slant = h * 0.45f;
-                    final android.graphics.Paint beamPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-                    final android.graphics.Path beamPath = new android.graphics.Path();
-                    final float[] prog = new float[]{0f};
-                    final int r = android.graphics.Color.red(accentColor);
-                    final int g = android.graphics.Color.green(accentColor);
-                    final int b = android.graphics.Color.blue(accentColor);
-                    final android.graphics.drawable.Drawable sweep = new android.graphics.drawable.Drawable() {
-                        @Override public void draw(android.graphics.Canvas canvas) {
-                            float p = prog[0];
-                            float startX = -beamW - slant + p * (w + beamW + slant * 2f);
-                            int alpha = Math.round(110f * (1f - Math.abs(p - 0.5f) * 1.4f));
-                            if (alpha < 0) alpha = 0;
-                            beamPaint.setShader(new android.graphics.LinearGradient(
-                                    startX, 0f, startX + beamW, 0f,
-                                    new int[]{
-                                            android.graphics.Color.argb(0, r, g, b),
-                                            android.graphics.Color.argb(alpha, r, g, b),
-                                            android.graphics.Color.argb(0, r, g, b)
-                                    },
-                                    new float[]{0f, 0.5f, 1f},
-                                    android.graphics.Shader.TileMode.CLAMP));
-                            beamPath.reset();
-                            beamPath.moveTo(startX + slant, 0f);
-                            beamPath.lineTo(startX + beamW + slant, 0f);
-                            beamPath.lineTo(startX + beamW, h);
-                            beamPath.lineTo(startX, h);
-                            beamPath.close();
-                            canvas.drawPath(beamPath, beamPaint);
-                        }
-                        @Override public void setAlpha(int alpha) {}
-                        @Override public void setColorFilter(android.graphics.ColorFilter colorFilter) {}
-                        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
-                    };
-                    sweep.setBounds(0, 0, w, h);
-                    rowView.getOverlay().add(sweep);
-                    inlineRowSweepDrawables.put(rowView, sweep);
-                    final android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
-                    va.setDuration(420L);
-                    va.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-                    va.addUpdateListener(anim -> {
-                        prog[0] = (Float) anim.getAnimatedValue();
-                        sweep.invalidateSelf();
-                    });
-                    va.addListener(new android.animation.AnimatorListenerAdapter() {
-                        @Override public void onAnimationEnd(android.animation.Animator animation) {
-                            rowView.getOverlay().remove(sweep);
-                            inlineRowSweepDrawables.remove(rowView);
-                            inlineRowAnimators.remove(rowView);
-                        }
-                        @Override public void onAnimationCancel(android.animation.Animator animation) {
-                            rowView.getOverlay().remove(sweep);
-                            inlineRowSweepDrawables.remove(rowView);
-                            inlineRowAnimators.remove(rowView);
-                        }
-                    });
-                    inlineRowAnimators.put(rowView, va);
-                    va.start();
-                }
+        // C: Terminal bounce (scale 0.96 -> 1.015 -> 1.0, alpha 0.55 -> 1.0)
+        final android.animation.ValueAnimator bounce = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        bounce.setDuration(300L);
+        bounce.addUpdateListener(anim -> {
+            float t = (Float) anim.getAnimatedValue();
+            float s;
+            float a;
+            if (t < 0.6f) {
+                float p = t / 0.6f;
+                s = 0.96f + (1.015f - 0.96f) * p;
+                a = 0.55f + 0.45f * p;
             } else {
-                rowView.setAlpha(0.65f);
-                rowView.animate().alpha(1f).setDuration(280L).start();
+                float p = (t - 0.6f) / 0.4f;
+                s = 1.015f - (1.015f - 1.0f) * p;
+                a = 1.0f;
+            }
+            rowView.setScaleX(s);
+            rowView.setScaleY(s);
+            rowView.setAlpha(a);
+        });
+        bounce.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator animation) {
+                rowView.setScaleX(1f);
+                rowView.setScaleY(1f);
+                rowView.setAlpha(1f);
+                inlineRowBounceAnimators.remove(rowView);
+            }
+            @Override public void onAnimationCancel(android.animation.Animator animation) {
+                rowView.setScaleX(1f);
+                rowView.setScaleY(1f);
+                rowView.setAlpha(1f);
+                inlineRowBounceAnimators.remove(rowView);
+            }
+        });
+        inlineRowBounceAnimators.put(rowView, bounce);
+        bounce.start();
+
+        // B: Energy beam sweep across the active row (ViewOverlay API 18+, safe fallback below)
+        if (Build.VERSION.SDK_INT >= 18) {
+            final int w = rowView.getWidth();
+            final int h = rowView.getHeight();
+            if (w > 0 && h > 0) {
+                final float beamW = Math.max(dp(38), w * 0.30f);
+                final float slant = h * 0.45f;
+                final android.graphics.Paint beamPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                final android.graphics.Path beamPath = new android.graphics.Path();
+                final float[] prog = new float[]{0f};
+                final int r = android.graphics.Color.red(accentColor);
+                final int g = android.graphics.Color.green(accentColor);
+                final int b = android.graphics.Color.blue(accentColor);
+                final android.graphics.drawable.Drawable sweep = new android.graphics.drawable.Drawable() {
+                    @Override public void draw(android.graphics.Canvas canvas) {
+                        float p = prog[0];
+                        float startX = -beamW - slant + p * (w + beamW + slant * 2f);
+                        int alpha = Math.round(120f * (1f - Math.abs(p - 0.5f) * 1.35f));
+                        if (alpha < 0) alpha = 0;
+                        beamPaint.setShader(new android.graphics.LinearGradient(
+                                startX, 0f, startX + beamW, 0f,
+                                new int[]{
+                                        android.graphics.Color.argb(0, r, g, b),
+                                        android.graphics.Color.argb(alpha, r, g, b),
+                                        android.graphics.Color.argb(0, r, g, b)
+                                },
+                                new float[]{0f, 0.5f, 1f},
+                                android.graphics.Shader.TileMode.CLAMP));
+                        beamPath.reset();
+                        beamPath.moveTo(startX + slant, 0f);
+                        beamPath.lineTo(startX + beamW + slant, 0f);
+                        beamPath.lineTo(startX + beamW, h);
+                        beamPath.lineTo(startX, h);
+                        beamPath.close();
+                        canvas.drawPath(beamPath, beamPaint);
+                    }
+                    @Override public void setAlpha(int alpha) {}
+                    @Override public void setColorFilter(android.graphics.ColorFilter colorFilter) {}
+                    @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+                };
+                sweep.setBounds(0, 0, w, h);
+                rowView.getOverlay().add(sweep);
+                inlineRowSweepDrawables.put(rowView, sweep);
+                final android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
+                va.setDuration(420L);
+                va.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+                va.addUpdateListener(anim -> {
+                    prog[0] = (Float) anim.getAnimatedValue();
+                    sweep.invalidateSelf();
+                });
+                va.addListener(new android.animation.AnimatorListenerAdapter() {
+                    @Override public void onAnimationEnd(android.animation.Animator animation) {
+                        rowView.getOverlay().remove(sweep);
+                        inlineRowSweepDrawables.remove(rowView);
+                        inlineRowSweepAnimators.remove(rowView);
+                    }
+                    @Override public void onAnimationCancel(android.animation.Animator animation) {
+                        rowView.getOverlay().remove(sweep);
+                        inlineRowSweepDrawables.remove(rowView);
+                        inlineRowSweepAnimators.remove(rowView);
+                    }
+                });
+                inlineRowSweepAnimators.put(rowView, va);
+                va.start();
             }
         }
     }

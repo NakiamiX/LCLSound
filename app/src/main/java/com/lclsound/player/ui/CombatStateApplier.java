@@ -197,15 +197,19 @@ public final class CombatStateApplier {
         TextView syncRatioView = refs.syncRatioView;
         if (syncRatioView != null) syncRatioView.setVisibility(combat ? View.VISIBLE : View.GONE);
 
+        if (combatMiniTitleView != null) {
+            combatMiniTitleView.setPadding(host.dp(10), host.dp(combat && portrait ? 6 : 2), host.dp(10), host.dp(combat && portrait ? 4 : 6));
+            combatMiniTitleView.setTextSize(host.hudText(combat && portrait ? 13.5f : 12f));
+        }
         ScrollView lyricScroll = refs.lyricScroll;
         if (lyricScroll != null) {
-            lyricScroll.setPadding(0, combat ? host.dp(10) : 0, 0, combat ? host.dp(10) : 0);
+            lyricScroll.setPadding(0, combat ? host.dp(portrait ? 6 : 10) : 0, 0, combat ? host.dp(portrait ? 6 : 10) : 0);
             lyricScroll.setClipToPadding(true);
         }
         if (trackTitleView != null && trackTitleView.getParent() instanceof View) {
             final View mid = (View) trackTitleView.getParent();
             mid.animate().cancel();
-            boolean hideMid = expandCombatLyrics || portraitFull;
+            boolean hideMid = combat || portraitFull;
             if (hideMid) {
                 if (animOn && mid.getVisibility() == View.VISIBLE) {
                     mid.animate().alpha(0f).translationY(-host.dp(10)).setDuration(180).withEndAction(() -> {

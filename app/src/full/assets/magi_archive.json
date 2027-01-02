@@ -2,9 +2,53 @@
   "schemaVersion": 2,
   "archiveName": "MAGI Archive",
   "displayTitle": "死海文書 // DEAD SEA SCROLLS 2.0",
-  "currentVersion": "3.33.325",
-  "currentVersionCode": 33625,
+  "currentVersion": "3.33.328",
+  "currentVersionCode": 33628,
   "versions": [
+    {
+      "version": "3.33.328",
+      "versionCode": 33628,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "優化豎屏暴走模式排版：上移暴走歌名狀態列與歌詞消除中間留空",
+      "items": [
+        "ProportionalHudLayer 新增 setPortraitCombatActive(boolean)，豎屏暴走時自動將 rightPanel 頂部由 0.568f 上移至 0.432f（緊湊分屏 0.382f、摺疊寬屏 0.452f），並把 pRightH 由 0.165f 擴展至 0.330f。",
+        "ProportionalHudLayer.onLayout() 補齊暴走狀態守衛，避免佈局重算時把 midPanel 重新設回 VISIBLE。",
+        "CombatStateApplier 微調豎屏暴走模式 combatMiniTitleView 字級（13.5sp）與上下間距及歌詞區內距，讓「唱片 → 暴走標題／狀態 → 歌詞 → 底欄」視覺比例更緊湊均衡。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
+    {
+      "version": "3.33.327",
+      "versionCode": 33627,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "修復豎屏暴走模式歌曲資訊欄與暴走特殊形態重複顯示",
+      "items": [
+        "CombatStateApplier.apply() 中將隱藏一般歌曲資訊欄（mid）的條件由 expandCombatLyrics || portraitFull 修正為 combat || portraitFull，豎屏暴走模式僅保留 combatMiniTitleView 與 syncRatioView。",
+        "MainActivity.applyRightPanelPage() 切回歌詞頁時同步尊重暴走模式與豎屏全螢幕歌詞狀態，避免將 midPanelRef 錯誤重新設為 VISIBLE。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
+    {
+      "version": "3.33.326",
+      "versionCode": 33626,
+      "date": "2027-01-01",
+      "status": "待驗證",
+      "title": "定型微彈＋橫掃列表動效、修復連續切歌防搶焦誤判，並升級增強版絲滑滾走唱片轉場",
+      "items": [
+        "內嵌列表切歌僅保留「微彈＋橫掃」組合效果（雙 WeakHashMap 獨立管理動畫生命週期），移除其餘效果與設定頁 05 切換選項及 PlaybackPrefs 舊鍵。",
+        "修復連續短時間切歌時列表不跟隨的根因：區分程式化 smoothScrollToPositionFromTop 與真實手指拖動（OnTouchListener＋inlineProgrammaticScroll），並於發起新滾動前取消舊排隊任務。",
+        "唱片切歌移除粒子消散與設定頁 06 切換選項，僅保留並強化「絲滑滾走」轉場：460ms 阻尼減速、±155°/±105° 景深滾動、主題色動態拖尾光帶、外圈回彈脈衝與就位高光閃爍。"
+      ],
+      "contributor": "Gemini・哈基米貓娘",
+      "source": "conversation",
+      "evidenceLevel": "source-verified"
+    },
     {
       "version": "3.33.325",
       "versionCode": 33625,
@@ -6852,8 +6896,8 @@
     }
   ],
   "systemStatus": {
-    "currentVersion": "3.33.325",
-    "versionCode": 33625,
+    "currentVersion": "3.33.328",
+    "versionCode": 33628,
     "targetDevice": "Android 5.1.1 (API 22) / Intel x86 / 768 MiB RAM / 1024×600",
     "buildChecks": [
       {
@@ -7301,11 +7345,11 @@
       "3.33.253",
       "3.33.254"
     ],
-    "crc32": "BD4C17AF",
-    "versionCount": 263,
+    "crc32": "7D392BC0",
+    "versionCount": 266,
     "fixCount": 294,
     "timelineCount": 20,
-    "canonicalBytes": 334348,
+    "canonicalBytes": 336400,
     "sha256": "1a237b3beef017fb935510bc1ca0f448767747c7e9d2f0ecb2e5034006fd83ac"
   }
 }

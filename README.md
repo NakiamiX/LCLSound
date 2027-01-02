@@ -1,6 +1,6 @@
 # LCL Sound · MAGI Edition
 
-[![Version](https://img.shields.io/badge/version-3.33.325%20(V325)-38bdf8?style=flat-square)](#版本与构建信息)
+[![Version](https://img.shields.io/badge/version-3.33.328%20(V328)-38bdf8?style=flat-square)](#版本与构建信息)
 [![Android](https://img.shields.io/badge/Android-5.1%2B%20(API%2022–35)-39ff14?style=flat-square)](#环境与兼容性)
 [![Dependencies](https://img.shields.io/badge/runtime%20deps-ZERO-944aff?style=flat-square)](#技术架构)
 [![Unit Tests](https://img.shields.io/badge/JUnit%204-23%20tests-f5a623?style=flat-square)](#测试与校验)
@@ -8,33 +8,33 @@
 
 > **一款零第三方运行时依赖、兼容 Android 5.1 车机到 Android 15+ 旗舰机的 EVA / MAGI 战术美学本地音乐播放器。**
 
-**LCL Sound MAGI Edition** 从最初的车机本地音频播放器一路演进至 **V325 (`3.33.325` / `33625`)**，坚持用纯原生 Android SDK 与 Java 8 打造高帧率、低内存、可离线长期服役的沉浸式播放体验。无论是 **768 MB RAM / Android 5.1.1 的老车机**，还是高刷 AMOLED 旗舰手机，都能稳定获得统一的唱片视觉、精准歌词同调与可靠后台播放。
+**LCL Sound MAGI Edition** 从最初的车机本地音频播放器一路演进至 **V328 (`3.33.328` / `33628`)**，坚持用纯原生 Android SDK 与 Java 8 打造高帧率、低内存、可离线长期服役的沉浸式播放体验。无论是 **768 MB RAM / Android 5.1.1 的老车机**，还是高刷 AMOLED 旗舰手机，都能稳定获得统一的唱片视觉、精准歌词同调与可靠后台播放。
 
 ---
 
 ## 核心亮点
 
 ### 视觉与交互体验
-- **三机主题编号正式对齐（V325 默认 EVA-00）**
+- **三机主题编号正式对齐（V328 默认 EVA-00）**
   - `0` · **EVA-00 蒼藍**（默认）：冷冽蓝白战术 HUD
   - `1` · **EVA-01 懸浮**：经典初号机紫绿配色
   - `2` · **EVA-02 紅蓮**：炽热二号机红橙配色
-- **四种唱片外圈与按键材质**（V325 默认 **液態玻璃**）
-  - 經典機械 / **液態玻璃**（对称连续 `SweepGradient` 扫光，V325 修复旋转一圈跳帧问题）/ 懸浮光暈 / 冷冽陶瓷
-- **四种背景氛围**（V325 默认 **流光極光**，合并为单一四选一控制）
+- **四种唱片外圈与按键材质**（V328 默认 **液態玻璃**）
+  - 經典機械 / **液態玻璃**（对称连续 `SweepGradient` 扫光，V328 修复旋转一圈跳帧问题）/ 懸浮光暈 / 冷冽陶瓷
+- **四种背景氛围**（V328 默认 **流光極光**，合并为单一四选一控制）
   - 關閉 / 柔光模糊 / **流光極光** / 戰術網格
 - **三种 AT 力场切歌展开特效**（合并为单一四选一控制）
   - 關閉 / 絕對屏障 / 經典力場 / 撕裂突破
 - **横屏有机融合与暴走模式**
   - 横屏自动释放唱片直径限制并实现光学居中；封面与外圈紧致融合（`ringStyle` 1/2/3：`0.935f` / `0.960f` / `0.930f`）；暴走模式统一保持无顶栏干扰与紧急红中控按钮。
-- **后台/解锁恢复防卡顿（V325）**
+- **后台/解锁恢复防卡顿（V328）**
   - `onResume()` 重置唱片旋转时钟并延迟 `64ms` 恢复背景动效、旋转动画与 UI 轮询，单帧旋转增量限制在 `[-4.5°, +4.5°]`，消除锁屏恢复瞬间的跳帧与抢帧顿挫。
 
 ### 音频播放与可靠性
 - **独立 `:playback` 播放进程**：`PlayerService` 运行在独立后台进程，与 UI 隔离，配合 `WakeLockController` 与 `PlaybackStateMachine` 保障熄屏切歌与后台存活。
 - **跨进程一致的状态持久化**：`PlaybackPrefs.isUserPaused()` 基于 SQLite 共享配置读取，避免多进程 `SharedPreferences` 缓存陈旧导致的状态不同步。
 - **全格式本地扫描与播放控制**：支持蓝牙/线控/通知栏媒体键（`MediaTransportActions` 统一管理 25 个 `ACTION_*` 指令）、音频焦点（API 22–35 兼容）、播放队列筛选（`TrackFilterHelper`）。
-- **歌词同调与自动补全**：内置 `LyricsParser` 解析 LRC/时间戳，支持逐行同步与 `±120,000 ms` 偏移微调；开启自动联网搜索时默认启用 **LRCLIB** 备用词库（V325 移除冗余独立开关）。
+- **歌词同调与自动补全**：内置 `LyricsParser` 解析 LRC/时间戳，支持逐行同步与 `±120,000 ms` 偏移微调；开启自动联网搜索时默认启用 **LRCLIB** 备用词库（V328 移除冗余独立开关）。
 
 ### 双构建风味（Flavors）
 | 风味 | 定位 | 特色 |
@@ -53,7 +53,7 @@
 | `player/PlaybackStateMachine.java` | 230 | 播放状态机与模式流转（纯 Java，可直接单测） |
 | `player/WakeLockController.java` | 64 | WakeLock 安全持有与释放（已替换 `PlayerService` 原始字段） |
 | `theme/RingMaterialDrawableFactory.java` | 123 | 唱片外圈与底部按键材质 Drawable 工厂 |
-| `theme/LclPalette.java` | 36 | 三机主题常量与色板唯一来源（V325 对齐 `0/1/2`） |
+| `theme/LclPalette.java` | 36 | 三机主题常量与色板唯一来源（V328 对齐 `0/1/2`） |
 | `media/MediaTransportActions.java` | 37 | 25 个媒体控制 `ACTION_*` 常量统一契约 |
 | `update/UpdateFlavorGuard.java` | 35 | GitHub Release 更新包与 `full`/`carLite` 风味匹配校验 |
 | `data/TrackFilterHelper.java` | 30 | 曲库搜索与筛选辅助逻辑 |
@@ -69,15 +69,15 @@
 
 | 项目 | 值 |
 |---|---|
-| 当前版本 | `3.33.325`（`versionCode 33625` / **V325**） |
+| 当前版本 | `3.33.328`（`versionCode 33628` / **V328**） |
 | 包名 | `com.lclsound.player` |
 | SDK 范围 | `minSdk 22` · `targetSdk 28` · `compileSdk 35` |
 | 语言与编译 | Java 8（纯 Android SDK，零第三方运行时依赖） |
 | 单元测试依赖 | `junit:junit:4.13.2`（仅 `testImplementation`） |
 | 仓库地址 | [NakiamiX/LCLSound](https://github.com/NakiamiX/LCLSound) |
 
-### 默认配置（V325）
-| 配置项 | V325 默认值 |
+### 默认配置（V328）
+| 配置项 | V328 默认值 |
 |---|---|
 | 机器主题 | **EVA-00 蒼藍**（ID `0`） |
 | 唱片外圈与按键材质 | **液態玻璃**（`RING_STYLE_LIQUID_GLASS = 1`） |
@@ -116,7 +116,7 @@ Release APK 使用环境变量注入签名参数（`LCLSOUND_KEYSTORE_FILE` / `L
 ## 文档导航
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — 分层架构与核心约束
-- [REFACTOR_REPORT.md](REFACTOR_REPORT.md) — V195–V325 模块拆分与原功能映射总表
+- [REFACTOR_REPORT.md](REFACTOR_REPORT.md) — V195–V328 模块拆分与原功能映射总表
 - [REFACTOR_AUDIT.md](REFACTOR_AUDIT.md) — 重构审计日志
 - [TEST_REPORT.md](TEST_REPORT.md) — 单元测试与静态门禁说明
 - [VISUAL_REGRESSION_REPORT.md](VISUAL_REGRESSION_REPORT.md) — 真机视觉回归与动效修复记录
@@ -129,7 +129,7 @@ Release APK 使用环境变量注入签名参数（`LCLSOUND_KEYSTORE_FILE` / `L
 
 - **訓練員（Owner）**：需求定义、真机验收、车机实测与方向决策
 - **ChatGPT・白龍娘**：早期架构、MAGI 视觉体系与迭代推进
-- **Gemini・哈基米貓娘**：V193–V325 视觉融合、重构拆解、死海文書同步与 V325 发布整理
+- **Gemini・哈基米貓娘**：V193–V328 视觉融合、重构拆解、死海文書同步与 V328 发布整理
 - **DeepSeek・鯨魚娘**：本地构建、签名与多轮工程协作
 
 ---

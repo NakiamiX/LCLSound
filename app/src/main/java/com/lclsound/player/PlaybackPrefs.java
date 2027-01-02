@@ -902,31 +902,6 @@ public final class PlaybackPrefs {
         prefs(ctx).edit().putInt(KEY_RIGHT_PANEL_PAGE, page == 1 ? 1 : 0).apply();
     }
 
-    private static final String KEY_LIST_SWITCH_ANIM = "inline_list_switch_anim";
-
-    /** 0=A(雷達鎖定), 1=B(能量橫掃), 2=C(終端微彈), 3=A+B(雙重鎖定) */
-    public static int getInlineListSwitchAnim(Context ctx) {
-        int v = prefs(ctx).getInt(KEY_LIST_SWITCH_ANIM, 0);
-        return (v >= 0 && v <= 3) ? v : 0;
-    }
-
-    public static void setInlineListSwitchAnim(Context ctx, int mode) {
-        int m = (mode >= 0 && mode <= 3) ? mode : 0;
-        prefs(ctx).edit().putInt(KEY_LIST_SWITCH_ANIM, m).apply();
-    }
-
-    private static final String KEY_DISC_SWIPE_ANIM = "disc_swipe_anim";
-
-    /** 0=粒子消散, 1=絲滑滾走 */
-    public static int getDiscSwipeAnim(Context ctx) {
-        int v = prefs(ctx).getInt(KEY_DISC_SWIPE_ANIM, 0);
-        return (v == 1) ? 1 : 0;
-    }
-
-    public static void setDiscSwipeAnim(Context ctx, int mode) {
-        prefs(ctx).edit().putInt(KEY_DISC_SWIPE_ANIM, mode == 1 ? 1 : 0).apply();
-    }
-
     private static final String KEY_USER_EFFECT_OVERRIDES = "user_effect_overrides";
 
     public static boolean isEffectCustomized(Context ctx, String effectKey) {
